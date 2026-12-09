@@ -1,0 +1,71 @@
+# PRD-002 — Pacientes
+
+Módulo: `Patients`. Sigla: `RN-PAC`.
+
+## 1. Como funciona hoje (legado)
+
+- Cadastro completo (menu Pacientes) e **cadastro rápido** a partir do formulário de agendamento (modal), com as mesmas validações.
+- Campos: nome, e-mail, celular, telefone, CPF, RG, particular (sim/não), indicação, convênio (texto livre), nº da carteirinha, idade, gênero (M/F), data de nascimento, estado civil (1 Solteiro, 2 Casado), profissão, dentista responsável, CEP, endereço, complemento, número, bairro, UF, cidade, observação.
+- Máscaras removidas antes de salvar: celular, telefone, CPF, CNPJ e CEP ficam só com dígitos.
+- O CEP preenche endereço via ViaCEP no navegador.
+- Lista ordenada do mais recente para o mais antigo, 25 por página, com busca por nome ou e-mail e atalho para WhatsApp Web pelo celular.
+- Autocomplete por **nome ou CPF** (a partir de 3 caracteres na agenda), mostrando "Nome - CPF formatado".
+- **Ficha do paciente** com abas: Evoluções (padrão), Exames, Planos, Histórico, Dados básicos, Receitas, Anamnese, Agendamentos.
+- Ao abrir a ficha, se o paciente não tem anamnese, uma vazia é criada.
+- Excluir é lógico; o paciente some da lista e os agendamentos dele deixam de aparecer na agenda.
+
+## 2. Regras de negócio
+
+### 2.1 Cadastro
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PAC-001 | Nome obrigatório, de 5 a 150 caracteres. | Mantida |
+| RN-PAC-002 | Para cadastrar basta o nome; os demais campos são opcionais (o cadastro rápido na agenda precisa ser rápido). | Mantida |
+| RN-PAC-003 | CPF, quando informado, precisa ser válido (dígitos verificadores) e é **único por clínica**; tentar cadastrar CPF repetido informa qual paciente já o usa. | Nova (legado não validava nem impedia duplicata) |
+| RN-PAC-004 | Celular e telefone são guardados só com dígitos, no formato brasileiro (DDD + número; celular com 11 dígitos). | Mantida + Corrigida (validação) |
+| RN-PAC-005 | CEP guardado só com dígitos (8). O endereço pode ser preenchido automaticamente pelo CEP, mas o usuário pode alterar. | Mantida |
+| RN-PAC-006 | A idade é **calculada** a partir da data de nascimento; não é digitada. Data de nascimento não pode ser futura. | Corrigida (legado: idade digitada) |
+| RN-PAC-007 | Gênero: Masculino, Feminino, Outro, Não informado. Estado civil: Solteiro, Casado, Divorciado, Viúvo, União estável. | Corrigida (legado: só M/F e Solteiro/Casado) — **Em aberto** (Q-PAC-03) |
+| RN-PAC-008 | O paciente é **Particular** ou tem **convênio**; se convênio, guarda nome do convênio e número da carteirinha. | Mantida |
+| RN-PAC-009 | O paciente pode ter um **dentista de referência** (profissional da clínica). | Mantida (`responsible_id`) |
+| RN-PAC-010 | Campos de texto limitados: e-mail 150, indicação 200, endereço 200, bairro 50, profissão 80, convênio 100, número 10, RG 20. | Mantida (RG ampliado: o legado limitava a 10 e guardava como inteiro) |
+| RN-PAC-011 | Responsável legal (nome, CPF, parentesco) é obrigatório quando o paciente é menor de 18 anos. | Nova — **Em aberto** (Q-PAC-02) |
+
+### 2.2 Consulta
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PAC-020 | Busca por nome (sem diferenciar acento e maiúsculas), CPF (com ou sem máscara), celular ou e-mail, sempre restrita à clínica. | Corrigida (legado vazava entre clínicas) |
+| RN-PAC-021 | Autocomplete começa com 3 caracteres e retorna no máximo 10 resultados "Nome — CPF mascarado". | Mantida |
+| RN-PAC-022 | A lista padrão vem do mais recente para o mais antigo. | Mantida |
+| RN-PAC-023 | A ficha do paciente reúne: dados básicos, evoluções, anamnese, exames, receitas/atestados, planos em aberto, histórico (planos quitados) e histórico de agendamentos. | Mantida |
+| RN-PAC-024 | O histórico de agendamentos do paciente mostra todos os agendamentos (inclusive com profissionais removidos), do mais recente para o mais antigo, com status. | Mantida |
+
+### 2.3 Exclusão e LGPD
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PAC-030 | Excluir paciente é lógico: some das listas, buscas e agenda, mas o prontuário é preservado pelo prazo legal. | Mantida |
+| RN-PAC-031 | Não é possível excluir paciente com parcelas em aberto ou agendamentos futuros ativos; o sistema lista o que impede. | Nova |
+| RN-PAC-032 | A clínica pode exportar todos os dados de um paciente (cadastro, prontuário, planos, pagamentos) a pedido do titular. | Nova (LGPD) |
+| RN-PAC-033 | A anonimização a pedido do titular só ocorre após o prazo de guarda do prontuário; antes disso, o pedido fica registrado e o cadastro é bloqueado para uso. | Nova — **Em aberto** (Q-PAC-04) |
+
+## 3. Eventos de integração (V1)
+
+`PatientRegistered`, `PatientUpdated` (nome, celular, CPF mascarado, data de nascimento), `PatientRemoved`. Consumidos por Agenda, Prontuário, Planos, Financeiro e Relatórios para manter projeções locais.
+
+## 4. Critérios de aceite
+
+- CA-PAC-001: cadastrar paciente só com nome "Ana Maria" funciona; com "Ana" falha com `violations[].code = NAME_TOO_SHORT`.
+- CA-PAC-002: CPF `111.111.111-11` falha com `CPF_INVALID`; CPF já usado na mesma clínica falha com `PATIENT_CPF_DUPLICATED`; o mesmo CPF em outra clínica é aceito.
+- CA-PAC-003: buscar "joao" encontra "João"; buscar CPF com máscara encontra o paciente.
+- CA-PAC-004: paciente excluído não aparece na busca nem na agenda; o prontuário dele continua preservado e consultável pela clínica.
+
+## 5. Questões em aberto
+
+- **Q-PAC-01**: A tabela de convênios do paciente deve ser a mesma de tabelas de preço (PRD-005) em vez de texto livre?
+- **Q-PAC-02**: Exigir responsável legal para menores?
+- **Q-PAC-03**: Quais opções de gênero e estado civil a clínica quer?
+- **Q-PAC-04**: Prazo de guarda do prontuário a adotar (referência usual: 20 anos, Lei 13.787/2018 e normas do CFO). Confirmar com assessoria jurídica.
+- **Q-PAC-05**: Foto do paciente é desejada?

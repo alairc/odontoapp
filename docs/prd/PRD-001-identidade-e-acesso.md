@@ -1,0 +1,128 @@
+# PRD-001 — Contas, usuários e permissões
+
+Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
+
+> **Decisões do dono do produto**
+> - **D-002 (2026-12-09):** não existe "admin" na plataforma. Nenhum usuário da aplicação das clínicas tem poder fora da própria conta. A gestão das contas é feita num **backoffice separado** ([PRD-008](PRD-008-backoffice.md)).
+> - **D-004 (2026-12-09):** as permissões existem e são verificadas no servidor, mas **por padrão todo usuário tem todas**. Quem quiser restringir faz isso por usuário: o **titular da conta** e os **dentistas** podem alterar as permissões dos outros usuários.
+> - **D-005 (2026-12-09):** a conta nasce pelo cadastro no site (com escolha de plano de assinatura) ou pelo backoffice, e **só fica ativa após aprovação no backoffice** ([PRD-009](PRD-009-assinaturas.md)).
+
+## 1. Como funciona hoje (legado)
+
+- A clínica é a tabela `dealers`; não há tela para criá-la.
+- Usuário pertence a uma clínica e tem um **tipo**: `1` Usuário do sistema (recepção), `2` Dentista, `9` Admin.
+- Dentista tem cor de agenda (6 opções).
+- Login por e-mail e senha, reCAPTCHA fora do ambiente local, limite de tentativas padrão do Laravel, sessão de 240 min, recuperação de senha por e-mail.
+- **Papéis** marcados um a um por usuário na tela de edição:
+
+| Papel no legado | Descrição | Verificado? |
+|---|---|---|
+| `admin` | admin | Não |
+| `show_plan` / `create_plan` | Ver / criar plano | Não |
+| `update_plan` | Editar plano (de qualquer responsável) | Sim |
+| `delete_plan` | Excluir plano (de qualquer responsável) | Só esconde o botão |
+| `update_payments_plan` | Alterar pagamentos do plano | Não (função retorna sempre `true`) |
+| `can_change_responsible_plan` | Trocar o responsável do plano | Sim |
+| `show_user` / `create_user` / `edit_user` / `delete_user` | Gestão de usuários | Não |
+
+## 2. Regras de negócio
+
+### 2.1 Conta (clínica)
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-IAM-001 | Cada conta (clínica) é isolada: todo acesso a dado de negócio é filtrado pela conta do usuário, na persistência e também no banco (defesa em profundidade). Recurso de outra conta responde "não encontrado". | Corrigida (S-02) |
+| RN-IAM-002 | A conta tem: nome, CPF **ou** CNPJ válidos, e-mail, telefone, endereço, cidade/UF, fuso horário (padrão `America/Sao_Paulo`) e logotipo. | Nova |
+| RN-IAM-003 | A conta nasce de duas formas: (a) **cadastro no site**, em que o cliente escolhe um plano de assinatura e informa os dados da clínica e do titular; (b) **criação pelo backoffice**. Nos dois casos ela fica **pendente** até ser aprovada no backoffice (PRD-009). | Nova (D-005) |
+| RN-IAM-004 | Na **aprovação** da conta são copiados os dados iniciais padrão: tabela "Particular", grupos e procedimentos, modelos de evolução, grupos de exame, modelos de receita. | Nova |
+| RN-IAM-005 | Conta **ativa** (em teste ou paga) permite login normalmente. Conta **inadimplente** permite login, mas só para a tela de inadimplência (RN-ASS-062). Conta pendente, recusada, suspensa ou encerrada não permite login: mostra a situação e como falar com o suporte, sem revelar dados. Os dados são sempre preservados. | Nova (D-008) |
+| RN-IAM-006 | Não existe usuário com acesso a mais de uma conta "por ser admin", nem login "mestre". Operadores do backoffice **não** têm login na aplicação das clínicas. | Nova (D-002) |
+
+### 2.2 Usuários
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-IAM-010 | O titular é criado junto com a conta. Os demais usuários entram por **convite** do titular ou de quem tem `users.create` (e-mail com link de uso único, válido por 72 h). Não há auto-registro de usuário avulso. | Corrigida (S-07) |
+| RN-IAM-011 | E-mail único na plataforma, sem diferenciar maiúsculas. | Mantida |
+| RN-IAM-012 | Senha com no mínimo 8 caracteres, confirmada, fora de listas de senhas vazadas comuns. | Mantida + Nova |
+| RN-IAM-013 | O **tipo** do usuário diz o que ele *é*: **Profissional** (dentista: tem agenda, pode ser responsável por plano, emite documentos clínicos e pode gerir permissões) ou **Colaborador** (recepção, financeiro etc.). O tipo Admin deixa de existir. | Corrigida (D-002) |
+| RN-IAM-014 | Cada conta tem exatamente um **titular** (o "admin da conta"): o usuário criado com a conta. O titular tem **todas** as permissões, sempre; não pode ser removido nem ter permissões retiradas por ninguém. A troca de titular é feita pelo backoffice. | Nova |
+| RN-IAM-015 | Remover um usuário desativa o acesso imediatamente (encerra sessões) e mantém o nome dele em tudo o que registrou. | Mantida + Corrigida |
+| RN-IAM-016 | Profissional tem cor de agenda (6 opções do legado) e CRO/UF, exigido para emitir receita e atestado. | Mantida + Nova |
+| RN-IAM-017 | Login bloqueado temporariamente após 5 tentativas erradas em 1 minuto por e-mail+IP; captcha após falhas. | Mantida + Corrigida |
+| RN-IAM-018 | Sessão expira após 4 horas de inatividade. Troca de senha encerra as outras sessões do usuário. | Mantida + Nova |
+| RN-IAM-019 | Um usuário pertence a uma única conta. | Mantida — ver Q-IAM-02 |
+
+### 2.3 Permissões
+
+**Modelo.** Uma *permissão* é uma chave estável `<área>.<ação>`, declarada pelo próprio sistema (cada módulo declara as suas). Todas são verificadas no servidor. **Por padrão, todo usuário tem todas as permissões** (D-004). Restringir é opcional e feito por usuário: desmarca-se o que ele não pode fazer.
+
+**Catálogo de permissões** (todas concedidas por padrão):
+
+| Área | Permissão | Permite | Papel no legado |
+|---|---|---|---|
+| Pacientes | `patients.manage` | Cadastrar e editar pacientes | — |
+| | `patients.delete` | Excluir pacientes | — |
+| Agenda | `schedule.manage` | Agendar, remarcar, mudar status e observação em qualquer agenda | — |
+| | `schedule.configure` | Grade de horários, bloqueios e feriados da clínica | — |
+| Prontuário | `clinical.view` | Ver evoluções, anamnese, exames, receitas e atestados | — |
+| | `clinical.write` | Registrar e corrigir evoluções, anamnese e exames | — |
+| | `clinical.documents` | Emitir receitas e atestados (também exige ser Profissional com CRO) | — |
+| Planos | `plans.view` | Ver planos e parcelas | `show_plan` |
+| | `plans.create` | Criar plano/orçamento | `create_plan` |
+| | `plans.edit_any` | Editar plano de **qualquer** responsável | `update_plan` |
+| | `plans.delete_any` | Excluir/cancelar plano de **qualquer** responsável | `delete_plan` |
+| | `plans.change_responsible` | Escolher ou trocar o profissional responsável | `can_change_responsible_plan` |
+| Financeiro | `payments.manage` | Registrar, alterar e estornar pagamentos | `update_payments_plan` |
+| | `reports.financial` | Indicadores financeiros do painel e relatório de inadimplentes | — |
+| Relatórios | `reports.view` | Relatórios de pacientes (aniversariantes, retorno, atendidos) | — |
+| Catálogos | `catalog.manage` | Procedimentos, grupos, tabelas de preço, modelos de evolução/receita, exames | — |
+| Usuários | `users.view` | Ver usuários da conta | `show_user` |
+| | `users.create` | Convidar usuários | `create_user` |
+| | `users.edit` | Editar dados de usuários (nome, cor, CRO) | `edit_user` |
+| | `users.delete` | Remover usuários | `delete_user` |
+
+O papel `admin` do legado não vira permissão: o titular (RN-IAM-014) cumpre esse papel.
+
+**Quem pode alterar permissões.** Gerir permissões **não** é uma permissão do catálogo (senão, como todos têm tudo, qualquer pessoa poderia mudá-las). É uma prerrogativa do **titular** e dos usuários do tipo **Profissional** (D-004).
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-IAM-020 | Toda ação protegida é autorizada **no servidor, dentro do caso de uso**. Esconder botão na tela é só conforto visual. Sem permissão → erro `FORBIDDEN` (403) informando a permissão que falta. | Corrigida (S-08) |
+| RN-IAM-021 | Todo usuário novo recebe **todas** as permissões do catálogo. Uma permissão criada no futuro também nasce concedida a todos os usuários existentes, a menos que a sua introdução diga o contrário (decisão registrada em ADR). | Nova (D-004) |
+| RN-IAM-022 | Só o **titular** e usuários **Profissional** alteram as permissões de outro usuário (conceder ou retirar). | Nova (D-004) — ver Q-IAM-07 |
+| RN-IAM-023 | Ninguém altera as próprias permissões, e ninguém altera as permissões do titular. | Nova |
+| RN-IAM-024 | Só o titular e Profissionais mudam o **tipo** de um usuário (Profissional ↔ Colaborador), já que o tipo dá a prerrogativa de gerir permissões. | Nova |
+| RN-IAM-025 | O **responsável** pelo plano pode editá-lo e excluí-lo/cancelá-lo mesmo sem `plans.edit_any`/`plans.delete_any`, desde que tenha `plans.view`. | Mantida (`canEditPlans`, `canDeletePlan`) |
+| RN-IAM-026 | Quem cria plano sem `plans.change_responsible`: se for Profissional, fica como responsável; se for Colaborador, a criação é recusada. | Mantida + Corrigida — ver Q-IAM-06 |
+| RN-IAM-027 | Permissões são lidas a cada requisição: a mudança vale na hora, sem novo login. | Corrigida (S-09) |
+| RN-IAM-028 | Toda concessão e remoção de permissão fica na auditoria (quem, para quem, qual permissão, quando). | Nova |
+| RN-IAM-029 | A interface mostra e esconde ações conforme as permissões do usuário, lidas de `GET /me/permissions`. A tela de usuário mostra as permissões agrupadas por área, com "marcar/desmarcar todas" por área. | Nova |
+| RN-IAM-030 | Uma permissão, uma vez publicada, não muda de significado; se precisar mudar, cria-se outra chave e migra-se a concessão. | Nova |
+
+### 2.4 Como o modelo evolui (fora da v1)
+
+Toda checagem passa por um único ponto (`Authorizer::check(usuário, permissão, recurso?)`), então estes passos não mudam os casos de uso:
+
+1. **Perfis reutilizáveis**: conjuntos nomeados de permissões (ex.: "Recepção", "Financeiro") aplicados a vários usuários.
+2. **Escopo**: a mesma permissão valendo para "só o que é meu" ou "tudo da conta" (ex.: ver só os próprios planos).
+3. **Padrão configurável por conta**: a conta escolhe se usuários novos começam com tudo ou com um perfil.
+4. **Unidades/filiais**, se a resposta a Q-IAM-05 for sim.
+
+## 3. Critérios de aceite
+
+- CA-IAM-001: um usuário da conta A que chama qualquer endpoint com ID de recurso da conta B recebe 404, em **todos** os endpoints (teste gerado a partir da lista de rotas).
+- CA-IAM-002: um usuário recém-convidado consegue executar todas as ações do catálogo.
+- CA-IAM-003: depois que um Profissional desmarca `plans.delete_any` de uma recepcionista, a próxima tentativa dela de excluir plano de outro responsável recebe 403 com `missing_permission = plans.delete_any`, sem novo login.
+- CA-IAM-004: um Colaborador que tenta alterar permissões de outro usuário recebe `PERMISSION_MANAGEMENT_NOT_ALLOWED`.
+- CA-IAM-005: a tentativa de alterar as próprias permissões ou as do titular falha com `PERMISSION_CHANGE_NOT_ALLOWED`.
+- CA-IAM-006: em conta pendente ou suspensa, o login responde `ACCOUNT_NOT_ACTIVE` com a situação, para todos os usuários, inclusive o titular.
+- CA-IAM-007: não há rota pública de registro de usuário avulso.
+
+## 4. Questões em aberto
+
+- **Q-IAM-02**: Um mesmo dentista pode trabalhar em mais de uma clínica com o mesmo login? (A v1 assume que não.)
+- **Q-IAM-04**: Oferecer 2FA opcional aos usuários das clínicas?
+- **Q-IAM-05**: Existem clínicas com filiais que compartilham pacientes?
+- **Q-IAM-06**: Colaborador (recepção) sem `plans.change_responsible` deveria poder criar plano escolhendo o responsável?
+- **Q-IAM-07**: Qualquer dentista pode restringir as permissões de outro **dentista**, ou só o titular? (Hoje o PRD permite; se uma clínica tiver vários dentistas sócios, talvez só o titular deva mexer em dentistas.)

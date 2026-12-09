@@ -1,0 +1,123 @@
+# PRD-004 — Prontuário clínico
+
+Módulo: `ClinicalRecords`. Sigla: `RN-PRO`.
+
+Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação de exames e arquivos de resultado, receitas e atestados, e os modelos usados para gerá-los (modelos de evolução, catálogo de exames, modelos de receita).
+
+> Tudo neste PRD é **dado pessoal sensível** (RN-GER-009). Vale a regra geral: acesso só por usuários da própria clínica com `clinical.view` (ler), `clinical.write` (registrar) e `clinical.documents` (emitir receitas e atestados). Essas permissões são concedidas a todos por padrão e podem ser retiradas (PRD-001 §2.3). Também valem auditoria de leitura e escrita, e preservação pelo prazo legal.
+
+## 1. Evoluções
+
+### 1.1 Hoje
+
+- Aba padrão da ficha do paciente. Cada evolução tem data (padrão: hoje, editável), descrição (até 500 caracteres) e o usuário que registrou.
+- Ao criar, o usuário pode marcar **modelos de evolução** (frases prontas agrupadas por categoria: Cirurgia, Clínica geral e Prevenção, Consulta odontológica inicial, Dentística, Endodontia, …); cada um vira uma linha adicionada ao fim da descrição.
+- Ordenadas por data e depois por criação, da mais recente para a mais antiga.
+- Qualquer usuário edita data e texto ou exclui (lógico) qualquer evolução.
+
+### 1.2 Regras
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PRO-001 | Evolução tem data do atendimento (não futura), texto obrigatório e autor (o usuário logado, profissional). | Mantida + Corrigida (texto obrigatório; data não futura) |
+| RN-PRO-002 | Texto de até 5.000 caracteres. | Corrigida (500 era pouco; textos montados com modelos estouravam) — **Em aberto** (Q-PRO-01) |
+| RN-PRO-003 | Modelos de evolução (categoria → frases) são da clínica, editáveis por quem tem `catalog.manage`, e podem ser combinados com texto livre. | Mantida + Nova (CRUD; no legado só via banco) |
+| RN-PRO-004 | Evolução pode ser corrigida **só pelo autor** e **só até 24 h** após o registro; cada correção gera nova versão, e as anteriores continuam consultáveis. | Corrigida — **Em aberto** (Q-PRO-02) |
+| RN-PRO-005 | Evolução não é apagada: pode ser **anulada** pelo autor ou pelo titular da conta, com motivo obrigatório; continua visível como "anulada". | Corrigida |
+| RN-PRO-006 | A evolução pode ser vinculada ao agendamento que a originou (opcional). | Nova |
+
+## 2. Anamnese
+
+### 2.1 Hoje
+
+- Uma anamnese por paciente, criada vazia ao abrir a ficha. Mostra "Atualizado em".
+- Questionário (campos texto, sim/não e listas):
+  - **Estado de saúde geral**: 1. Está em tratamento médico atualmente? 2. Está tomando algum medicamento? 3. Tem alergia a algum produto? 4. Doenças (marcar): problemas cardíacos, diabetes, hipoglicemia, câncer, febre reumática, sangramento abundante ou prolongado, hepatite A/B/C, tuberculose, enfisema, asma/bronquite, hemofilia, sífilis, HIV, gastrite, úlcera, epilepsia, desmaios, convulsões; condições gerais (texto). 5. Pressão arterial (alta/baixa/normal). 6. Está grávida ou suspeita estar? 7. Condições ósseas (câncer nos ossos, metástases ósseas, mieloma múltiplo, hipercalcemia maligna, osteogênese imperfeita, osteopenia com suplementação, osteoporose, doença de Paget, artrite reumatoide). 7.1. Já usou: Actonel, Alendil, Aredia, Zometa (bisfosfonatos).
+  - **Estado de saúde bucal**: 1. Fumante? 2. Range ou aperta os dentes? 3. Dores na cabeça, pescoço ou face? 4. Sangramento gengival? 5. Já teve reação a anestésico odontológico? Qual? 6. Última visita ao dentista.
+- **Link para o paciente preencher online**: gerado na aba Anamnese, válido por 1 hora; abre o mesmo formulário sem login. (Hoje o salvamento por esse link está quebrado: ver B-01.)
+- Salvar sobrescreve tudo.
+
+### 2.2 Regras
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PRO-010 | O questionário de anamnese é o descrito acima, versionado (versão do modelo do questionário guardada em cada resposta), para permitir evoluir as perguntas sem perder respostas antigas. | Mantida (perguntas) + Nova (versão do questionário) |
+| RN-PRO-011 | Respostas de risco (cardiopatia, diabetes, hemofilia, sangramento prolongado, gravidez, uso de bisfosfonatos, reação a anestésico, alergias) geram **alertas** visíveis no topo da ficha e no agendamento do paciente. | Nova |
+| RN-PRO-012 | Cada preenchimento é uma **nova versão** da anamnese, com data, origem (clínica ou paciente) e quem preencheu; a ficha mostra a mais recente e o histórico. | Corrigida (legado sobrescrevia) |
+| RN-PRO-013 | A anamnese não é criada ao abrir a ficha; o paciente simplesmente aparece como "sem anamnese". | Corrigida |
+| RN-PRO-014 | A anamnese preenchida pelo paciente fica como "aguardando revisão" até um profissional confirmar. | Nova — **Em aberto** (Q-PRO-03) |
+| RN-PRO-015 | O profissional pode registrar a assinatura/aceite do paciente (declaração de veracidade). | Nova — **Em aberto** (Q-PRO-04) |
+| RN-PRO-016 | **Link de anamnese online**: token opaco, aleatório, de **uso único**, ligado a paciente e clínica, válido por 72 horas (padrão configurável), que pode ser revogado. O link mostra só o primeiro nome do paciente. | Corrigida (legado: JWT de 1 h com segredo fixo, reutilizável) |
+| RN-PRO-017 | Ao enviar pelo link, a resposta é salva como nova versão (RN-PRO-012) e o link expira. Link expirado ou usado mostra "Este link expirou" sem revelar dados. | Corrigida (legado não salvava) |
+| RN-PRO-018 | O link pode ser enviado por e-mail ou copiado para WhatsApp. | Nova (legado: só abria em nova aba) |
+
+## 3. Exames
+
+### 3.1 Hoje
+
+- **Catálogo de exames**: grupos de exame e exames (nome de 5 a 200 caracteres, grupo obrigatório, ativo/inativo), editados em lote na tela.
+- **Solicitação ao paciente**: marcam-se exames do catálogo e escreve-se uma observação; o sistema grava a data/hora e os nomes dos exames separados por vírgula.
+- **Resultados**: na solicitação, sobem-se vários arquivos: imagens (JPEG, PNG, HEIC — comprimidas no navegador com qualidade 30%), PDF e DICOM. Arquivo pode ser removido.
+- Excluir a solicitação é lógico.
+
+### 3.2 Regras
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PRO-020 | Catálogo de exames da clínica em grupos; exame tem nome (5 a 200) e pode ser inativado (some das novas solicitações, continua nas antigas). | Mantida |
+| RN-PRO-021 | Solicitação de exames tem: profissional solicitante, data, lista de exames (pelo menos 1, com o nome copiado no momento da solicitação) e observação. | Mantida + Corrigida (solicitante e mínimo de 1) |
+| RN-PRO-022 | A solicitação pode ser **impressa** (PDF), com cabeçalho da clínica e dados do profissional (nome, CRO). | Nova — **Em aberto** (Q-PRO-05) |
+| RN-PRO-023 | Solicitação só é anulada (com motivo), nunca apagada, se já tiver resultado anexado. | Corrigida |
+
+### 3.3 Arquivos de resultado
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PRO-030 | Arquivos ficam em armazenamento **privado**; o download é por link assinado e temporário (5 minutos), gerado só para usuários da clínica dona do arquivo que tenham `clinical.view`. | Corrigida (legado: pasta pública) |
+| RN-PRO-031 | Tipos aceitos: JPEG, PNG, HEIC, PDF e DICOM, verificados pelo conteúdo do arquivo (não só pela extensão). Tamanho máximo por arquivo: 50 MB (DICOM costuma ser grande). | Mantida (tipos) + Nova (verificação e limite) — **Em aberto** (Q-PRO-06) |
+| RN-PRO-032 | O original é guardado sem perda; a compressão no navegador é opcional e serve só para gerar miniatura/visualização. | Corrigida (legado guardava só a versão com 30% de qualidade, o que pode prejudicar diagnóstico) |
+| RN-PRO-033 | Remover um arquivo é lógico e auditado; o objeto físico só é apagado após o prazo de guarda. | Corrigida |
+| RN-PRO-034 | Cada clínica tem uma cota de armazenamento para exames conforme o plano de assinatura (RN-ASS-004, RN-ASS-009); ao atingi-la, novos uploads são recusados com `PLAN_LIMIT_REACHED`. | Nova (D-006) |
+
+## 4. Receitas e atestados
+
+### 4.1 Hoje
+
+- **Modelos de receita** (catálogo): nome (5 a 150), tipo de uso (Uso interno / Uso externo), concentração, posologia (dosagem), apresentação e descrição.
+- **Emitir para o paciente**: marcam-se modelos; para cada um o sistema monta o texto `Nome Concentração - Apresentação` + quebra de linha + `Descrição`. A observação digitada vai ao fim. O "tipo" da receita fica igual ao do último modelo marcado. Data = hoje; responsável = usuário logado.
+- **Atestado**: é um modelo especial chamado "Atestado". Se marcado, gera o texto: *"Atesto para fins trabalhistas que {nome do paciente} esteve em meu consultório hoje, {dd/mm/aaaa}, para tratamento dentário. A(o) paciente deverá ficar em repouso no dia de hoje."* e o tipo vira "Atestado".
+- O texto gerado pode ser editado depois.
+- **Impressão em PDF A5 retrato**: título "ATESTADO" ou "Paciente: {nome}", o tipo ("Uso interno:"), e o texto.
+
+### 4.2 Regras
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PRO-040 | Modelo de receita: nome (5 a 150), tipo de uso (Interno/Externo), concentração, apresentação, posologia, descrição. | Mantida |
+| RN-PRO-041 | Receita e atestado são **documentos diferentes**: o atestado deixa de ser "um modelo de receita com nome Atestado". | Corrigida |
+| RN-PRO-042 | **Receita**: lista de itens (cada um copiado de um modelo e editável: medicamento, concentração, apresentação, posologia), agrupados por tipo de uso, mais orientações gerais. Os itens de uso interno e externo aparecem em seções separadas. | Corrigida (legado: um tipo só, o do último item) |
+| RN-PRO-043 | **Atestado**: data do atendimento, horário (opcional), dias de afastamento (0 = só o dia), finalidade e CID (opcional, só com consentimento do paciente). Texto padrão: o do legado, com os campos preenchidos. | Mantida (texto) + Nova (campos) |
+| RN-PRO-044 | Todo documento emitido traz: dados da clínica (nome, endereço, telefone, logotipo), nome do paciente, data, nome do profissional e **CRO/UF**, e espaço para assinatura. Profissional sem CRO não emite. | Nova |
+| RN-PRO-045 | Impressão em A5 retrato (padrão do legado) ou A4, escolhida pela clínica. | Mantida + Nova |
+| RN-PRO-046 | Documento emitido não é editado: para corrigir, anula-se (com motivo) e emite-se outro. Um rascunho pode ser editado livremente antes de "emitir". | Corrigida (legado: editável sempre) |
+| RN-PRO-047 | Assinatura digital ICP-Brasil e receita de controle especial. | Fora da v1 — **Em aberto** (Q-PRO-07) |
+
+## 5. Critérios de aceite
+
+- CA-PRO-001: a anamnese salva duas vezes gera duas versões; a ficha mostra a mais recente e lista o histórico.
+- CA-PRO-002: o link de anamnese usado uma vez responde `ANAMNESIS_LINK_EXPIRED` na segunda tentativa.
+- CA-PRO-003: a URL de um arquivo de exame sem assinatura válida responde 403; a assinatura expira em 5 minutos.
+- CA-PRO-004: a receita com 1 item de uso interno e 1 de uso externo imprime duas seções.
+- CA-PRO-005: o profissional sem CRO recebe `PROFESSIONAL_LICENSE_REQUIRED` ao emitir receita ou atestado.
+- CA-PRO-006: editar evolução de outro autor responde `CLINICAL_NOTE_EDIT_NOT_ALLOWED`; após 24 h, nem o autor edita.
+
+## 6. Questões em aberto
+
+- **Q-PRO-01**: Limite de tamanho da evolução (5.000 caracteres é suficiente?).
+- **Q-PRO-02**: Janela de correção da evolução: 24 h, até o fim do dia, ou outra?
+- **Q-PRO-03**: Anamnese vinda do paciente precisa de revisão do profissional?
+- **Q-PRO-04**: É preciso colher assinatura do paciente na anamnese (tablet na clínica)?
+- **Q-PRO-05**: Solicitação de exame é impressa/entregue ao paciente? Hoje não há impressão.
+- **Q-PRO-06**: Tamanho máximo de arquivo e cota por clínica.
+- **Q-PRO-07**: Assinatura digital (ICP-Brasil) e receita de controle especial entram em alguma versão?
+- **Q-PRO-08**: Odontograma (registro por dente/face) é desejado? Seria o maior acréscimo funcional.

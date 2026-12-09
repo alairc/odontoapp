@@ -1,0 +1,137 @@
+# PRD-006 — Planos de tratamento e financeiro
+
+Módulos: `TreatmentPlans` (sigla `RN-PLA`) e `Receivables` (sigla `RN-FIN`).
+
+## 1. Como funciona hoje (legado)
+
+### 1.1 Plano
+
+- Criado pelo menu Planos ou pela ficha do paciente ("Novo plano"). Campos: paciente (obrigatório), **responsável** (dentista, obrigatório na tela), data do plano, tipo **Particular/Convênio**, observação (até 300), forma de pagamento, número de parcelas.
+- Se quem cria é dentista **sem** o papel `can_change_responsible_plan`, o responsável fica fixo nele mesmo.
+- **Procedimentos do plano**: escolhidos num modal com a tabela do tipo (Particular → convênio id 1; Convênio → id 2), agrupados por grupo, com busca. Cada item tem descrição (copiada e editável), valor unitário (copiado e editável) e quantidade (1 a 35).
+- **Valor do plano** = Σ (valor × quantidade), **subtraindo** os itens cuja descrição contém "DESCONTO".
+- O plano guarda o nome do convênio do último procedimento (`healthinsurance`: "Particular" ou o nome do convênio), usado depois em filtros e relatórios.
+- **Formas de pagamento**: 1 Dinheiro, 2 Cartão de crédito, 3 Cartão de débito, 4 Transferência, 5 Cheque, **9 Orçamento**. Com "Orçamento", a seção de parcelas fica escondida: o plano é só uma proposta.
+- Status `Aberto`/`Fechado` existe no banco, mas na prática o "aberto" é calculado: valor do plano − soma das parcelas pagas > 0.
+
+### 1.2 Parcelas (montadas no navegador)
+
+- Ao escolher N parcelas, o navegador gera as linhas: valor = (total − já pago) ÷ (parcelas restantes); vencimento = hoje, ou, se a forma for **cartão de crédito**, hoje + i meses (i = 1…N).
+- Cada parcela: vencimento, forma de pagamento (pode diferir da do plano), valor, pago (sim/não), data de pagamento, **nota fiscal emitida** (sim/não).
+- Editar o valor de uma parcela redistribui a diferença entre as outras não pagas. Parcela paga fica com valor travado.
+- Ao marcar como paga: data de pagamento = data informada, senão hoje; **no cartão de crédito, a data de pagamento = data de vencimento**.
+- **Regra da diferença**: ao salvar (edição do plano ou registro de pagamentos), se total do plano − Σ parcelas > 0, cria-se automaticamente **uma parcela extra** com a diferença, vencimento hoje, não paga, e o número de parcelas aumenta.
+- **Registrar pagamento** (tela do plano): marcar/desmarcar pagas, ajustar data, forma e valor de cada parcela.
+
+### 1.3 Edição, exclusão, permissões
+
+- Edita o plano quem tem `update_plan` ou é o responsável; os demais só mexem nas parcelas.
+- Ao editar: itens existentes são atualizados, removidos ou adicionados; o valor é recalculado; **todas as parcelas são apagadas e recriadas** a partir do formulário.
+- Exclui quem é o responsável ou tem `delete_plan` (só na tela; o servidor não verifica). As parcelas não são apagadas junto.
+
+### 1.4 Listagem
+
+- Filtros: situação (**em aberto**, **finalizados**, **em atraso**), intervalo de vencimento das parcelas, tipo (Particular/Convênio), busca por nome do paciente ou descrição de procedimento. Mostra valor em aberto e um indicador de atraso. 25 por página.
+- **Em atraso** = existe parcela não paga com vencimento antes de hoje.
+- Na ficha do paciente: aba **Planos** (em aberto) e aba **Histórico** (planos quitados, com os procedimentos realizados).
+
+## 2. Regras de negócio — Plano de tratamento (`RN-PLA`)
+
+### 2.1 Estrutura
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PLA-001 | Plano pertence a um paciente ativo e tem um profissional **responsável** obrigatório. | Mantida (responsável só era obrigatório na tela) |
+| RN-PLA-002 | Criar plano exige `plans.create`. Profissional sem `plans.change_responsible` que cria plano fica como responsável; com a permissão, escolhe qualquer profissional ativo (RN-IAM-026). | Mantida + Corrigida |
+| RN-PLA-005 | Ver planos, parcelas e as abas Planos/Histórico da ficha exige `plans.view`. | Corrigida (`show_plan` não era verificado) |
+| RN-PLA-003 | Plano usa **uma tabela de preço** (Particular ou um convênio), escolhida na criação; os procedimentos oferecidos são os ativos daquela tabela. | Corrigida (legado: ids fixos 1/2; nome do convênio pego do último item) |
+| RN-PLA-004 | Plano tem data, observação (até 1.000 caracteres) e pelo menos 1 item para ser aprovado. | Mantida + Corrigida |
+
+### 2.2 Itens e valor
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PLA-010 | Item do plano copia do catálogo, no momento da inclusão, a descrição e o valor unitário; ambos podem ser editados no plano sem afetar o catálogo. | Mantida |
+| RN-PLA-011 | Quantidade inteira de 1 a 99. Valor unitário ≥ 0. | Mantida + Corrigida (limite de 35 era do `<select>`) |
+| RN-PLA-012 | **Valor do plano** = Σ (valor unitário × quantidade) − desconto. O desconto é um campo do plano (em R$ ou %), nunca maior que o subtotal. | Corrigida (legado: desconto por nome "DESCONTO", com divergência entre tela e servidor) |
+| RN-PLA-013 | Item pode registrar dente(s)/região e face(s). | Nova — **Em aberto** (Q-PRO-08) |
+| RN-PLA-014 | Cada item tem situação de execução: pendente, realizado (com data e profissional), cancelado. | Nova — **Em aberto** (Q-PLA-02) |
+
+### 2.3 Ciclo de vida
+
+```
+Rascunho (orçamento) ──aprovar──▶ Aprovado ──(todos itens realizados ou encerrar)──▶ Concluído
+      │                              │
+      └──descartar──▶ Descartado     └──cancelar (motivo)──▶ Cancelado
+```
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PLA-020 | Todo plano nasce como **orçamento (rascunho)**; enquanto rascunho, itens e valores são livremente editáveis e não há parcelas. | Corrigida (legado: "Orçamento" era uma forma de pagamento) |
+| RN-PLA-021 | **Aprovar** o plano fixa itens e valor e informa as condições de pagamento (número de parcelas, primeiro vencimento, forma de pagamento). A aprovação publica `TreatmentPlanApproved` (V1), que o financeiro usa para gerar as parcelas. | Corrigida |
+| RN-PLA-022 | O orçamento pode ser impresso (PDF) para o paciente, com validade (padrão 30 dias). | Nova — **Em aberto** (Q-PLA-03) |
+| RN-PLA-023 | "Finalizado/quitado" (aba Histórico) é situação **financeira**, vinda do financeiro; "concluído" é situação **clínica**. As duas aparecem separadas na ficha. | Corrigida |
+
+### 2.4 Alteração e exclusão
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-PLA-030 | Alterar itens de plano aprovado gera um **aditivo**: o novo valor é publicado (`TreatmentPlanAmended`) e o financeiro ajusta **só as parcelas não pagas**; parcelas pagas nunca são alteradas nem recriadas. | Corrigida (legado: apagava e recriava todas as parcelas) |
+| RN-PLA-031 | Pode editar plano: o responsável ou quem tem `plans.edit_any` (RN-IAM-025). | Mantida |
+| RN-PLA-032 | Trocar o responsável exige `plans.change_responsible` e fica na auditoria. | Mantida |
+| RN-PLA-040 | Rascunho pode ser excluído pelo responsável ou por quem tem `plans.delete_any`; cancelar plano aprovado segue a mesma permissão. Plano aprovado não é excluído: é **cancelado** com motivo; o financeiro cancela as parcelas em aberto e mantém as pagas. | Corrigida (legado excluía e deixava parcelas soltas) |
+| RN-PLA-041 | Cancelar plano com valor pago gera pendência de devolução/crédito, a ser resolvida no financeiro. | Nova — **Em aberto** (Q-FIN-03) |
+
+## 3. Regras de negócio — Financeiro (`RN-FIN`)
+
+### 3.1 Geração de parcelas
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-FIN-001 | Ao receber `TreatmentPlanApproved`, gera-se N parcelas cuja soma é **exatamente** o valor do plano; os centavos que sobram da divisão vão para a **primeira** parcela. | Corrigida (legado: float + "parcela de diferença") — **Em aberto** (Q-FIN-01) |
+| RN-FIN-002 | Vencimentos: a primeira no dia informado (padrão: hoje); as seguintes, mensalmente no mesmo dia (último dia do mês quando o dia não existir). | Corrigida (legado: todas vencendo hoje, salvo cartão de crédito) |
+| RN-FIN-003 | Antes de confirmar, o usuário pode editar valor e vencimento de cada parcela; ao mudar o valor de uma, a diferença se redistribui entre as seguintes não pagas; a soma final precisa bater com o valor do plano, senão a aprovação é recusada com `INSTALLMENTS_TOTAL_MISMATCH`. | Mantida (redistribuição) + Corrigida (sem parcela extra automática) |
+| RN-FIN-004 | Pode haver uma **entrada** paga no ato (parcela 1 paga na aprovação). | Mantida (parcelas podiam ser marcadas pagas na criação) |
+| RN-FIN-005 | Cada parcela tem forma de pagamento prevista (Dinheiro, Cartão de crédito, Cartão de débito, PIX, Transferência, Boleto, Cheque), que pode ser diferente da do plano. | Mantida + Nova (PIX, Boleto) |
+
+### 3.2 Pagamentos
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-FIN-009 | Registrar, alterar ou estornar pagamento exige `payments.manage`. | Corrigida (`update_payments_plan` não era verificado) |
+| RN-FIN-010 | Registrar pagamento de uma parcela informa: data do pagamento (padrão hoje, não futura), forma de pagamento e valor recebido. | Mantida + Corrigida |
+| RN-FIN-011 | No **cartão de crédito**, a data de pagamento sugerida é a data de vencimento da parcela. | Mantida |
+| RN-FIN-012 | Cada parcela tem a marca **nota fiscal emitida** (sim/não), alterável a qualquer momento. | Mantida (corrige o bug B-05) |
+| RN-FIN-013 | Pagamento parcial: se o valor recebido for menor que o da parcela, a parcela fica "parcialmente paga" e o saldo continua em aberto na mesma parcela. | Nova — **Em aberto** (Q-FIN-02) |
+| RN-FIN-014 | Estornar um pagamento exige `payments.manage`, motivo obrigatório e fica na auditoria; nunca se apaga o registro do pagamento. | Corrigida (legado: desmarcar "pago" apagava a data) |
+| RN-FIN-015 | Registrar pagamento publica `InstallmentPaid` (V1); estornar publica `InstallmentPaymentReversed`. | Nova |
+
+### 3.3 Situação
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-FIN-020 | Parcela **em atraso** = não quitada e vencimento anterior a hoje (no fuso da clínica). | Mantida |
+| RN-FIN-021 | **Valor em aberto do plano** = valor do plano − Σ pagamentos válidos. Plano **quitado** = valor em aberto ≤ 0. | Mantida |
+| RN-FIN-022 | Paciente **inadimplente** = tem ao menos uma parcela em atraso. | Mantida |
+| RN-FIN-023 | Lista de planos/contas com filtros: em aberto, quitados, em atraso, intervalo de vencimento, tabela (Particular/convênio), responsável, busca por paciente ou procedimento. | Mantida + Nova (responsável) |
+
+## 4. Critérios de aceite
+
+- CA-PLA-001: itens 2 × R$ 150,00 + 1 × R$ 100,00 com desconto de R$ 50,00 → plano de R$ 350,00.
+- CA-PLA-002: alterar plano aprovado com a parcela 1 paga não altera a parcela 1 (valor, data e forma de pagamento preservados).
+- CA-PLA-003: excluir plano aprovado responde `PLAN_APPROVED_CANNOT_BE_DELETED`; cancelar com motivo funciona e cancela só as parcelas em aberto.
+- CA-FIN-001: plano de R$ 100,00 em 3 parcelas → R$ 33,34 + R$ 33,33 + R$ 33,33.
+- CA-FIN-002: aprovação com parcelas somando R$ 99,99 para plano de R$ 100,00 falha com `INSTALLMENTS_TOTAL_MISMATCH`.
+- CA-FIN-003: primeiro vencimento em 31/01 → segundo em 28/02 (ou 29/02) e terceiro em 31/03.
+- CA-FIN-004: o mesmo evento `TreatmentPlanApproved` processado duas vezes gera as parcelas uma só vez.
+
+## 5. Questões em aberto
+
+- **Q-PLA-01**: A clínica usa o plano também como **orçamento** que o paciente pode recusar? (Hoje "Orçamento" é uma forma de pagamento.)
+- **Q-PLA-02**: Controlar a execução de cada item (realizado/pendente) e ligar com a evolução?
+- **Q-PLA-03**: Imprimir orçamento/contrato para o paciente assinar?
+- **Q-FIN-01**: Os centavos da divisão vão para a primeira ou a última parcela?
+- **Q-FIN-02**: Existe pagamento parcial de parcela na prática?
+- **Q-FIN-03**: Como tratar devolução quando o plano é cancelado com valores pagos?
+- **Q-FIN-04**: Precisam de caixa/fluxo de caixa (despesas da clínica) ou só contas a receber de pacientes?
+- **Q-FIN-05**: Taxas de cartão (valor líquido x bruto) e recebimento D+30 do cartão de crédito interessam? Isso explicaria a regra "data de pagamento = vencimento" no crédito.

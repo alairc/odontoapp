@@ -2,9 +2,10 @@
 
 ## Handoff
 
-- **Fase atual:** 0 — Diagnóstico e regras de negócio.
-- **Onde parou:** legado analisado; diagnóstico, mapa de contextos, PRD-000 a PRD-008 e plano de correções e testes escritos. Decisões D-001 a D-003 registradas (abaixo). ADRs só listados (propostos).
-- **Próximo passo concreto:** o dono do produto responde às questões em aberto (lista consolidada abaixo, começando pelas de PRD-001 e PRD-008); depois, fechar os PRDs e iniciar a parte técnica (ADR-0001 a 0006, 0015 e 0016 detalhados).
+- **Fase atual:** 1 — Fundação técnica (fase 0 concluída).
+- **Onde parou:** legado analisado; diagnóstico, mapa de contextos, PRD-000 a PRD-009 e plano de correções e testes escritos. Decisões D-001 a D-023 registradas (abaixo). ADRs só listados (propostos).
+- **Próximo passo concreto:** criar o repositório com a estrutura do ADR-0001 e o ambiente do ADR-0005 (Docker + Makefile + `make ci` vazio e verde); depois, Shared kernel e testes de arquitetura. ADR-0001 a 0006, 0015 e 0016 já aceitos.
+- **Questões em aberto:** o dono do produto decidiu deixar as restantes (lista abaixo) para decidir durante o desenvolvimento (D-024). **Regra:** antes de começar um módulo, levar ao dono do produto as questões do PRD daquele módulo, com proposta; a regra marcada "Em aberto" não é implementada até a decisão.
 
 ## Decisões do dono do produto
 
@@ -19,6 +20,22 @@
 | D-007 | 2026-12-09 | Cobrança manual na v1 (fatura gerada pelo sistema, pagamento registrado no backoffice), com gateway atrás de porta para depois | RN-ASS-050 a RN-ASS-056, ADR-0013 |
 | D-008 | 2026-12-09 | 10 dias de carência; depois, quem acessa cai na tela de inadimplência com as faturas em aberto | RN-ASS-060 a RN-ASS-066, RN-IAM-005 |
 | D-009 | 2026-12-09 | 60 dias grátis após a aprovação | RN-ASS-040 a RN-ASS-044 |
+| D-010 | 2026-12-09 | Encerramento de conta inadimplente só manual, pelo backoffice | RN-ASS-066 |
+| D-011 | 2026-12-09 | Cadastro exige dados fiscais da clínica (razão social, CNPJ, inscrição municipal) para a nota da mensalidade | RN-ASS-026 a RN-ASS-028, RN-ASS-057, RN-IAM-002 |
+| D-012 | 2026-12-09 | Cadastro também exige nome fantasia, telefone e endereço comercial (separado do fiscal) | RN-ASS-026, RN-ASS-029, RN-IAM-002, RN-PRO-044 |
+| D-013 | 2026-12-09 | Cadastro flexível: pessoa jurídica (CNPJ) ou pessoa física (CPF, ex.: dentista autônomo) | RN-ASS-025a, RN-ASS-026, RN-ASS-028, RN-IAM-002 |
+| D-014 | 2026-12-09 | NFS-e da mensalidade emitida fora do sistema na v1; backoffice registra número e anexa o arquivo | RN-ASS-057 |
+| D-015 | 2026-12-09 | Aceitas as propostas: faturas na tela de inadimplência só para titular e `reports.financial`; vencimento em 5 dias; troca de plano sem proporcional, na próxima fatura | RN-ASS-051, RN-ASS-063, RN-ASS-071 |
+| D-016 | 2026-12-09 | 2FA (TOTP) obrigatório para todos os operadores do backoffice, além de senha e IP | RN-BKO-009, RN-BKO-011 a RN-BKO-016, ADR-0016 |
+| D-017 | 2026-12-09 | Conta encerrada: exportação completa entregue ao titular (link por 90 dias), guarda cifrada e inacessível pelo prazo legal, anonimização ao fim | RN-BKO-024, RN-BKO-031 a RN-BKO-035 |
+| D-018 | 2026-12-09 | Sem impersonação no backoffice na v1; no futuro, só leitura autorizada pelo titular, com prazo, revogável e auditada | RN-BKO-028, ADR-0016 |
+| D-019 | 2026-12-09 | Prazo de guarda do prontuário: 20 anos do último registro clínico, como parâmetro do sistema (confirmar com assessoria jurídica) | RN-PAC-033, RN-PAC-034, RN-BKO-033 |
+| D-020 | 2026-12-09 | Status Atendido criado, com transições fixas; reversão para Confirmado só no mesmo dia; relatórios contam só Atendido; Confirmado passado do legado vira Atendido na migração | RN-AGE-030, RN-AGE-035 a RN-AGE-037, RN-REL-023 |
+| D-021 | 2026-12-09 | Agenda atende qualquer dia, sábado e domingo inclusive, com horário próprio por dia, configurado por agenda; mudança de grade não mexe em agendamentos já marcados | RN-AGE-002, RN-AGE-006, RN-AGE-007 |
+| D-022 | 2026-12-09 | Evolução corrigida só pelo autor, até 24 h após o registro, com histórico de versões; depois, só adendo | RN-PRO-004, RN-PRO-007 |
+| D-023 | 2026-12-09 | Odontograma fora da v1; dente (FDI) e face registrados de forma estruturada nos itens do plano de tratamento | RN-PLA-013, RN-PRO-048 |
+| D-024 | 2026-12-09 | Questões restantes ficam em aberto e são decididas durante o desenvolvimento, antes de cada módulo | Handoff deste arquivo |
+| D-025 | 2026-12-09 | Front-end com React + Vite (SPA e site estático), sem Next.js | ADR-0006 |
 
 ## Fases
 
@@ -28,12 +45,12 @@
 - [x] Problemas conhecidos (segurança, perda de dados, bugs)
 - [x] PRDs com RNs numeradas (PRD-000 a PRD-008)
 - [x] Plano de correções e testes (falha → RN → teste Pest)
-- [ ] Respostas às questões em aberto e revisão dos PRDs
+- [x] Respostas às questões críticas e revisão dos PRDs (as restantes ficam para o desenvolvimento, D-024)
 - [x] PRD de `Subscriptions` (PRD-009)
 - [ ] PRD de `Notifications`
 
 ### Fase 1 — Fundação técnica
-- [ ] ADR-0001 a ADR-0006 detalhados e aceitos
+- [x] ADR-0001 a ADR-0006, 0015 e 0016 detalhados e aceitos
 - [ ] Docker + Makefile + CI (`make ci`)
 - [ ] Shared kernel (`Money`, `Uuid`, `Clock` com fuso da clínica, `Cpf`, `Cnpj`, `Cep`, `Phone`, `Email`, `DomainException`, outbox/inbox, `ProblemDetails`, `TenantContext`)
 - [ ] `config/modules.php` + testes de arquitetura (incluindo S-01, S-03, S-04, S-05, D-04 do plano de correções)
@@ -50,18 +67,12 @@ Ordem sugerida no [mapa de contextos](diagnostico/mapa-de-contextos.md#5-ordem-s
 
 ## Questões em aberto (consolidado)
 
+Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
+
 | ID | Pergunta resumida | PRD |
 |---|---|---|
 | Q-ASS-04 | Confirmar prazos: pedido pendente expira em 30 dias; dados de pedido recusado apagados em 90 dias | 009 |
-| Q-ASS-06 | Dados para nota fiscal da mensalidade no cadastro? | 009 |
-| Q-ASS-07 | Na tela de inadimplência, faturas visíveis a todos ou só ao titular (+ `reports.financial`)? | 009 |
-| Q-ASS-08 | Vencimento da fatura: 5 dias após a emissão? | 009 |
-| Q-ASS-09 | Depois de quantos dias de inadimplência a conta pode ser encerrada? Destino dos dados | 009 |
-| Q-ASS-10 | Troca de plano no meio do ciclo: proporcional ou só na próxima fatura? | 009 |
 | Q-ASS-11 | Durante o teste, a clínica troca de plano livremente? | 009 |
-| Q-BKO-02 | Exigir 2FA (TOTP) dos operadores, além de senha e IP? (recomendado) | 008 |
-| Q-BKO-03 | Destino dos dados de conta encerrada | 008 |
-| Q-BKO-04 | Suporte pode "ver como o cliente" (com autorização do titular)? | 008 |
 | Q-IAM-02 | Um dentista pode usar o mesmo login em várias clínicas? | 001 |
 | Q-IAM-04 | 2FA opcional para usuários das clínicas? | 001 |
 | Q-IAM-05 | Existem clínicas com filiais que compartilham pacientes? | 001 |
@@ -70,23 +81,18 @@ Ordem sugerida no [mapa de contextos](diagnostico/mapa-de-contextos.md#5-ordem-s
 | Q-PAC-01 | Convênio do paciente deve vir das tabelas de preço? | 002 |
 | Q-PAC-02 | Exigir responsável legal para menores? | 002 |
 | Q-PAC-03 | Opções de gênero e estado civil | 002 |
-| Q-PAC-04 | Prazo de guarda do prontuário (jurídico) | 002 |
 | Q-PAC-05 | Foto do paciente? | 002 |
-| Q-AGE-01 | Criar o status "Atendido"? | 003 |
 | Q-AGE-02 | Como "Lembrete" é usado hoje? | 003 |
 | Q-AGE-03 | Permitir agendar no passado? | 003 |
 | Q-AGE-04 | Impedir o mesmo paciente em duas agendas no mesmo horário? | 003 |
-| Q-AGE-05 | Sábado e horários diferentes por dia? | 003 |
 | Q-AGE-06 | Agendamento recorrente de paciente? | 003 |
 | Q-AGE-07 | Lembretes automáticos na v1? | 003 |
 | Q-PRO-01 | Tamanho máximo da evolução | 004 |
-| Q-PRO-02 | Janela de correção da evolução | 004 |
 | Q-PRO-03 | Anamnese do paciente precisa de revisão? | 004 |
 | Q-PRO-04 | Assinatura do paciente na anamnese? | 004 |
 | Q-PRO-05 | Imprimir solicitação de exame? | 004 |
 | Q-PRO-06 | Tamanho máximo de arquivo e cota | 004 |
 | Q-PRO-07 | Assinatura digital ICP-Brasil / controle especial | 004 |
-| Q-PRO-08 | Odontograma? | 004 |
 | Q-CAT-01 | Vários convênios com preços próprios ou só particular x convênio? | 005 |
 | Q-CAT-02 | O que é "Reembolso Caixa"? | 005 |
 | Q-CAT-03 | Código TUSS? | 005 |
@@ -108,3 +114,16 @@ Ordem sugerida no [mapa de contextos](diagnostico/mapa-de-contextos.md#5-ordem-s
 - 2026-12-09 — Decisões D-001 a D-003: PRD-001 reescrito (sem admin, titular da conta, permissões v1), PRD-008 (backoffice) e plano de correções e testes criados; ADR-0015 e 0016 propostos.
 - 2026-12-09 — Decisões D-004 e D-005: permissões liberadas por padrão e restringíveis por titular/dentistas (PRD-001 reescrito); PRD-009 criado (planos de assinatura, cadastro pelo site, aprovação no backoffice); PRD-008, ADRs 0013/0015 e plano de testes ajustados.
 - 2026-12-09 — Decisões D-006 a D-009 (limites, cobrança manual, carência de 10 dias com tela de inadimplência, 60 dias grátis): PRD-009 reescrito com teste grátis, faturas, inadimplência e máquina de situações; PRD-001, 004, 008, ADR-0013 e plano de testes ajustados.
+- 2026-12-09 — Decisões D-010 (encerramento só manual), D-011 (dados fiscais no cadastro) e D-012 (nome fantasia, telefone e endereço comercial): PRD-009, PRD-001 e PRD-004 ajustados.
+- 2026-12-09 — Decisões D-013 (cadastro PF ou PJ) e D-014 (NFS-e fora do sistema na v1): PRD-009 e PRD-001 ajustados.
+- 2026-12-09 — Decisão D-015: propostas de Q-ASS-07, 08 e 10 aceitas; PRD-009 ajustado.
+- 2026-12-09 — Decisão D-016: 2FA obrigatório no backoffice; PRD-008, ADR-0016 e plano de testes ajustados.
+- 2026-12-09 — Decisão D-017: destino dos dados de conta encerrada (exportação ao titular, guarda pelo prazo legal, anonimização); PRD-008 e PRD-009 ajustados.
+- 2026-12-09 — Decisão D-018: sem impersonação no backoffice na v1; PRD-008 e plano de testes ajustados.
+- 2026-12-09 — Decisão D-019: prazo de guarda do prontuário (20 anos do último registro clínico); PRD-002, PRD-008 e plano de testes ajustados.
+- 2026-12-09 — Decisão D-020: status Atendido na agenda; PRD-003, PRD-007 e plano de testes ajustados.
+- 2026-12-09 — Decisão D-021: sábado e horário por dia na grade da agenda; PRD-003 e plano de testes ajustados.
+- 2026-12-09 — Decisão D-022: janela de correção da evolução (24 h, depois adendo); PRD-004 e plano de testes ajustados.
+- 2026-12-09 — Decisão D-023: odontograma fora da v1, dente e face estruturados no item do plano; PRD-004, PRD-006 e plano de testes ajustados.
+- 2026-12-09 — Decisão D-024: fase 0 encerrada; questões restantes adiadas para o desenvolvimento, módulo a módulo. Próximo: ADRs da fundação técnica.
+- 2026-12-09 — Decisão D-025 (Vite) e ADR-0001 a 0006, 0015 e 0016 escritos e aceitos; mapa de contextos ganhou o módulo `Backoffice`.

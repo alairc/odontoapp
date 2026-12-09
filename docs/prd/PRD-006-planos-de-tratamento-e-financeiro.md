@@ -54,7 +54,7 @@ Módulos: `TreatmentPlans` (sigla `RN-PLA`) e `Receivables` (sigla `RN-FIN`).
 | RN-PLA-010 | Item do plano copia do catálogo, no momento da inclusão, a descrição e o valor unitário; ambos podem ser editados no plano sem afetar o catálogo. | Mantida |
 | RN-PLA-011 | Quantidade inteira de 1 a 99. Valor unitário ≥ 0. | Mantida + Corrigida (limite de 35 era do `<select>`) |
 | RN-PLA-012 | **Valor do plano** = Σ (valor unitário × quantidade) − desconto. O desconto é um campo do plano (em R$ ou %), nunca maior que o subtotal. | Corrigida (legado: desconto por nome "DESCONTO", com divergência entre tela e servidor) |
-| RN-PLA-013 | Item pode registrar dente(s)/região e face(s). | Nova — **Em aberto** (Q-PRO-08) |
+| RN-PLA-013 | Item pode registrar, de forma opcional e **estruturada**, dente(s) pela numeração FDI (11–48 permanentes, 51–85 decíduos), ou região (arcada superior/inferior, sextante, boca toda), e face(s) (M, D, O/I, V, L/P). Dente e face inválidos são recusados (`TOOTH_INVALID`). Os dados estruturados servem de base para o odontograma futuro (RN-PRO-048). | Nova (D-023) |
 | RN-PLA-014 | Cada item tem situação de execução: pendente, realizado (com data e profissional), cancelado. | Nova — **Em aberto** (Q-PLA-02) |
 
 ### 2.3 Ciclo de vida
@@ -120,6 +120,7 @@ Rascunho (orçamento) ──aprovar──▶ Aprovado ──(todos itens realiza
 - CA-PLA-001: itens 2 × R$ 150,00 + 1 × R$ 100,00 com desconto de R$ 50,00 → plano de R$ 350,00.
 - CA-PLA-002: alterar plano aprovado com a parcela 1 paga não altera a parcela 1 (valor, data e forma de pagamento preservados).
 - CA-PLA-003: excluir plano aprovado responde `PLAN_APPROVED_CANNOT_BE_DELETED`; cancelar com motivo funciona e cancela só as parcelas em aberto.
+- CA-PLA-004: item com dente 18 e faces O e M é aceito; dente 19 falha com `TOOTH_INVALID`; item sem dente também é aceito.
 - CA-FIN-001: plano de R$ 100,00 em 3 parcelas → R$ 33,34 + R$ 33,33 + R$ 33,33.
 - CA-FIN-002: aprovação com parcelas somando R$ 99,99 para plano de R$ 100,00 falha com `INSTALLMENTS_TOTAL_MISMATCH`.
 - CA-FIN-003: primeiro vencimento em 31/01 → segundo em 28/02 (ou 29/02) e terceiro em 31/03.

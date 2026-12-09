@@ -49,7 +49,8 @@ Módulo: `Patients`. Sigla: `RN-PAC`.
 | RN-PAC-030 | Excluir paciente é lógico: some das listas, buscas e agenda, mas o prontuário é preservado pelo prazo legal. | Mantida |
 | RN-PAC-031 | Não é possível excluir paciente com parcelas em aberto ou agendamentos futuros ativos; o sistema lista o que impede. | Nova |
 | RN-PAC-032 | A clínica pode exportar todos os dados de um paciente (cadastro, prontuário, planos, pagamentos) a pedido do titular. | Nova (LGPD) |
-| RN-PAC-033 | A anonimização a pedido do titular só ocorre após o prazo de guarda do prontuário; antes disso, o pedido fica registrado e o cadastro é bloqueado para uso. | Nova — **Em aberto** (Q-PAC-04) |
+| RN-PAC-033 | A anonimização a pedido do titular só ocorre após o prazo de guarda do prontuário; antes disso, o pedido fica registrado e o cadastro é bloqueado para uso. | Nova (D-019) |
+| RN-PAC-034 | **Prazo de guarda do prontuário: 20 anos contados do último registro clínico do paciente** (evolução, anamnese, exame, receita ou atestado). Cada novo registro reinicia a contagem. O prazo é um parâmetro único do sistema (não da clínica), para que um ajuste jurídico valha para todos sem mudar código. | Nova (D-019) — confirmar com assessoria jurídica |
 
 ## 3. Eventos de integração (V1)
 
@@ -61,11 +62,12 @@ Módulo: `Patients`. Sigla: `RN-PAC`.
 - CA-PAC-002: CPF `111.111.111-11` falha com `CPF_INVALID`; CPF já usado na mesma clínica falha com `PATIENT_CPF_DUPLICATED`; o mesmo CPF em outra clínica é aceito.
 - CA-PAC-003: buscar "joao" encontra "João"; buscar CPF com máscara encontra o paciente.
 - CA-PAC-004: paciente excluído não aparece na busca nem na agenda; o prontuário dele continua preservado e consultável pela clínica.
+- CA-PAC-005: paciente com último registro clínico há 19 anos e 364 dias não é anonimizado; com 20 anos completos, é. Um registro novo adia a data de anonimização para 20 anos depois dele.
 
 ## 5. Questões em aberto
 
 - **Q-PAC-01**: A tabela de convênios do paciente deve ser a mesma de tabelas de preço (PRD-005) em vez de texto livre?
 - **Q-PAC-02**: Exigir responsável legal para menores?
 - **Q-PAC-03**: Quais opções de gênero e estado civil a clínica quer?
-- **Q-PAC-04**: Prazo de guarda do prontuário a adotar (referência usual: 20 anos, Lei 13.787/2018 e normas do CFO). Confirmar com assessoria jurídica.
+- ~~Q-PAC-04~~: respondida pela D-019. 20 anos a partir do último registro clínico, como parâmetro do sistema (RN-PAC-034). Ainda vale a confirmação com assessoria jurídica (Lei 13.787/2018 e normas do CFO).
 - **Q-PAC-05**: Foto do paciente é desejada?

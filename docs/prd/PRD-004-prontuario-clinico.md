@@ -22,8 +22,9 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 | RN-PRO-001 | Evolução tem data do atendimento (não futura), texto obrigatório e autor (o usuário logado, profissional). | Mantida + Corrigida (texto obrigatório; data não futura) |
 | RN-PRO-002 | Texto de até 5.000 caracteres. | Corrigida (500 era pouco; textos montados com modelos estouravam) — **Em aberto** (Q-PRO-01) |
 | RN-PRO-003 | Modelos de evolução (categoria → frases) são da clínica, editáveis por quem tem `catalog.manage`, e podem ser combinados com texto livre. | Mantida + Nova (CRUD; no legado só via banco) |
-| RN-PRO-004 | Evolução pode ser corrigida **só pelo autor** e **só até 24 h** após o registro; cada correção gera nova versão, e as anteriores continuam consultáveis. | Corrigida — **Em aberto** (Q-PRO-02) |
+| RN-PRO-004 | Evolução pode ser corrigida **só pelo autor** e **só até 24 h** após o registro; cada correção gera nova versão, e as anteriores continuam consultáveis, com data e motivo da correção. A janela de 24 h é contada pelo `Clock` a partir do registro, não da data do atendimento. | Corrigida (D-022) |
 | RN-PRO-005 | Evolução não é apagada: pode ser **anulada** pelo autor ou pelo titular da conta, com motivo obrigatório; continua visível como "anulada". | Corrigida |
+| RN-PRO-007 | Depois das 24 h, a evolução fica **imutável**; complementar ou corrigir só por **adendo**: texto novo, ligado à evolução original, com data e autor próprios (qualquer usuário com `clinical.write`), mostrado logo abaixo dela. Adendo também não se edita depois de 24 h e pode ser anulado como a evolução (RN-PRO-005). | Nova (D-022) |
 | RN-PRO-006 | A evolução pode ser vinculada ao agendamento que a originou (opcional). | Nova |
 
 ## 2. Anamnese
@@ -97,10 +98,11 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 | RN-PRO-041 | Receita e atestado são **documentos diferentes**: o atestado deixa de ser "um modelo de receita com nome Atestado". | Corrigida |
 | RN-PRO-042 | **Receita**: lista de itens (cada um copiado de um modelo e editável: medicamento, concentração, apresentação, posologia), agrupados por tipo de uso, mais orientações gerais. Os itens de uso interno e externo aparecem em seções separadas. | Corrigida (legado: um tipo só, o do último item) |
 | RN-PRO-043 | **Atestado**: data do atendimento, horário (opcional), dias de afastamento (0 = só o dia), finalidade e CID (opcional, só com consentimento do paciente). Texto padrão: o do legado, com os campos preenchidos. | Mantida (texto) + Nova (campos) |
-| RN-PRO-044 | Todo documento emitido traz: dados da clínica (nome, endereço, telefone, logotipo), nome do paciente, data, nome do profissional e **CRO/UF**, e espaço para assinatura. Profissional sem CRO não emite. | Nova |
+| RN-PRO-044 | Todo documento emitido traz: dados da clínica (nome fantasia, endereço comercial, telefone comercial, logotipo), nome do paciente, data, nome do profissional e **CRO/UF**, e espaço para assinatura. Profissional sem CRO não emite. | Nova |
 | RN-PRO-045 | Impressão em A5 retrato (padrão do legado) ou A4, escolhida pela clínica. | Mantida + Nova |
 | RN-PRO-046 | Documento emitido não é editado: para corrigir, anula-se (com motivo) e emite-se outro. Um rascunho pode ser editado livremente antes de "emitir". | Corrigida (legado: editável sempre) |
 | RN-PRO-047 | Assinatura digital ICP-Brasil e receita de controle especial. | Fora da v1 — **Em aberto** (Q-PRO-07) |
+| RN-PRO-048 | **Odontograma** (desenho da arcada com situação de cada dente e face). Na v1, dente e face ficam registrados nos itens do plano de tratamento (RN-PLA-013), já no formato que o odontograma vai usar. | Fora da v1 (D-023) |
 
 ## 5. Critérios de aceite
 
@@ -109,15 +111,15 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 - CA-PRO-003: a URL de um arquivo de exame sem assinatura válida responde 403; a assinatura expira em 5 minutos.
 - CA-PRO-004: a receita com 1 item de uso interno e 1 de uso externo imprime duas seções.
 - CA-PRO-005: o profissional sem CRO recebe `PROFESSIONAL_LICENSE_REQUIRED` ao emitir receita ou atestado.
-- CA-PRO-006: editar evolução de outro autor responde `CLINICAL_NOTE_EDIT_NOT_ALLOWED`; após 24 h, nem o autor edita.
+- CA-PRO-006: editar evolução de outro autor responde `CLINICAL_NOTE_EDIT_NOT_ALLOWED`; após 24 h, nem o autor edita (`CLINICAL_NOTE_LOCKED`), mas consegue registrar um adendo, que aparece abaixo da evolução com data e autor próprios.
 
 ## 6. Questões em aberto
 
 - **Q-PRO-01**: Limite de tamanho da evolução (5.000 caracteres é suficiente?).
-- **Q-PRO-02**: Janela de correção da evolução: 24 h, até o fim do dia, ou outra?
+- ~~Q-PRO-02~~: respondida pela D-022. Correção só pelo autor, por 24 h, com histórico; depois, só adendo (RN-PRO-004, RN-PRO-007).
 - **Q-PRO-03**: Anamnese vinda do paciente precisa de revisão do profissional?
 - **Q-PRO-04**: É preciso colher assinatura do paciente na anamnese (tablet na clínica)?
 - **Q-PRO-05**: Solicitação de exame é impressa/entregue ao paciente? Hoje não há impressão.
 - **Q-PRO-06**: Tamanho máximo de arquivo e cota por clínica.
 - **Q-PRO-07**: Assinatura digital (ICP-Brasil) e receita de controle especial entram em alguma versão?
-- **Q-PRO-08**: Odontograma (registro por dente/face) é desejado? Seria o maior acréscimo funcional.
+- ~~Q-PRO-08~~: respondida pela D-023. Odontograma fica para depois da v1; dente e face entram estruturados nos itens do plano (RN-PRO-048, RN-PLA-013).

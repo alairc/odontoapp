@@ -8,6 +8,12 @@ Módulo: `Subscriptions` (com `Clinics` e `IdentityAccess`). Sigla: `RN-ASS`.
 > - **D-007 (Q-ASS-02):** a cobrança começa **manual**: o sistema gera as faturas, e o backoffice registra o pagamento. O gateway de pagamento fica atrás de uma porta, para entrar depois sem retrabalho.
 > - **D-008 (Q-ASS-03):** **10 dias de carência** após o vencimento. Passado isso, quem acessa cai na **tela de inadimplência**, que lista as faturas em aberto.
 > - **D-009 (Q-ASS-05):** **60 dias grátis** após a aprovação.
+> - **D-010 (Q-ASS-09):** encerrar uma conta inadimplente é sempre **decisão manual do backoffice**; não há encerramento automático.
+> - **D-011 (Q-ASS-06):** o cadastro exige os **dados fiscais da clínica** para a nota fiscal da mensalidade: razão social, CNPJ e inscrição municipal.
+> - **D-012:** o cadastro também exige **nome fantasia**, **telefone** e **endereço comercial**.
+> - **D-013 (Q-ASS-12):** o cadastro aceita **pessoa jurídica (CNPJ)** e **pessoa física (CPF)**, por exemplo um dentista autônomo.
+> - **D-014 (Q-ASS-13):** na v1, a NFS-e da mensalidade é emitida **fora do sistema**; o backoffice só registra o número e anexa o arquivo.
+> - **D-015 (Q-ASS-07, 08, 10):** propostas aceitas: faturas na tela de inadimplência só para o titular e quem tem `reports.financial`; vencimento 5 dias após a emissão; troca de plano sem cobrança proporcional, valendo na próxima fatura.
 
 > **Atenção ao vocabulário:** "plano" aqui é o **plano de assinatura** do SaaS. Não confundir com **plano de tratamento** do paciente (PRD-006). No código: `SubscriptionPlan` × `TreatmentPlan`. "Fatura" (`Invoice`) é a cobrança da mensalidade à clínica. Não confundir com **parcela** (`Installment`) do paciente.
 
@@ -56,9 +62,18 @@ Confirma e-mail ──────────▶ Pedido pendente
 
 | ID | Regra | Status |
 |---|---|---|
-| RN-ASS-020 | O cadastro pede: plano escolhido; dados da clínica (nome, CPF ou CNPJ, telefone, cidade/UF); dados do titular (nome, e-mail, celular, senha); aceite dos **Termos de Uso** e da **Política de Privacidade**, com a versão aceita registrada. | Nova |
+| RN-ASS-020 | O cadastro pede: plano escolhido; **dados da clínica** (RN-ASS-026); dados do titular (nome, e-mail, celular, senha); aceite dos **Termos de Uso** e da **Política de Privacidade**, com a versão aceita registrada. | Nova |
+| RN-ASS-025a | O cadastro começa pela escolha do **tipo de contratante**: **Pessoa jurídica** (clínica com CNPJ) ou **Pessoa física** (profissional autônomo com CPF). O formulário muda conforme o tipo. | Nova (D-013) |
+| RN-ASS-026 | **Dados obrigatórios** no cadastro, conforme o tipo (ver a tabela "Dados do contratante" logo abaixo). Em comum aos dois tipos: **nome fantasia** (nome exibido na aplicação, em receitas, atestados e relatórios), **telefone comercial**, **endereço fiscal** completo (CEP, logradouro, número, complemento, bairro, cidade/UF), **endereço comercial** completo (onde o atendimento acontece) e **e-mail para envio da nota fiscal** (padrão: o e-mail do titular). | Nova (D-011, D-012, D-013) |
+| RN-ASS-029 | O **endereço fiscal** vai na nota fiscal da mensalidade. O **endereço comercial** aparece nos documentos emitidos aos pacientes (RN-PRO-044) e define a cidade/UF dos feriados da agenda (RN-AGE-040). O cadastro oferece "endereço comercial igual ao fiscal", que copia os dados; depois os dois são editados de forma independente. | Nova (D-012) |
+| RN-ASS-027 | A inscrição municipal é guardada como texto (só letras, números e os separadores informados), porque o formato varia de município para município; não há validação de dígito na v1. | Nova |
+| RN-ASS-028 | Os dados do contratante podem ser alterados depois pelo titular, na aplicação. A alteração vale para as faturas seguintes; faturas já emitidas guardam uma cópia dos dados do momento da emissão. **Documento (CPF/CNPJ) e tipo de contratante** só são alterados pelo backoffice (ex.: autônomo que abriu empresa passa de PF para PJ, mantendo a mesma conta e os dados). | Nova (D-013) |
+| — | **Dados do contratante** (tabela de apoio à RN-ASS-026). | — |
+| | • **PJ**: razão social (obrig.), CNPJ válido (obrig.), inscrição municipal (obrig.). | Nova (D-011) |
+| | • **PF**: nome completo (obrig., vai na nota no lugar da razão social), CPF válido (obrig.), inscrição municipal (opcional: o autônomo pode ter cadastro de ISS no município). | Nova (D-013) |
+| | • O nome fantasia da PF é sugerido como "Consultório {nome}" e pode ser editado. | Nova (D-013) |
 | RN-ASS-021 | O e-mail do titular precisa ser confirmado (link de uso único, válido por 24 h) antes de o pedido ir para análise. | Nova |
-| RN-ASS-022 | Não se aceita cadastro com CPF/CNPJ que já tenha conta pendente, ativa, inadimplente, suspensa ou encerrada, nem com e-mail de titular já usado. A mensagem é genérica ("não foi possível concluir; fale com o suporte"), para não revelar quem é cliente. | Nova |
+| RN-ASS-022 | Não se aceita cadastro com documento (CPF ou CNPJ) que já tenha conta pendente, ativa, inadimplente, suspensa ou encerrada, nem com e-mail de titular já usado. A mensagem é genérica ("não foi possível concluir; fale com o suporte"), para não revelar quem é cliente. | Nova |
 | RN-ASS-023 | O formulário tem captcha e limite de tentativas por IP. | Nova |
 | RN-ASS-024 | Ao concluir, o cliente vê "Cadastro recebido, em análise" e recebe e-mail com a mesma informação. Tentar logar antes da aprovação mostra "Sua conta está em análise". | Nova |
 | RN-ASS-025 | O backoffice também pode criar uma conta já com plano escolhido; ela nasce aprovada por quem criou e o titular recebe convite para definir a senha. | Nova |
@@ -78,7 +93,7 @@ Confirma e-mail ──────────▶ Pedido pendente
 | ID | Regra | Status |
 |---|---|---|
 | RN-ASS-040 | Toda conta aprovada ganha **60 dias grátis**, contados da data de aprovação. Durante o teste, valem todas as funcionalidades e os limites do plano escolhido. | Nova (D-009) |
-| RN-ASS-041 | Cada CPF/CNPJ tem direito a um único período de teste, mesmo que a conta seja encerrada e reaberta. | Nova |
+| RN-ASS-041 | Cada documento (CPF ou CNPJ) tem direito a um único período de teste, mesmo que a conta seja encerrada e reaberta. | Nova |
 | RN-ASS-042 | A aplicação mostra ao titular os dias restantes de teste; avisos por e-mail 10 dias e 3 dias antes do fim. | Nova |
 | RN-ASS-043 | O backoffice pode prorrogar o teste de uma conta, com motivo (ex.: negociação comercial). | Nova |
 | RN-ASS-044 | A primeira fatura é gerada no fim do teste (RN-ASS-050). Não há cobrança durante o teste. | Nova |
@@ -88,12 +103,13 @@ Confirma e-mail ──────────▶ Pedido pendente
 | ID | Regra | Status |
 |---|---|---|
 | RN-ASS-050 | O sistema gera automaticamente uma **fatura** por ciclo: a primeira no dia seguinte ao fim do teste e as demais a cada mês (ou ano, no plano anual), no mesmo dia do ciclo. | Nova (D-007) |
-| RN-ASS-051 | A fatura tem: número sequencial, conta, competência (período coberto), plano e versão, valor (preço da versão do plano, em centavos), data de emissão, vencimento (emissão + 5 dias) e situação: **aberta**, **paga** ou **cancelada**. | Nova — prazo de vencimento a confirmar (Q-ASS-08) |
+| RN-ASS-051 | A fatura tem: número sequencial, conta, **cópia dos dados fiscais da clínica** na emissão (RN-ASS-028), competência (período coberto), plano e versão, valor (preço da versão do plano, em centavos), data de emissão, vencimento (emissão + 5 dias) e situação: **aberta**, **paga** ou **cancelada**. | Nova (D-015) |
 | RN-ASS-052 | A fatura gerada é enviada por e-mail ao titular, com as **instruções de pagamento** (chave PIX, dados bancários ou link), cadastradas no backoffice como texto da plataforma. | Nova (D-007) |
 | RN-ASS-053 | O backoffice **registra o pagamento** de uma fatura (data, forma, valor recebido, observação). Pagamento registrado libera a conta na hora, se ela estiver inadimplente. | Nova (D-007) |
 | RN-ASS-054 | O backoffice pode **cancelar** uma fatura (motivo obrigatório) ou conceder **desconto** nela (motivo obrigatório); nunca apaga. Estorno de pagamento registrado também exige motivo. | Nova |
 | RN-ASS-055 | A geração de faturas usa uma porta `BillingGateway`. Na v1, o adaptador é "manual" (gera a fatura e espera o registro do backoffice). Um gateway (PIX/boleto/cartão automático) entra depois, implementando a mesma porta e confirmando o pagamento por webhook. | Nova (D-007) |
 | RN-ASS-056 | A geração de fatura é idempotente: rodar a rotina duas vezes no mesmo dia não gera fatura duplicada para o mesmo ciclo. | Nova |
+| RN-ASS-057 | **Nota fiscal (NFS-e)**: na v1, a nota é emitida fora do sistema (no portal da prefeitura ou no sistema contábil), com base nos dados fiscais da fatura. O backoffice registra na fatura o número e a data da nota e anexa o PDF/XML, que o titular pode baixar na aplicação. A nota sai para o CNPJ (PJ) ou para o CPF (PF) da fatura. A emissão automática entra depois, atrás de uma porta `InvoiceIssuer`. | Nova (D-011, D-014) |
 
 ## 7. Inadimplência
 
@@ -102,10 +118,10 @@ Confirma e-mail ──────────▶ Pedido pendente
 | RN-ASS-060 | Fatura aberta e vencida entra em **carência por 10 dias corridos** após o vencimento. Durante a carência, a aplicação funciona normalmente e mostra um **aviso no topo** ("Fatura vencida em dd/mm; regularize até dd/mm para evitar o bloqueio"). | Nova (D-008) |
 | RN-ASS-061 | No **11º dia** após o vencimento ainda em aberto, a conta passa a **inadimplente** (automaticamente, pelo agendador, com base no `Clock` e no fuso da conta) e publica `SubscriptionBecameDelinquent` (V1). | Nova (D-008) |
 | RN-ASS-062 | Em conta inadimplente, o login funciona, mas **qualquer acesso** cai na **tela de inadimplência**. Ela informa a situação, **lista as faturas em aberto** (número, competência, valor, vencimento, dias em atraso), mostra as instruções de pagamento e o contato do suporte. Nenhuma outra tela ou endpoint de negócio responde: a API devolve `ACCOUNT_DELINQUENT` (402). | Nova (D-008) |
-| RN-ASS-063 | A lista de faturas e as instruções de pagamento na tela de inadimplência aparecem para o **titular** e para quem tem `reports.financial`. Os demais usuários veem só o aviso de que a conta está bloqueada por pendência financeira e que devem procurar o titular. | Nova — ver Q-ASS-07 |
+| RN-ASS-063 | A lista de faturas e as instruções de pagamento na tela de inadimplência aparecem para o **titular** e para quem tem `reports.financial`. Os demais usuários veem só o aviso de que a conta está bloqueada por pendência financeira e que devem procurar o titular. | Nova (D-015) |
 | RN-ASS-064 | Na inadimplência, os dados da clínica ficam intactos. Os **links públicos de anamnese** já enviados aos pacientes continuam funcionando, para não prejudicar o paciente. | Nova |
 | RN-ASS-065 | Ao registrar o pagamento de **todas** as faturas vencidas além da carência, a conta volta a **ativa** na hora, e o acesso é liberado na próxima requisição (`SubscriptionReactivated`). | Nova (D-008) |
-| RN-ASS-066 | Uma conta inadimplente por muito tempo pode ser **encerrada** pelo backoffice. O prazo e o destino dos dados ainda precisam ser definidos. | **Em aberto** (Q-ASS-09, Q-BKO-03) |
+| RN-ASS-066 | A conta inadimplente **nunca é encerrada automaticamente**: permanece inadimplente, com os dados preservados, até pagar ou até o backoffice decidir encerrá-la manualmente (motivo obrigatório, confirmação digitando o nome da conta, auditoria). O backoffice vê há quantos dias cada conta está inadimplente para apoiar a decisão. | Nova (D-010) — destino dos dados: RN-BKO-031 a RN-BKO-035 (D-017) |
 
 ## 8. Situações da assinatura
 
@@ -125,7 +141,7 @@ Confirma e-mail ──────────▶ Pedido pendente
 | ID | Regra | Status |
 |---|---|---|
 | RN-ASS-070 | A clínica pode **pedir** troca de plano pela aplicação (só o titular). A troca só vale após confirmação no backoffice. | Nova (D-005) |
-| RN-ASS-071 | A troca confirmada vale a partir da **próxima fatura**; não há cobrança proporcional na v1. Os novos limites valem na hora da confirmação. | Nova — ver Q-ASS-10 |
+| RN-ASS-071 | A troca confirmada vale a partir da **próxima fatura**; não há cobrança proporcional na v1. Os novos limites valem na hora da confirmação. | Nova (D-015) |
 | RN-ASS-072 | O titular vê plano atual, limites e uso, situação da assinatura, faturas (abertas e pagas) e histórico de pedidos de troca. | Nova |
 
 ## 10. Eventos de integração (V1)
@@ -144,13 +160,15 @@ Confirma e-mail ──────────▶ Pedido pendente
 - CA-ASS-008: rodar a geração de faturas duas vezes no mesmo dia gera uma única fatura por ciclo.
 - CA-ASS-009: plano inativo ou invisível não aparece no site; cadastro forjado com o ID dele é recusado com `SUBSCRIPTION_PLAN_UNAVAILABLE`.
 - CA-ASS-010: link de anamnese enviado antes da inadimplência continua funcionando durante ela.
+- CA-ASS-011: cadastro sem razão social, sem nome fantasia, com CNPJ inválido, sem inscrição municipal, sem telefone e sem endereço comercial é recusado com todas as violações de uma vez (`COMPANY_NAME_REQUIRED`, `TRADE_NAME_REQUIRED`, `CNPJ_INVALID`, `MUNICIPAL_REGISTRATION_REQUIRED`, `PHONE_REQUIRED`, `BUSINESS_ADDRESS_REQUIRED`).
+- CA-ASS-015: cadastro PF com nome completo, CPF válido, sem inscrição municipal e com os dados comuns é aceito; o mesmo formulário como PJ sem inscrição municipal é recusado com `MUNICIPAL_REGISTRATION_REQUIRED`.
+- CA-ASS-016: CPF já usado em outra conta (pendente, ativa etc.) recusa o cadastro com a mensagem genérica, igual ao CNPJ.
+- CA-ASS-017: o backoffice muda uma conta de PF para PJ; a fatura seguinte sai com razão social e CNPJ, e as anteriores continuam com nome e CPF.
+- CA-ASS-014: com "endereço comercial igual ao fiscal", os dois endereços são gravados iguais; alterar depois um deles não altera o outro.
+- CA-ASS-012: o titular altera o endereço fiscal; a fatura já emitida continua com o endereço antigo e a próxima sai com o novo.
+- CA-ASS-013: uma conta inadimplente há 200 dias continua inadimplente (nenhuma rotina a encerra).
 
 ## 12. Questões em aberto
 
 - **Q-ASS-04**: Confirmar prazos de expiração do pedido pendente (30 dias) e de exclusão dos dados de pedido recusado (90 dias).
-- **Q-ASS-06**: O cadastro precisa de dados para nota fiscal da mensalidade (razão social, inscrição municipal, endereço completo)?
-- **Q-ASS-07**: Na tela de inadimplência, todos os usuários podem ver as faturas, ou só o titular (e quem tem `reports.financial`), como proposto?
-- **Q-ASS-08**: Prazo de vencimento da fatura após a emissão (proposto: 5 dias).
-- **Q-ASS-09**: Depois de quantos dias de inadimplência a conta pode ser encerrada? E os dados: exportação entregue à clínica e guarda pelo prazo legal?
-- **Q-ASS-10**: Na troca de plano no meio do ciclo, cobrar a diferença proporcional, ou só a partir da próxima fatura (proposto)?
 - **Q-ASS-11**: Durante o teste, a clínica pode pedir troca de plano livremente?

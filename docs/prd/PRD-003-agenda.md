@@ -31,6 +31,8 @@ Módulo: `Scheduling`. Sigla: `RN-AGE`.
 | RN-AGE-003 | Início e fim de um agendamento caem em limites de slot; o fim é maior que o início. Duração padrão de um novo agendamento = 1 slot. | Mantida |
 | RN-AGE-004 | O horário final é **exclusivo**: um atendimento 09:00–10:00 ocupa os slots 09:00 e 09:30, e 10:00 fica livre. | Corrigida (legado: inclusivo até o id 702 e exclusivo depois) |
 | RN-AGE-005 | Um agendamento começa e termina no mesmo dia. | Mantida |
+| RN-AGE-006 | Qualquer dia da semana, **sábado e domingo inclusive**, pode ser dia de atendimento, e **cada dia tem o próprio horário** de início e fim (ex.: segunda a sexta 08:00–19:00, sábado 08:00–12:00). Intervalos dentro do dia (ex.: almoço) são feitos com bloqueio semanal (RN-AGE-020). A configuração é por agenda de profissional. Agendar fora do expediente do dia é recusado com `OUTSIDE_WORKING_HOURS`. | Nova (D-021; legado: sábado comentado no código, horário único) |
+| RN-AGE-007 | Mudar a grade vale a partir de uma data escolhida e **não apaga nem move** agendamentos já marcados. Se algum ficar fora do novo expediente, o sistema lista esses agendamentos para a clínica remarcar ou manter. | Nova (D-021) |
 
 ### 2.2 Criar, remarcar e conflitos
 
@@ -63,15 +65,18 @@ Máquina de estados do agendamento:
 | **Confirmado** | ✔ | — | ✔ | ✔ | ✔ |
 | **Cancelado** | ✔ (se o horário estiver livre) | — | — | — | — |
 | **Faltou** | ✔ | — | — | — | — |
-| **Atendido** | — | — | — | — | — |
+| **Atendido** | — | ✔ (só no mesmo dia, com motivo — RN-AGE-036) | — | — | — |
 
 | ID | Regra | Status |
 |---|---|---|
-| RN-AGE-030 | Os status são: Agendado, Confirmado, Cancelado, Faltou e **Atendido**. As transições permitidas são as da tabela acima. | Corrigida (legado: livre; não tinha Atendido — usava "Confirmado" como atendido nos relatórios) — **Em aberto** (Q-AGE-01) |
+| RN-AGE-030 | Os status são: Agendado, Confirmado, Cancelado, Faltou e **Atendido**. As transições permitidas são as da tabela acima. | Corrigida (legado: livre; não tinha Atendido — usava "Confirmado" como atendido nos relatórios) (D-020) |
 | RN-AGE-031 | "Lembrete" deixa de ser status: vira uma marca independente ("lembrete enviado em…"), que no futuro é preenchida pelo módulo de notificações. | Corrigida — **Em aberto** (Q-AGE-02) |
 | RN-AGE-032 | Cancelar e marcar falta liberam o horário. | Nova (consequência de RN-AGE-010) |
 | RN-AGE-033 | Marcar Faltou ou Atendido só é possível a partir do horário de início do agendamento. | Nova |
 | RN-AGE-034 | Toda mudança de status registra quem e quando, e publica evento (`AppointmentConfirmed`, `AppointmentCancelled`, `AppointmentMissed`, `AppointmentAttended`). | Nova |
+| RN-AGE-035 | **Atendido** é o único status que indica comparecimento: os relatórios de pacientes atendidos e de retorno (RN-REL-023) e o painel contam só Atendido, nunca Confirmado. | Nova (D-020) |
+| RN-AGE-036 | Atendido marcado por engano pode voltar para Confirmado **só no mesmo dia** do atendimento, com motivo obrigatório; a reversão fica no histórico e publica `AppointmentAttendanceReverted`. Depois desse dia, Atendido é definitivo. | Nova (D-020) |
+| RN-AGE-037 | Na migração do legado, agendamentos com status Confirmado e horário já passado viram **Atendido**, preservando o significado que os relatórios do legado davam a eles; os futuros continuam Confirmado. | Nova (D-020, ADR-0009) |
 
 ### 2.5 Visualização
 
@@ -92,13 +97,17 @@ Máquina de estados do agendamento:
 - CA-AGE-004: cancelar um atendimento e criar outro no mesmo horário funciona.
 - CA-AGE-005: compromisso de segunda a sexta 14:00–15:00 com conflito na quarta não cria nenhum dos cinco.
 - CA-AGE-006: transição Cancelado → Faltou falha com `INVALID_STATUS_TRANSITION`.
+- CA-AGE-007: marcar Atendido antes do horário de início falha; depois funciona. No mesmo dia, voltar para Confirmado com motivo funciona; no dia seguinte falha com `INVALID_STATUS_TRANSITION`.
+- CA-AGE-008: um agendamento Confirmado no passado não entra no relatório de pacientes atendidos; um Atendido entra.
+- CA-AGE-009: com sábado 08:00–12:00 na grade, agendar sábado 09:00 funciona e sábado 13:00 falha com `OUTSIDE_WORKING_HOURS`; a semana mostra o sábado só para essa agenda.
+- CA-AGE-010: reduzir o expediente de sexta para 08:00–12:00 a partir de uma data mantém um atendimento já marcado às 15:00 e o lista como fora do expediente.
 
 ## 4. Questões em aberto
 
-- **Q-AGE-01**: Criar o status **Atendido**? Hoje "Confirmado" é usado como "compareceu" pelos relatórios de retorno e de pacientes atendidos.
+- ~~Q-AGE-01~~: respondida pela D-020. Status Atendido criado, com transições fixas (RN-AGE-030, RN-AGE-035 a RN-AGE-037).
 - **Q-AGE-02**: "Lembrete" hoje é usado como status. Qual o uso real na clínica? (Ex.: "já liguei lembrando".)
 - **Q-AGE-03**: Permitir agendar no passado?
 - **Q-AGE-04**: Bloquear o mesmo paciente em duas agendas no mesmo horário?
-- **Q-AGE-05**: Atendimento aos sábados (o código tem sábado comentado)? Horários diferentes por dia da semana?
+- ~~Q-AGE-05~~: respondida pela D-021. Sábado e domingo possíveis, com horário próprio por dia, configurado por agenda (RN-AGE-006, RN-AGE-007).
 - **Q-AGE-06**: Agendamento recorrente para pacientes (ex.: manutenção ortodôntica mensal)?
 - **Q-AGE-07**: Lembretes automáticos (WhatsApp/SMS/e-mail) e confirmação pelo paciente entram na primeira versão?

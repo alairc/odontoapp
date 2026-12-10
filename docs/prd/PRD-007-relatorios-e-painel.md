@@ -45,7 +45,7 @@ Todos os números vêm de **projeções** (read models) alimentadas por eventos 
 | RN-REL-020 | **Inadimplentes**: pacientes com parcela em atraso (RN-FIN-020), com valor total vencido por plano e o detalhe das parcelas; filtros: responsável, tabela de preço, intervalo de vencimento. | Mantida + Corrigida (filtro de vencimento ativado) |
 | RN-REL-021 | **Aniversariantes**: pacientes ativos que fazem aniversário no mês (ou intervalo de dias) escolhido, com celular para contato; filtros: responsável e tipo. **Todos** os pacientes, não só os que têm plano. | Corrigida — **Em aberto** (Q-REL-01) |
 | RN-REL-022 | **Pacientes para retorno**: pacientes cujo **último** atendimento realizado foi há N meses ou mais (N de 1 a 24, padrão 6) e que **não têm** agendamento futuro ativo; filtro por profissional. | Corrigida (B-06) |
-| RN-REL-023 | **Pacientes atendidos**: pacientes com agendamento no status Atendido (RN-AGE-035) no período, por profissional, com data do último atendimento e os procedimentos realizados (ou planejados, se a execução não for controlada). | Mantida + Corrigida |
+| RN-REL-023 | **Pacientes atendidos**: pacientes com agendamento no status Atendido (RN-AGE-035) no período, por profissional, com data do último atendimento e os itens de plano marcados como realizados (RN-PLA-014). | Mantida + Corrigida (D-035) |
 | RN-REL-024 | Novos relatórios desejáveis: **recebimentos por período** (por forma de pagamento e profissional), **produção por profissional**, **taxa de faltas**. | Nova — **Em aberto** (Q-REL-03) |
 | RN-REL-025 | Relatórios com dados de pacientes ficam na auditoria (quem gerou, filtros). | Nova (LGPD) |
 

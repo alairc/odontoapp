@@ -124,8 +124,9 @@ return [
 
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
-        'database' => env('DB_CONNECTION', 'sqlite'),
-        'table' => 'failed_jobs',
+        'database' => env('DB_CONNECTION', 'pgsql'),
+        // Shared kernel schema (ADR-0001 §2), created by its migrations.
+        'table' => 'shared.failed_jobs',
     ],
 
 ];

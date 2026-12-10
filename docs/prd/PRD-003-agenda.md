@@ -42,9 +42,10 @@ Módulo: `Scheduling`. Sigla: `RN-AGE`.
 | RN-AGE-011 | Agendamento do tipo **atendimento** exige paciente ativo da clínica. | Mantida |
 | RN-AGE-012 | **Compromisso** não tem paciente; exige descrição (até 300 caracteres). Pode se repetir diariamente até uma data final, gerando um registro por dia; se algum dia tiver conflito, nada é criado e os conflitos são listados. | Mantida + Corrigida (tudo ou nada) |
 | RN-AGE-013 | **Remarcar** aplica as mesmas verificações de conflito, bloqueio e expediente; não é possível remarcar agendamento Cancelado ou Faltou. | Corrigida |
-| RN-AGE-014 | Agendar no passado é permitido (registro retroativo), mas exige confirmação explícita. | Nova — **Em aberto** (Q-AGE-03) |
+| RN-AGE-014 | Agendar no passado é permitido (registro retroativo), mas exige confirmação explícita: sem ela, o servidor responde com o aviso `APPOINTMENT_IN_PAST` e nada é criado. | Nova (D-034) |
 | RN-AGE-015 | A observação de um agendamento tem até 300 caracteres e pode ser editada em qualquer status. | Mantida |
-| RN-AGE-016 | Um paciente pode ter no máximo um atendimento ativo no mesmo horário, mesmo em agendas diferentes. | Nova — **Em aberto** (Q-AGE-04) |
+| RN-AGE-016 | Se o paciente já tem atendimento ativo em horário sobreposto, em outra agenda, o sistema avisa (`PATIENT_DOUBLE_BOOKED`, com o agendamento existente) e só cria com confirmação explícita. Cobre o atendimento conjunto de dois profissionais. Na mesma agenda, vale a RN-AGE-010. | Nova (D-034) |
+| RN-AGE-017 | **Atendimento recorrente**: ao criar um atendimento, pode-se repetir toda semana, a cada 2 ou 4 semanas, ou todo mês no mesmo dia, até **12 vezes** contando a primeira. Antes de confirmar, uma prévia lista cada data: datas com conflito, bloqueio, fora do expediente ou inexistentes no mês (ex.: 31) são puladas; feriado só avisa. As datas livres são criadas como agendamentos **independentes** (mudar ou cancelar um não afeta os outros). Diferente do compromisso repetido (RN-AGE-012), não é tudo ou nada. | Nova (D-034) |
 
 ### 2.3 Bloqueios
 
@@ -70,7 +71,7 @@ Máquina de estados do agendamento:
 | ID | Regra | Status |
 |---|---|---|
 | RN-AGE-030 | Os status são: Agendado, Confirmado, Cancelado, Faltou e **Atendido**. As transições permitidas são as da tabela acima. | Corrigida (legado: livre; não tinha Atendido — usava "Confirmado" como atendido nos relatórios) (D-020) |
-| RN-AGE-031 | "Lembrete" deixa de ser status: vira uma marca independente ("lembrete enviado em…"), que no futuro é preenchida pelo módulo de notificações. | Corrigida — **Em aberto** (Q-AGE-02) |
+| RN-AGE-031 | "Lembrete" deixa de ser status: vira uma marca no agendamento ("Lembrete feito"), que a recepção marca e desmarca à mão em agendamentos Agendado ou Confirmado, sem mudar o status. A marca guarda quem e quando. Na v1 não há envio automático (WhatsApp, SMS, e-mail) nem confirmação pelo paciente: ficam no roadmap e, quando vierem, preenchem a mesma marca. Na migração, agendamentos com status Lembrete viram Agendado com a marca. | Corrigida (D-034) |
 | RN-AGE-032 | Cancelar e marcar falta liberam o horário. | Nova (consequência de RN-AGE-010) |
 | RN-AGE-033 | Marcar Faltou ou Atendido só é possível a partir do horário de início do agendamento. | Nova |
 | RN-AGE-034 | Toda mudança de status registra quem e quando, e publica evento (`AppointmentConfirmed`, `AppointmentCancelled`, `AppointmentMissed`, `AppointmentAttended`). | Nova |
@@ -101,13 +102,15 @@ Máquina de estados do agendamento:
 - CA-AGE-008: um agendamento Confirmado no passado não entra no relatório de pacientes atendidos; um Atendido entra.
 - CA-AGE-009: com sábado 08:00–12:00 na grade, agendar sábado 09:00 funciona e sábado 13:00 falha com `OUTSIDE_WORKING_HOURS`; a semana mostra o sábado só para essa agenda.
 - CA-AGE-010: reduzir o expediente de sexta para 08:00–12:00 a partir de uma data mantém um atendimento já marcado às 15:00 e o lista como fora do expediente.
+- CA-AGE-011: atendimento repetido a cada 4 semanas, 6 vezes, com conflito na terceira data cria 5 agendamentos e informa a data pulada; cancelar o segundo não altera os outros.
+- CA-AGE-012: agendar Mariana Lopes às 09:00 na agenda de Dr. Rafael Couto, com ela já marcada às 09:00 com Dra. Marina Teles, responde `PATIENT_DOUBLE_BOOKED` sem confirmação e cria com confirmação.
 
 ## 4. Questões em aberto
 
 - ~~Q-AGE-01~~: respondida pela D-020. Status Atendido criado, com transições fixas (RN-AGE-030, RN-AGE-035 a RN-AGE-037).
-- **Q-AGE-02**: "Lembrete" hoje é usado como status. Qual o uso real na clínica? (Ex.: "já liguei lembrando".)
-- **Q-AGE-03**: Permitir agendar no passado?
-- **Q-AGE-04**: Bloquear o mesmo paciente em duas agendas no mesmo horário?
+- ~~Q-AGE-02~~: respondida pela D-034. Marca manual "Lembrete feito" (RN-AGE-031).
+- ~~Q-AGE-03~~: respondida pela D-034. Permitido, com confirmação (RN-AGE-014).
+- ~~Q-AGE-04~~: respondida pela D-034. Avisa e deixa confirmar (RN-AGE-016).
 - ~~Q-AGE-05~~: respondida pela D-021. Sábado e domingo possíveis, com horário próprio por dia, configurado por agenda (RN-AGE-006, RN-AGE-007).
-- **Q-AGE-06**: Agendamento recorrente para pacientes (ex.: manutenção ortodôntica mensal)?
-- **Q-AGE-07**: Lembretes automáticos (WhatsApp/SMS/e-mail) e confirmação pelo paciente entram na primeira versão?
+- ~~Q-AGE-06~~: respondida pela D-034. Repetição simples, até 12 vezes (RN-AGE-017).
+- ~~Q-AGE-07~~: respondida pela D-034. Não na v1; roadmap (RN-AGE-031).

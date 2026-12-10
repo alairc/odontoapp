@@ -5,6 +5,7 @@
 - **Fase atual:** 1 — Fundação técnica, na branch `feat/fase-1-fundacao`. Roteiro em `prompt-fase-1-fundacao.md` (8 etapas, uma por vez, cada uma com commit).
 - **Onde parou:** etapa 1 concluída — `CLAUDE.md` na raiz com ritual de sessão, regras invioláveis (referência §10 adaptada aos ADRs) e regras de trabalho.
 - **Próximo passo concreto:** etapa 2 — confirmar as versões (PHP, Laravel, PostgreSQL, Redis, Node), criar `backend/` (Laravel), `frontend/`, `docker/`, `scripts/`, Dockerfile multi-stage, `compose.yaml`, `compose.ci.yaml`, Makefile do ADR-0005 e o init do PostgreSQL (extensões, papéis `odonto_migrator`/`odonto_app`/`odonto_backoffice`/`odonto_system`, banco `odonto_test`). Critério: `make up` com todos os serviços saudáveis e `make test` rodando.
+- **Design (em paralelo à fase 1):** identidade visual decidida (D-026), registrada em `docs/design/identidade-visual.md`. Próximo passo: protótipos navegáveis na direção A, nesta ordem: login e layout geral, agenda, ficha do paciente, plano de tratamento, painel e inadimplência, site de planos e cadastro. Os tokens só vão para `frontend/packages/ui` quando o `frontend/` existir.
 - **Questões em aberto:** o dono do produto decidiu deixar as restantes (lista abaixo) para decidir durante o desenvolvimento (D-024). **Regra:** antes de começar um módulo, levar ao dono do produto as questões do PRD daquele módulo, com proposta; a regra marcada "Em aberto" não é implementada até a decisão.
 
 ## Decisões do dono do produto
@@ -36,6 +37,7 @@
 | D-023 | 2026-12-09 | Odontograma fora da v1; dente (FDI) e face registrados de forma estruturada nos itens do plano de tratamento | RN-PLA-013, RN-PRO-048 |
 | D-024 | 2026-12-09 | Questões restantes ficam em aberto e são decididas durante o desenvolvimento, antes de cada módulo | Handoff deste arquivo |
 | D-025 | 2026-12-09 | Front-end com React + Vite (SPA e site estático), sem Next.js | ADR-0006 |
+| D-026 | 2026-12-09 | Identidade visual: direção A, "Clínico sóbrio" (azul-petróleo, IBM Plex Sans, cantos de 6 px, telas densas), escolhida entre três direções | [Identidade visual](design/identidade-visual.md) |
 
 ## Fases
 
@@ -129,3 +131,4 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-09 — Decisão D-024: fase 0 encerrada; questões restantes adiadas para o desenvolvimento, módulo a módulo. Próximo: ADRs da fundação técnica.
 - 2026-12-09 — Decisão D-025 (Vite) e ADR-0001 a 0006, 0015 e 0016 escritos e aceitos; mapa de contextos ganhou o módulo `Backoffice`.
 - 2026-12-09 — Fase 1, etapa 1: branch `feat/fase-1-fundacao` e `CLAUDE.md` com ritual de sessão e regras invioláveis.
+- 2026-12-09 — Decisão D-026: identidade visual na direção A ("Clínico sóbrio"), escolhida entre três direções desenhadas em canvas; tokens em `docs/design/identidade-visual.md`.

@@ -29,6 +29,10 @@ Toda a documentação fica em `docs/` e é escrita em pt-BR.
 | [PRD-008](prd/PRD-008-backoffice.md) | Backoffice de gestão de contas (senha + IP) | `RN-BKO` |
 | [PRD-009](prd/PRD-009-assinaturas.md) | Planos de assinatura, cadastro pelo site e aprovação no backoffice | `RN-ASS` |
 
+## Design
+
+- [Identidade visual](design/identidade-visual.md): direção A, "Clínico sóbrio" (D-026), com os tokens de cor, tipografia e forma.
+
 ## Qualidade
 
 - [Plano de correções e testes](qualidade/plano-de-correcoes-e-testes.md): cada falha do legado → regra que corrige → teste Pest que comprova.

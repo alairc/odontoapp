@@ -43,3 +43,22 @@ test('S-05: env() for a secret has no default value in config/', function (): vo
 test('ADR-0003: no forgotten debug call (dd, dump, var_dump, ray, exit)', function (): void {
     expect(Rules::debugCalls(Codebase::applicationCode()))->toBe([]);
 });
+
+test('ADR-0004: only config/database.php and the classes of config/system-jobs.php use the pgsql_system connection', function (): void {
+    /** @var list<class-string> $systemJobs */
+    $systemJobs = require Codebase::root().'/config/system-jobs.php';
+
+    $allowed = ['config/database.php'];
+    foreach ($systemJobs as $class) {
+        $file = (string) (new ReflectionClass($class))->getFileName();
+        $allowed[] = substr($file, strlen(Codebase::root()) + 1);
+    }
+
+    $outside = array_values(array_filter(
+        Rules::systemConnectionUses(Codebase::applicationCode()),
+        static fn (string $finding): bool => ! in_array(strstr($finding, ':', true), $allowed, true),
+    ));
+
+    expect($systemJobs)->not->toBeEmpty()
+        ->and($outside)->toBe([]);
+});

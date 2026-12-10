@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use OdontoApp\Shared\Infrastructure\SharedServiceProvider;
 
 /*
 | Modules of the modular monolith (ADR-0001 §8).
@@ -26,7 +27,7 @@ return [
     'shared' => [
         'name' => 'Shared',
         'schema' => 'shared',
-        'provider' => null,
+        'provider' => SharedServiceProvider::class,
     ],
 
     // Business modules (bounded contexts), in build order. Empty in phase 1.

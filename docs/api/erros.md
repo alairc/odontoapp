@@ -22,6 +22,30 @@ Todo `code` de erro da API está aqui (ADR-0002 §3). O front traduz pelo `code`
 
 Não autenticado é 401, respondido pelo framework.
 
+## Formato da resposta
+
+Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), montado pelo `ProblemDetails` (`OdontoApp\Shared\Interfaces\Http`).
+
+```json
+{
+  "type": "about:blank",
+  "title": "Dados inválidos",
+  "status": 422,
+  "detail": "Há dados inválidos. Corrija os campos indicados.",
+  "code": "VALIDATION_FAILED",
+  "violations": [
+    { "field": "cpf", "code": "CPF_INVALID", "message": "CPF inválido." }
+  ],
+  "correlation_id": "0193b4c2-7e10-7a3f-9c1d-2e3f4a5b6c7d"
+}
+```
+
+- `title`: nome do status em pt-BR. `detail`: a mensagem para o usuário.
+- `violations` vem sempre, vazio quando o erro não é de campo.
+- `correlation_id` é o mesmo do cabeçalho `X-Correlation-Id` da resposta. Serve para achar o erro nos logs.
+- Erro inesperado (500) nunca mostra a mensagem, o SQL nem o caminho do arquivo.
+- Cabeçalhos do erro HTTP são mantidos (`Retry-After` no 429, `Allow` no 405).
+
 ## Códigos
 
 ### Shared kernel
@@ -40,5 +64,27 @@ Não autenticado é 401, respondido pelo framework.
 | `PERSON_NAME_REQUIRED` | `BusinessRule` | Informe o nome. | `PersonName` |
 | `PERSON_NAME_TOO_LONG` | `BusinessRule` | O nome pode ter no máximo 150 caracteres. | `PersonName` |
 | `PERSON_NAME_INVALID` | `BusinessRule` | O nome só pode ter letras, espaços, apóstrofo, hífen e ponto. | `PersonName` |
+
+### Borda HTTP
+
+Erros levantados pelo framework, antes ou fora do domínio.
+
+| `code` | HTTP | Mensagem | Quando |
+|---|---|---|---|
+| `VALIDATION_FAILED` | 422 | Há dados inválidos. Corrija os campos indicados. | Form Request recusou a forma da entrada (as violações vêm em `violations[]`) |
+| `UNAUTHENTICATED` | 401 | Faça login para continuar. | Rota protegida sem sessão |
+| `FORBIDDEN` | 403 | Você não tem permissão para esta ação. | Recusa do framework (política, origem) |
+| `NOT_FOUND` | 404 | Não encontrado. | Rota inexistente ou registro não encontrado pelo framework |
+| `METHOD_NOT_ALLOWED` | 405 | Esta operação não é aceita neste endereço. | Método HTTP errado |
+| `BAD_REQUEST` | 400 | A requisição não pôde ser entendida. | Requisição malformada |
+| `PAYLOAD_TOO_LARGE` | 413 | O conteúdo enviado é grande demais. | Corpo acima do limite |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Formato de conteúdo não suportado. | `Content-Type` não aceito |
+| `SESSION_EXPIRED` | 419 | Sua sessão expirou. Recarregue a página e tente de novo. | Token CSRF inválido ou vencido |
+| `TOO_MANY_REQUESTS` | 429 | Muitas tentativas. Aguarde um pouco e tente de novo. | Limite de requisições |
+| `SERVICE_UNAVAILABLE` | 503 | Serviço indisponível no momento. Tente de novo em instantes. | Modo de manutenção |
+| `HTTP_ERROR` | o do erro | A requisição não pôde ser atendida. | Outro 4xx sem código próprio |
+| `INTERNAL_ERROR` | 500 | Ocorreu um erro inesperado. Tente de novo; se continuar, informe o código de correlação ao suporte. | Qualquer erro não previsto, e todo 5xx que não seja 503 |
+
+**Violações da validação de forma.** No `VALIDATION_FAILED` do Form Request, o `code` de cada violação é o nome da regra do Laravel em `SCREAMING_SNAKE_CASE`: `REQUIRED`, `EMAIL`, `MAX`, `INTEGER`, `REQUIRED_IF`, `UUID` etc. Regra em objeto vira `INVALID`. A mensagem vem de `lang/pt_BR/validation.php`. Regra de negócio não usa esses códigos: ela é validada no domínio, com código próprio.
 
 Os módulos acrescentam suas seções aqui, na mesma mudança que cria o código.

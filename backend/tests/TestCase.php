@@ -16,13 +16,17 @@ use RuntimeException;
  * - Migrations run once per process, as odonto_migrator (the table owner), on
  *   odonto_test: the same schemas, grants and RLS policies as production.
  * - Tests themselves connect as odonto_app (connection "pgsql"), so RLS applies.
- * - Every module table is emptied before each test. Tests commit for real
+ * - Test-only tables live in the "testing" schema (tests/Support/Migrations).
+ * - Every module and test-only table is emptied before each test. Tests commit for real
  *   (no wrapping transaction): the outbox relay and the concurrency tests use
  *   other connections, which would not see uncommitted rows.
  */
 abstract class TestCase extends BaseTestCase
 {
     public const string MIGRATOR = 'pgsql_migrator';
+
+    /** Tables that exist only for tests (tests/Support/Migrations), never a module. */
+    public const string FIXTURE_SCHEMA = 'testing';
 
     private static bool $migrated = false;
 
@@ -31,6 +35,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         if (! self::$migrated) {
+            $this->app->make('migrator')->path(__DIR__.'/Support/Migrations');
             $exit = Artisan::call('migrate:fresh', ['--database' => self::MIGRATOR, '--force' => true]);
 
             if ($exit !== 0) {
@@ -46,7 +51,7 @@ abstract class TestCase extends BaseTestCase
     private function emptyModuleTables(): void
     {
         $migrator = DB::connection(self::MIGRATOR);
-        $schemas = $this->app->make(ModuleRegistry::class)->schemas();
+        $schemas = [...$this->app->make(ModuleRegistry::class)->schemas(), self::FIXTURE_SCHEMA];
 
         $tables = array_map(
             static fn (object $row): string => '"'.$row->schemaname.'"."'.$row->tablename.'"',

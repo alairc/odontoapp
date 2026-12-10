@@ -9,8 +9,9 @@ use DateTimeZone;
 use OdontoApp\Shared\Domain\Time\Clock;
 
 /**
- * The real clock. The clinic's time zone comes from the TenantContext (phase 1
- * step 6), which builds this clock per request or job.
+ * The real clock, in a given time zone. The container binds Clock to the
+ * TenantClock, which reads the clinic's zone from the TenantContext and
+ * delegates to this class.
  */
 final readonly class SystemClock implements Clock
 {

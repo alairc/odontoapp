@@ -28,3 +28,7 @@ $text = "env('X') public_path() dd()";
 
 // A secret read with an empty default.
 $config = ['password' => (string) $settings->get('DB_PASSWORD', '')];
+
+// Other connections, and the name only inside a longer text.
+DB::connection('pgsql')->table('patients.patients')->get();
+$note = 'never use pgsql_system here';

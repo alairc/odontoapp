@@ -120,6 +120,19 @@ final class Rules
     }
 
     /**
+     * ADR-0004 §4: the cross-account connection (odonto_system, BYPASSRLS), named
+     * anywhere. The caller allows config/database.php and the classes listed in
+     * config/system-jobs.php.
+     *
+     * @param  list<string>  $files
+     * @return list<string>
+     */
+    public static function systemConnectionUses(array $files): array
+    {
+        return Codebase::scanner()->stringsMatching($files, '/^pgsql_system$/');
+    }
+
+    /**
      * Debug calls forgotten in the code.
      *
      * @param  list<string>  $files

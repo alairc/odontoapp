@@ -43,3 +43,7 @@ dd($patient); // ✗ debug
 dump($patient); // ✗ debug
 $query->dd(); // ✗ debug
 exit(1); // ✗ debug
+
+// ADR-0004: the cross-account connection outside config/system-jobs.php
+DB::connection('pgsql_system')->table('patients.patients')->get(); // ✗ system-db
+$connection = 'pgsql_system'; // ✗ system-db

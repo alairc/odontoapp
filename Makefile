@@ -146,8 +146,8 @@ openapi: ## Gera o OpenAPI e compara com o versionado
 
 ##@ CI
 # Same target locally and on GitHub Actions (CI=1 uses compose.ci.yaml).
-# Coverage and mutation are wired (make coverage, make mutate) but enter `ci`
-# only at phase 1 step 5, when there is domain code to measure (docs/PROGRESS.md).
+# `coverage` runs every suite (it replaces `test`) and applies the coverage gate;
+# `mutate` runs mutation testing on the classes marked with mutates() (ADR-0003).
 .PHONY: ci
 ci: ## Tudo o que a CI roda, na mesma ordem
 	./scripts/setup-env.sh
@@ -157,7 +157,8 @@ ci: ## Tudo o que a CI roda, na mesma ordem
 	$(MAKE) lint
 	$(MAKE) stan
 	$(MAKE) rn-coverage
-	$(MAKE) test
+	$(MAKE) coverage
+	$(MAKE) mutate
 
 ##@ Backoffice e operação (só por comando: ADR-0016, RN-BKO-008/014/035)
 .PHONY: backoffice-operator backoffice-operator-reset-2fa account-legal-extract

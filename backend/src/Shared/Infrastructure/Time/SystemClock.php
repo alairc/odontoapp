@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OdontoApp\Shared\Infrastructure\Time;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use OdontoApp\Shared\Domain\Time\Clock;
+
+/**
+ * The real clock. The clinic's time zone comes from the TenantContext (phase 1
+ * step 6), which builds this clock per request or job.
+ */
+final readonly class SystemClock implements Clock
+{
+    private DateTimeZone $timeZone;
+
+    public function __construct(?DateTimeZone $timeZone = null)
+    {
+        $this->timeZone = $timeZone ?? new DateTimeZone(Clock::DEFAULT_TIME_ZONE);
+    }
+
+    public function now(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('now', $this->timeZone);
+    }
+
+    public function today(): DateTimeImmutable
+    {
+        return $this->now()->setTime(0, 0);
+    }
+
+    public function timeZone(): DateTimeZone
+    {
+        return $this->timeZone;
+    }
+
+    public function inTimeZone(DateTimeZone $timeZone): self
+    {
+        return new self($timeZone);
+    }
+}

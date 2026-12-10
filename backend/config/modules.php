@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+| Modules of the modular monolith (ADR-0001 §8).
+|
+| This list drives:
+| - the architecture tests (tests/Architecture), generated per module;
+| - the database search_path (config/database.php);
+| - provider and migration loading (App\Providers\ModulesServiceProvider).
+|
+| Each entry: namespace OdontoApp\<Name>, code in src/<Name>/, PostgreSQL schema
+| <schema>, migrations in src/<Name>/Infrastructure/Migrations, and an optional
+| service provider class.
+|
+| A module is added here in the same change that creates src/<Name>/. The planned
+| modules and their schemas are in ADR-0001 §2. This file must stay a plain array:
+| no env(), no helpers, so the architecture suite can read it without Laravel.
+*/
+
+return [
+
+    // Technical, cross-cutting primitives only (ADR-0001 §6). Business modules may
+    // depend on it; it never depends on them.
+    'shared' => [
+        'name' => 'Shared',
+        'schema' => 'shared',
+        'provider' => null,
+    ],
+
+    // Business modules (bounded contexts), in build order. Empty in phase 1.
+    // Example: 'IdentityAccess' => ['schema' => 'identity', 'provider' => OdontoApp\IdentityAccess\Infrastructure\IdentityAccessServiceProvider::class],
+    'modules' => [
+    ],
+
+];

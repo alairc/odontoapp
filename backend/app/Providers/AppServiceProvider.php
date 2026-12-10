@@ -6,21 +6,26 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 
-class AppServiceProvider extends ServiceProvider
+final class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        //
+        $this->removePublicDisk();
     }
 
     /**
-     * Bootstrap any application services.
+     * S-04: Laravel merges its default disks into config/filesystems.php, so the
+     * framework's "public" disk comes back even when the file does not declare it.
+     * There is no public file area: drop it.
      */
-    public function boot(): void
+    private function removePublicDisk(): void
     {
-        //
+        $config = $this->app->make('config');
+
+        /** @var array<string, array<string, mixed>> $disks */
+        $disks = $config->get('filesystems.disks', []);
+        unset($disks['public']);
+
+        $config->set('filesystems.disks', $disks);
     }
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\ModuleRegistry;
 use Illuminate\Support\Str;
 
 /*
@@ -9,6 +10,8 @@ use Illuminate\Support\Str;
 | One connection per database role (ADR-0004 §4). Same database and options,
 | different credentials.
 */
+$searchPath = ModuleRegistry::fromFile(__DIR__.'/modules.php')->searchPath();
+
 $pgsql = static fn (string $username, string $password): array => [
     'driver' => 'pgsql',
     'url' => env('DB_URL'),
@@ -20,8 +23,8 @@ $pgsql = static fn (string $username, string $password): array => [
     'charset' => 'utf8',
     'prefix' => '',
     'prefix_indexes' => true,
-    // Every module schema is appended here when the module is created (ADR-0001).
-    'search_path' => 'public',
+    // Built from config/modules.php: business schemas, shared, public (ADR-0001).
+    'search_path' => $searchPath,
     'sslmode' => env('DB_SSLMODE', 'prefer'),
     'timezone' => 'UTC',
 ];
@@ -81,7 +84,8 @@ return [
     */
 
     'migrations' => [
-        'table' => 'migrations',
+        // Fixed in public: never created inside a module schema.
+        'table' => 'public.migrations',
         'update_date_on_publish' => true,
     ],
 

@@ -7,6 +7,7 @@
     },
     "exclude": [
         "bootstrap/cache",
-        "storage"
+        "storage",
+        "tests/Architecture/Fixtures"
     ]
 }

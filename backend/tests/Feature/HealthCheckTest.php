@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-it('answers the health check', function (): void {
+test('ADR-0005: the health check answers 200 (container health checks use it)', function (): void {
     $this->get('/up')->assertOk();
 });

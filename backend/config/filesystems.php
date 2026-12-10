@@ -26,7 +26,8 @@ return [
     | may even configure multiple disks for the same driver. Examples for
     | most supported storage drivers are configured here for reference.
     |
-    | Supported drivers: "local", "ftp", "sftp", "s3"
+    | Supported drivers: "local", "ftp", "sftp", "s3". Never "visibility" =>
+    | "public" (S-04).
     |
     */
 
@@ -35,16 +36,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
-            'throw' => false,
-            'report' => false,
-        ],
-
-        'public' => [
-            'driver' => 'local',
-            'root' => storage_path('app/public'),
-            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
-            'visibility' => 'public',
+            // No route serves these files: downloads go through a use case with a
+            // signed, short-lived URL (S-04, RN-PRO-030).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
@@ -65,18 +59,10 @@ return [
     ],
 
     /*
-    |--------------------------------------------------------------------------
-    | Symbolic Links
-    |--------------------------------------------------------------------------
-    |
-    | Here you may configure the symbolic links that will be created when the
-    | `storage:link` Artisan command is executed. The array keys should be
-    | the locations of the links and the values should be their targets.
-    |
+    | No public disk and no storage:link (S-04): nothing is ever written under
+    | public/, and there is no public file area. Files are private and served
+    | through signed URLs (RN-PRO-030).
     */
-
-    'links' => [
-        public_path('storage') => storage_path('app/public'),
-    ],
+    'links' => [],
 
 ];

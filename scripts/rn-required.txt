@@ -1,0 +1,8 @@
+# Regras de negócio que precisam de teste (ADR-0003 §3).
+# Uma por linha: o ID, e opcionalmente uma nota depois de um espaço.
+# Linhas em branco e comentários (#) são ignorados.
+#
+# A lista cresce a cada módulo entregue (plano de correções e testes, §"Como usar").
+# RN "Em aberto" só entra depois de decidida (D-024).
+#
+# Fase 1 (fundação): nenhuma regra de negócio, lista vazia.

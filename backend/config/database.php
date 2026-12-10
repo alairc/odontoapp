@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Support\Str;
 
 /*
@@ -7,14 +9,14 @@ use Illuminate\Support\Str;
 | One connection per database role (ADR-0004 §4). Same database and options,
 | different credentials.
 */
-$pgsql = static fn (string $username, ?string $password): array => [
+$pgsql = static fn (string $username, string $password): array => [
     'driver' => 'pgsql',
     'url' => env('DB_URL'),
     'host' => env('DB_HOST', 'postgres'),
     'port' => env('DB_PORT', '5432'),
     'database' => env('DB_DATABASE', 'odonto'),
     'username' => $username,
-    'password' => $password ?? '',
+    'password' => $password,
     'charset' => 'utf8',
     'prefix' => '',
     'prefix_indexes' => true,
@@ -54,16 +56,16 @@ return [
     'connections' => [
 
         // API, SPA and application queues. RLS applies (ADR-0004).
-        'pgsql' => $pgsql(env('DB_USERNAME', 'odonto_app'), env('DB_PASSWORD')),
+        'pgsql' => $pgsql((string) env('DB_USERNAME', 'odonto_app'), (string) env('DB_PASSWORD', '')),
 
         // Migrations only: owner of every table (DDL).
-        'pgsql_migrator' => $pgsql(env('DB_MIGRATOR_USERNAME', 'odonto_migrator'), env('DB_MIGRATOR_PASSWORD')),
+        'pgsql_migrator' => $pgsql((string) env('DB_MIGRATOR_USERNAME', 'odonto_migrator'), (string) env('DB_MIGRATOR_PASSWORD', '')),
 
         // Backoffice requests (ADR-0016): no grants on clinical schemas.
-        'pgsql_backoffice' => $pgsql(env('DB_BACKOFFICE_USERNAME', 'odonto_backoffice'), env('DB_BACKOFFICE_PASSWORD')),
+        'pgsql_backoffice' => $pgsql((string) env('DB_BACKOFFICE_USERNAME', 'odonto_backoffice'), (string) env('DB_BACKOFFICE_PASSWORD', '')),
 
         // Cross-account jobs listed in config/system-jobs.php (BYPASSRLS).
-        'pgsql_system' => $pgsql(env('DB_SYSTEM_USERNAME', 'odonto_system'), env('DB_SYSTEM_PASSWORD')),
+        'pgsql_system' => $pgsql((string) env('DB_SYSTEM_USERNAME', 'odonto_system'), (string) env('DB_SYSTEM_PASSWORD', '')),
 
     ],
 

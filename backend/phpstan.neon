@@ -1,0 +1,19 @@
+# Larastan level 8, no baseline (ADR-0003). Do not add a baseline file:
+# a new error is fixed, never parked.
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - app
+        - src
+        - bootstrap/app.php
+        - config
+        - database
+        - routes
+        - tools
+    tmpDir: storage/framework/cache/phpstan
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: true
+    checkMissingCallableSignature: true

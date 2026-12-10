@@ -74,7 +74,7 @@ seed-demo: ## Dados fictícios de demonstração (nunca dados do legado)
 	$(call pending,primeiro módulo de negócio)
 
 ##@ Qualidade
-.PHONY: test test-unit test-integration test-feature test-contract test-arch test-concurrency mutate lint stan qa rn-coverage
+.PHONY: test test-unit test-integration test-feature test-contract test-arch test-concurrency coverage mutate lint format stan qa rn-coverage images-check
 test: ## Todas as suítes de testes
 	$(PEST)
 
@@ -96,20 +96,31 @@ test-arch: ## Suíte Architecture
 test-concurrency: ## Suíte Concurrency (PostgreSQL real, duas conexões)
 	$(PEST) --testsuite=Concurrency
 
-mutate: ## Mutation testing nas classes críticas
-	$(call pending,fase 1 etapa 3)
+# Same container for both commands: the Clover report does not survive `run --rm`.
+coverage: ## Todas as suítes com cobertura: global >= 80%, Domain + Application >= 90%
+	$(RUN) sh -c 'vendor/bin/pest --coverage --coverage-clover=build/coverage/clover.xml && php tools/coverage-gate.php build/coverage/clover.xml 80 90'
 
-lint: ## Pint (estilo)
-	$(call pending,fase 1 etapa 3)
+mutate: ## Mutation testing nas classes críticas (covers()/mutates()), score >= 80%
+	$(PEST) --mutate --min=80
 
-stan: ## Larastan nível 8
-	$(call pending,fase 1 etapa 3)
+lint: ## Pint em modo verificação (não altera arquivos)
+	$(RUN) vendor/bin/pint --test
 
-qa: ## lint + stan + testes
-	$(call pending,fase 1 etapa 3)
+format: ## Pint corrigindo o estilo
+	$(RUN) vendor/bin/pint
 
-rn-coverage: ## Toda RN obrigatória tem teste
-	$(call pending,fase 1 etapa 3)
+stan: ## Larastan nível 8, sem baseline
+	$(RUN) vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+qa: lint stan test ## lint + stan + testes
+
+rn-coverage: ## Toda RN de scripts/rn-required.txt tem teste
+	$(DC) run --rm -T -v ./scripts:/opt/scripts:ro app sh /opt/scripts/check-rn-coverage.sh --strict /opt/scripts/rn-required.txt tests
+
+images-check: ## Nenhuma imagem do Compose sem tag ou com tag latest
+	@bad=$$($(DC) config --images | grep -vE ':[^/]+$$' ; $(DC) config --images | grep -E ':latest$$'); \
+	if [ -n "$$bad" ]; then echo "Imagens sem tag fixa:" >&2; echo "$$bad" >&2; exit 1; fi; \
+	echo "images-check: todas as imagens com tag fixa."
 
 ##@ Front-end
 .PHONY: front-install front-dev front-test front-build e2e
@@ -134,9 +145,19 @@ openapi: ## Gera o OpenAPI e compara com o versionado
 	$(call pending,primeiro endpoint da API)
 
 ##@ CI
+# Same target locally and on GitHub Actions (CI=1 uses compose.ci.yaml).
+# Coverage and mutation are wired (make coverage, make mutate) but enter `ci`
+# only at phase 1 step 5, when there is domain code to measure (docs/PROGRESS.md).
 .PHONY: ci
 ci: ## Tudo o que a CI roda, na mesma ordem
-	$(call pending,fase 1 etapa 3)
+	./scripts/setup-env.sh
+	$(MAKE) images-check
+	$(DC) build
+	$(MAKE) up
+	$(MAKE) lint
+	$(MAKE) stan
+	$(MAKE) rn-coverage
+	$(MAKE) test
 
 ##@ Backoffice e operação (só por comando: ADR-0016, RN-BKO-008/014/035)
 .PHONY: backoffice-operator backoffice-operator-reset-2fa account-legal-extract

@@ -3,9 +3,10 @@
 ## Handoff
 
 - **Fase atual:** 1 — Fundação técnica, na branch `feat/fase-1-fundacao`. Roteiro em `prompt-fase-1-fundacao.md` (8 etapas, uma por vez, cada uma com commit).
-- **Onde parou:** etapa 2 concluída — ambiente Docker + Makefile, Laravel 13 em `backend/`, PostgreSQL com papéis e `odonto_test`. `make setup` cria o `.env` (segredos aleatórios), `make up` sobe os 7 serviços saudáveis, `make test` roda o Pest (5 testes verdes). Versões fixadas e decisões técnicas da fase 1 nas seções abaixo.
-- **Próximo passo concreto:** etapa 3 — gates de qualidade: suítes Pest (já declaradas no `phpunit.xml`), Larastan nível 8 sem baseline, Pint, `scripts/check-rn-coverage.sh` + `scripts/rn-required.txt` vazio, alvo `make ci` (hoje é um alvo "pendente") e workflow do GitHub Actions chamando `make ci`. Confirmar antes as versões de Larastan e Pint (política dos 14 dias). Cobertura e mutation configurados, valendo só a partir da etapa 5.
-- **Pendências conhecidas da etapa 2:** alvos `make` que dependem de etapas futuras falham com mensagem "ainda não disponível" (`lint`, `stan`, `qa`, `rn-coverage`, `mutate`, `ci`, `front-*`, `e2e`, `openapi`, `seed-demo`, `backoffice-*`, `account-legal-extract`). Serviços `frontend` e `e2e` do compose entram na etapa 8. Suíte vazia faz o Pest sair com erro ("No tests found"): `make test-unit` etc. só passam quando a suíte tiver teste (etapas 4 a 7). Tabela de jobs com falha (`failed_jobs`) entra com o schema `shared` na etapa 6.
+- **Onde parou:** etapa 3 concluída: gates de qualidade e CI. `make ci` roda, nesta ordem: `.env` (se faltar), `images-check`, build, `up`, `lint` (Pint), `stan` (Larastan nível 8, sem baseline), `rn-coverage` (lista vazia) e `test`. Verde no modo local e no modo CI (`CI=1 make ci`). O workflow `.github/workflows/ci.yml` só chama `make ci`.
+- **Próximo passo concreto:** etapa 4: `config/modules.php` e testes de arquitetura (`arch()` do Pest): camadas, fronteiras de módulo, domínio puro sem `now()`, e as regras de segurança S-01 (`Auth::loginUsingId`/`login*` fora de `IdentityAccess`), S-03 (SQL bruto com valor interpolado), S-04 (gravar em `public/`) e S-05 (`env()` fora de `config/`). Teste com ID usa `test('S-05: …')`, não `it()` (T-013).
+- **Gates ligados, mas fora do `make ci` até a etapa 5:** `make coverage` (global ≥ 80%, `Domain` + `Application` ≥ 90%, via `backend/tools/coverage-gate.php`) já funciona: hoje dá 100% global e "sem código medido" nas camadas. `make mutate` (`--mutate --min=80`) falha de propósito enquanto nenhum teste marcar classe com `covers()`/`mutates()`. Na etapa 5, trocar `test` por `coverage` no alvo `ci` e acrescentar `mutate`, marcando as classes do shared kernel que entram (T-012).
+- **Pendências conhecidas:** alvos ainda "não disponíveis": `front-*` e `e2e` (etapa 8), `openapi` (primeiro endpoint), `seed-demo` (primeiro módulo), `backoffice-*` e `account-legal-extract` (fase 2 / módulo Backoffice). Serviços `frontend` e `e2e` do compose entram na etapa 8. Suíte vazia faz o Pest sair com erro ("No tests found"): `make test-unit` etc. só passam quando a suíte tiver teste; `make test` (todas) passa. `failed_jobs` entra com o schema `shared` na etapa 6. O workflow do GitHub ainda não rodou: não houve push (só com autorização).
 - **Design (em paralelo à fase 1):** identidade visual decidida (D-026), registrada em `docs/design/identidade-visual.md`. Protótipos feitos no canvas e aguardando revisão do dono do produto: página "Login e layout" (login, recuperação de senha, layout geral, estados de erro) e página "Agenda" (semana/dia com detalhe e mudança de status, novo agendamento/compromisso/bloqueio, horários do profissional, conflitos e regras). Q-AGE-02, 03, 04 e 06 ficaram fora, marcadas no canvas. Próximo passo: ficha do paciente, depois plano de tratamento, painel e inadimplência, site de planos e cadastro. Os tokens só vão para `frontend/packages/ui` quando o `frontend/` existir.
 - **Questões em aberto:** o dono do produto decidiu deixar as restantes (lista abaixo) para decidir durante o desenvolvimento (D-024). **Regra:** antes de começar um módulo, levar ao dono do produto as questões do PRD daquele módulo, com proposta; a regra marcada "Em aberto" não é implementada até a decisão.
 
@@ -59,7 +60,12 @@ Política do ADR-0005: última estável publicada há pelo menos 2 semanas, tag 
 | nginx | 1.30.7 (estável, Alpine 3.24) | 2026-11-18 | `compose.yaml` | |
 | Mailpit | 1.34.0 | 2026-11-17 | `compose.yaml` | |
 | Node | 26.13.1 LTS (Alpine 3.24) | 2026-11-10 | etapa 8 | Tag conferida; usada no `frontend/` |
-| Larastan, Pint | — | — | etapa 3 | Conferir na etapa 3 |
+| Larastan | 3.15.0 | 2026-11-11 | `backend/composer.json` | 3.16.0 (2026-12-04) ainda não tem 2 semanas |
+| PHPStan | 2.3.7 | 2026-11-19 | `backend/composer.json` | Fixado à parte; 2.4.0 (2026-12-04) ainda não tem 2 semanas |
+| Pint | 1.32.3 | 2026-11-11 | `backend/composer.json` | |
+| pest-plugin-mutate | 5.0.2 | 2026-08-10 | via Pest 5.3.7 | Dependência do próprio Pest |
+| actions/checkout | v7.0.1 (`3d3c42e5…`) | 2026-07-20 | `.github/workflows/ci.yml` | Fixada pelo SHA do commit |
+| Runner do GitHub Actions | `ubuntu-24.04` | — | `.github/workflows/ci.yml` | Rótulo exato, nunca `ubuntu-latest` |
 | Vite, React, TypeScript, TanStack, Tailwind, Vitest, Playwright | — | — | etapa 8 | Conferir na etapa 8 |
 
 ## Decisões técnicas (fase 1)
@@ -77,6 +83,15 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
 | T-007 | nginx não serve arquivo nenhum do disco: toda requisição vai para `public/index.php` | Não existe área pública de arquivos (S-04) |
 | T-008 | Removidos do skeleton: front (Vite/Tailwind), `welcome`, `User` + migrations padrão, `laravel/pail`, `laravel/pao`, `CLAUDE.md`/`AGENTS.md` do Laravel Boost | Front fica em `frontend/` (ADR-0006); usuário é do módulo `IdentityAccess` (fase 2); o `CLAUDE.md` do skeleton manda instalar PHP no host, contra o ADR-0005. O provider de autenticação fica como marcador (`identity.users`) até a fase 2 |
 | T-009 | Mailpit publicado na porta 8026 do host (8080 para o nginx) | A 8025 já é usada por outro projeto na máquina de desenvolvimento; as duas portas são configuráveis no `.env` |
+| T-010 | Larastan analisa `app`, `src`, `bootstrap/app.php`, `config`, `database`, `routes` e `tools`; não analisa `tests` | Closures do Pest usam `$this` dinâmico. Os `env()` de `config/` ganharam conversão explícita para `string` em vez de ficar fora da análise |
+| T-011 | Pint com preset `laravel` + `declare_strict_types`, `strict_comparison`, `strict_param` | Tipos estritos e comparação estrita em todo arquivo PHP, verificados pelo `make lint` |
+| T-012 | Cobertura por camada em `backend/tools/coverage-gate.php` (lê o Clover); mutation pelo `--mutate` do Pest com `covers()`/`mutates()` | O `--min` do Pest só mede o global. Os dois alvos existem (`make coverage`, `make mutate`) e entram no `make ci` na etapa 5, quando houver domínio para medir |
+| T-013 | Teste nomeado por regra usa `test('RN-…: …')`, não `it()` | O `it()` prefixa "it" no nome e quebra a regra "o nome começa pelo ID". O `check-rn-coverage.sh` aceita `it`, `test` e `describe` para não depender disso |
+| T-014 | `check-rn-coverage.sh` em `sh` POSIX, rodando no container do backend com `scripts/` montado só leitura | Nada roda no host além de Docker e `make`; a imagem é Alpine (BusyBox, sem bash) |
+| T-015 | Painel do Horizon fechado em todos os ambientes, inclusive `local` (teste `D-002`) | Mostra payloads de jobs de todas as contas; o Horizon liberava o `local` por padrão. Expor no backoffice é decisão da fase 2 (ADR-0016) |
+| T-016 | nginx resolve `app` pelo DNS do Docker a cada requisição (`resolver 127.0.0.11`) | Bug pego pelo `make ci`: depois de recriar o `app`, o nginx guardava o IP antigo e respondia 502 |
+| T-017 | `make images-check` no início do `make ci` | Cumpre o ADR-0005 ("nenhuma imagem com `latest`"); também recusa imagem sem tag |
+| T-018 | Workflow com `permissions: contents: read`, `persist-credentials: false` e ação fixada por SHA | Menor privilégio; tag de ação é mutável, SHA não |
 
 ## Fases
 
@@ -94,7 +109,7 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
 - [x] ADR-0001 a ADR-0006, 0015 e 0016 detalhados e aceitos
 - [x] Etapa 1: `CLAUDE.md` (ritual de sessão e regras invioláveis)
 - [x] Etapa 2: estrutura do repositório, Dockerfile multi-stage, `compose.yaml`/`compose.ci.yaml`, Makefile, PostgreSQL com papéis e `odonto_test`
-- [ ] Etapa 3: gates de qualidade e CI (`make ci`)
+- [x] Etapa 3: gates de qualidade e CI (`make ci`): Pint, Larastan 8, cobertura de RNs, `images-check`, workflow do GitHub; cobertura e mutation configurados (valem a partir da etapa 5)
 - [ ] Shared kernel (`Money`, `Uuid`, `Clock` com fuso da clínica, `Cpf`, `Cnpj`, `Cep`, `Phone`, `Email`, `DomainException`, outbox/inbox, `ProblemDetails`, `TenantContext`)
 - [ ] `config/modules.php` + testes de arquitetura (incluindo S-01, S-03, S-04, S-05, D-04 do plano de correções)
 - [ ] Teste de isolamento entre contas gerado por rota (S-02)
@@ -172,6 +187,7 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-09 — Decisão D-025 (Vite) e ADR-0001 a 0006, 0015 e 0016 escritos e aceitos; mapa de contextos ganhou o módulo `Backoffice`.
 - 2026-12-09 — Fase 1, etapa 1: branch `feat/fase-1-fundacao` e `CLAUDE.md` com ritual de sessão e regras invioláveis.
 - 2026-12-09 — Fase 1, etapa 2: versões confirmadas e fixadas, decisões T-001 a T-009; Docker multi-stage, Compose, Makefile, init do PostgreSQL (4 papéis, `odonto_test`, extensões), Laravel 13.44.1 + Horizon + Pest; `make up` saudável e `make test` verde, inclusive com `compose.ci.yaml`.
+- 2026-12-09 — Fase 1, etapa 3: Larastan 3.15.0 (nível 8, sem baseline), Pint 1.32.3, `check-rn-coverage.sh` + `rn-required.txt` vazio, `make ci` e workflow do GitHub; decisões T-010 a T-018 (inclui painel do Horizon fechado e correção do DNS do nginx). `make ci` verde local e com `CI=1`.
 - 2026-12-09 — Decisão D-026: identidade visual na direção A ("Clínico sóbrio"), escolhida entre três direções desenhadas em canvas; tokens em `docs/design/identidade-visual.md`.
 - 2026-12-09 — Design: protótipos de login, recuperação de senha, layout geral e estados de erro (403, 404, conta não ativa, formulário, avisos, erro inesperado) na direção A.
 - 2026-12-09 — Design: protótipos da agenda (PRD-003) na direção A: semana e dia, detalhe com transições de status (RN-AGE-030 a 036), novo registro nos três tipos, grade de horários com vigência (RN-AGE-006, 007, 021) e mensagens de conflito.

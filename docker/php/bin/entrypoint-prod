@@ -1,0 +1,7 @@
+#!/bin/sh
+# Production entrypoint: build the framework caches, then run the role command.
+set -e
+php artisan config:cache
+php artisan route:cache
+php artisan event:cache
+exec "$@"

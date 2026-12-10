@@ -1,0 +1,150 @@
+# OdontoApp — the only command interface (ADR-0005).
+# Nothing runs on the host besides Docker, Docker Compose and make.
+# `make help` lists the targets.
+
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+export UID := $(shell id -u)
+export GID := $(shell id -g)
+
+# CI=1 (set by GitHub Actions) switches to the "ci" image without bind mounts.
+COMPOSE_FILES := -f compose.yaml
+ifdef CI
+COMPOSE_FILES += -f compose.ci.yaml
+endif
+
+DC      := docker compose $(COMPOSE_FILES)
+RUN     := $(DC) run --rm -T app
+EXEC    := $(DC) exec app
+ARTISAN := $(RUN) php artisan
+PEST    := $(RUN) vendor/bin/pest
+
+# Targets that belong to a later step fail loudly instead of pretending to work.
+define pending
+	@echo "make $@: ainda não disponível ($(1)). Ver docs/PROGRESS.md." >&2; exit 1
+endef
+
+.PHONY: help
+help: ## Lista os alvos
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-30s\033[0m %s\n", $$1, $$2}'
+
+##@ Ambiente
+.PHONY: setup up down logs sh psql redis-cli build composer
+setup: ## Cria o .env, constrói as imagens, instala dependências e sobe o ambiente
+	./scripts/setup-env.sh
+	$(DC) build
+	$(RUN) composer install --no-interaction --no-progress
+	$(MAKE) up
+	$(MAKE) migrate
+
+build: ## Reconstrói as imagens
+	$(DC) build
+
+up: ## Sobe todos os serviços e espera ficarem saudáveis
+	$(DC) up -d --wait
+
+down: ## Para os serviços
+	$(DC) down
+
+logs: ## Acompanha os logs (s=<serviço> para um só)
+	$(DC) logs -f $(s)
+
+sh: ## Shell no container da aplicação
+	$(EXEC) sh
+
+composer: ## Roda o Composer (c="require x/y:1.2.3")
+	$(RUN) composer $(c)
+
+psql: ## psql no banco principal, como odonto_migrator
+	$(DC) exec postgres sh -c 'PGPASSWORD="$$ODONTO_MIGRATOR_PASSWORD" psql -h 127.0.0.1 -U odonto_migrator -d "$$ODONTO_DB_DATABASE"'
+
+redis-cli: ## redis-cli no Redis
+	$(DC) exec redis redis-cli
+
+##@ Banco
+.PHONY: migrate fresh seed-demo
+migrate: ## Roda as migrations (papel odonto_migrator)
+	$(ARTISAN) migrate --database=pgsql_migrator --force
+
+fresh: ## Recria o banco local do zero
+	$(ARTISAN) migrate:fresh --database=pgsql_migrator --force
+
+seed-demo: ## Dados fictícios de demonstração (nunca dados do legado)
+	$(call pending,primeiro módulo de negócio)
+
+##@ Qualidade
+.PHONY: test test-unit test-integration test-feature test-contract test-arch test-concurrency mutate lint stan qa rn-coverage
+test: ## Todas as suítes de testes
+	$(PEST)
+
+test-unit: ## Suíte Unit
+	$(PEST) --testsuite=Unit
+
+test-integration: ## Suíte Integration (PostgreSQL real)
+	$(PEST) --testsuite=Integration
+
+test-feature: ## Suíte Feature (PostgreSQL real)
+	$(PEST) --testsuite=Feature
+
+test-contract: ## Suíte Contract
+	$(PEST) --testsuite=Contract
+
+test-arch: ## Suíte Architecture
+	$(PEST) --testsuite=Architecture
+
+test-concurrency: ## Suíte Concurrency (PostgreSQL real, duas conexões)
+	$(PEST) --testsuite=Concurrency
+
+mutate: ## Mutation testing nas classes críticas
+	$(call pending,fase 1 etapa 3)
+
+lint: ## Pint (estilo)
+	$(call pending,fase 1 etapa 3)
+
+stan: ## Larastan nível 8
+	$(call pending,fase 1 etapa 3)
+
+qa: ## lint + stan + testes
+	$(call pending,fase 1 etapa 3)
+
+rn-coverage: ## Toda RN obrigatória tem teste
+	$(call pending,fase 1 etapa 3)
+
+##@ Front-end
+.PHONY: front-install front-dev front-test front-build e2e
+front-install: ## npm ci no workspace
+	$(call pending,fase 1 etapa 8)
+
+front-dev: ## Servidor do Vite
+	$(call pending,fase 1 etapa 8)
+
+front-test: ## ESLint, tsc e Vitest
+	$(call pending,fase 1 etapa 8)
+
+front-build: ## vite build dos dois pacotes
+	$(call pending,fase 1 etapa 8)
+
+e2e: ## Playwright
+	$(call pending,fase 1 etapa 8)
+
+##@ Contrato
+.PHONY: openapi
+openapi: ## Gera o OpenAPI e compara com o versionado
+	$(call pending,primeiro endpoint da API)
+
+##@ CI
+.PHONY: ci
+ci: ## Tudo o que a CI roda, na mesma ordem
+	$(call pending,fase 1 etapa 3)
+
+##@ Backoffice e operação (só por comando: ADR-0016, RN-BKO-008/014/035)
+.PHONY: backoffice-operator backoffice-operator-reset-2fa account-legal-extract
+backoffice-operator: ## Cria, desativa ou redefine a senha de operador
+	$(call pending,fase 2 — ADR-0016)
+
+backoffice-operator-reset-2fa: ## Redefine o 2FA de um operador
+	$(call pending,fase 2 — ADR-0016)
+
+account-legal-extract: ## Extração legal de conta encerrada (exige motivo)
+	$(call pending,módulo Backoffice — RN-BKO-035)

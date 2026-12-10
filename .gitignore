@@ -1,0 +1,14 @@
+# Secrets (ADR-0005)
+.env
+.env.*
+!.env.example
+!backend/.env.testing
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Front-end (each package also has its own ignores)
+node_modules/

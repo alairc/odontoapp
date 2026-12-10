@@ -3,8 +3,9 @@
 ## Handoff
 
 - **Fase atual:** 1 — Fundação técnica, na branch `feat/fase-1-fundacao`. Roteiro em `prompt-fase-1-fundacao.md` (8 etapas, uma por vez, cada uma com commit).
-- **Onde parou:** etapa 1 concluída — `CLAUDE.md` na raiz com ritual de sessão, regras invioláveis (referência §10 adaptada aos ADRs) e regras de trabalho.
-- **Próximo passo concreto:** etapa 2 — confirmar as versões (PHP, Laravel, PostgreSQL, Redis, Node), criar `backend/` (Laravel), `frontend/`, `docker/`, `scripts/`, Dockerfile multi-stage, `compose.yaml`, `compose.ci.yaml`, Makefile do ADR-0005 e o init do PostgreSQL (extensões, papéis `odonto_migrator`/`odonto_app`/`odonto_backoffice`/`odonto_system`, banco `odonto_test`). Critério: `make up` com todos os serviços saudáveis e `make test` rodando.
+- **Onde parou:** etapa 2 concluída — ambiente Docker + Makefile, Laravel 13 em `backend/`, PostgreSQL com papéis e `odonto_test`. `make setup` cria o `.env` (segredos aleatórios), `make up` sobe os 7 serviços saudáveis, `make test` roda o Pest (5 testes verdes). Versões fixadas e decisões técnicas da fase 1 nas seções abaixo.
+- **Próximo passo concreto:** etapa 3 — gates de qualidade: suítes Pest (já declaradas no `phpunit.xml`), Larastan nível 8 sem baseline, Pint, `scripts/check-rn-coverage.sh` + `scripts/rn-required.txt` vazio, alvo `make ci` (hoje é um alvo "pendente") e workflow do GitHub Actions chamando `make ci`. Confirmar antes as versões de Larastan e Pint (política dos 14 dias). Cobertura e mutation configurados, valendo só a partir da etapa 5.
+- **Pendências conhecidas da etapa 2:** alvos `make` que dependem de etapas futuras falham com mensagem "ainda não disponível" (`lint`, `stan`, `qa`, `rn-coverage`, `mutate`, `ci`, `front-*`, `e2e`, `openapi`, `seed-demo`, `backoffice-*`, `account-legal-extract`). Serviços `frontend` e `e2e` do compose entram na etapa 8. Suíte vazia faz o Pest sair com erro ("No tests found"): `make test-unit` etc. só passam quando a suíte tiver teste (etapas 4 a 7). Tabela de jobs com falha (`failed_jobs`) entra com o schema `shared` na etapa 6.
 - **Design (em paralelo à fase 1):** identidade visual decidida (D-026), registrada em `docs/design/identidade-visual.md`. Protótipos feitos no canvas e aguardando revisão do dono do produto: página "Login e layout" (login, recuperação de senha, layout geral, estados de erro) e página "Agenda" (semana/dia com detalhe e mudança de status, novo agendamento/compromisso/bloqueio, horários do profissional, conflitos e regras). Q-AGE-02, 03, 04 e 06 ficaram fora, marcadas no canvas. Próximo passo: ficha do paciente, depois plano de tratamento, painel e inadimplência, site de planos e cadastro. Os tokens só vão para `frontend/packages/ui` quando o `frontend/` existir.
 - **Questões em aberto:** o dono do produto decidiu deixar as restantes (lista abaixo) para decidir durante o desenvolvimento (D-024). **Regra:** antes de começar um módulo, levar ao dono do produto as questões do PRD daquele módulo, com proposta; a regra marcada "Em aberto" não é implementada até a decisão.
 
@@ -39,6 +40,44 @@
 | D-025 | 2026-12-09 | Front-end com React + Vite (SPA e site estático), sem Next.js | ADR-0006 |
 | D-026 | 2026-12-09 | Identidade visual: direção A, "Clínico sóbrio" (azul-petróleo, IBM Plex Sans, cantos de 6 px, telas densas), escolhida entre três direções | [Identidade visual](design/identidade-visual.md) |
 
+## Versões fixadas
+
+Política do ADR-0005: última estável publicada há pelo menos 2 semanas, tag exata. Conferidas em 2026-12-09 (corte: publicadas até 2026-11-25), nas fontes oficiais (php.net, postgresql.org, nodejs.org, GitHub releases, Packagist, Docker Hub).
+
+| Componente | Versão | Publicada | Onde está fixada | Observação |
+|---|---|---|---|---|
+| PHP | 8.5.13 (FPM, Alpine 3.24) | 2026-11-19 | `docker/php/Dockerfile` | 8.6.0 existe, mas sem dependências estáveis (T-001) |
+| Composer | 2.11.2 | 2026-11-10 | `docker/php/Dockerfile` | |
+| phpredis / pcov / Xdebug | 6.3.0 / 1.0.12 / 3.5.3 | — | `docker/php/Dockerfile` | Xdebug desligado por padrão |
+| Laravel (framework) | 13.44.1 | 2026-11-24 | `backend/composer.json` | Skeleton `laravel/laravel` 13.11.0 |
+| Laravel Horizon | 5.52.0 | 2026-11-16 | `backend/composer.json` | |
+| Laravel Tinker | 3.2.0 | 2026-11-11 | `backend/composer.json` | |
+| Pest / pest-plugin-laravel | 5.3.7 / 5.0.1 | 2026-11-16 / 2026-07-29 | `backend/composer.json` | PHPUnit vem do Pest |
+| Collision / Mockery / Faker | 8.9.6 / 1.6.15 / 1.24.1 | — | `backend/composer.json` | |
+| PostgreSQL | 19.0 (Alpine 3.24) | 2026-11-19 | `compose.yaml` | |
+| Redis | 8.12.0 (Alpine 3.23) | 2026-11-22 | `compose.yaml` | 8.12.1 e 8.12.2 entram quando completarem 2 semanas |
+| nginx | 1.30.7 (estável, Alpine 3.24) | 2026-11-18 | `compose.yaml` | |
+| Mailpit | 1.34.0 | 2026-11-17 | `compose.yaml` | |
+| Node | 26.13.1 LTS (Alpine 3.24) | 2026-11-10 | etapa 8 | Tag conferida; usada no `frontend/` |
+| Larastan, Pint | — | — | etapa 3 | Conferir na etapa 3 |
+| Vite, React, TypeScript, TanStack, Tailwind, Vitest, Playwright | — | — | etapa 8 | Conferir na etapa 8 |
+
+## Decisões técnicas (fase 1)
+
+Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
+
+| ID | Decisão | Motivo |
+|---|---|---|
+| T-001 | PHP 8.5.13 em vez do 8.6.0 | O 8.6.0 (2026-11-19) cumpre o prazo, mas o Xdebug só tem 3.6.0alpha1 e o phpredis só 6.4.0 RC para ele; o ADR-0005 exige Xdebug no `dev` e dependências estáveis. 8.5 é o ponto de partida do próprio ADR. Rever quando Xdebug e phpredis tiverem versão estável para 8.6 |
+| T-002 | Imagens com Alpine fixado na tag (`-alpine3.24`) | Reprodutibilidade. Alpine 3.25 (2026-12-03) ainda não tem 2 semanas |
+| T-003 | `config.policy.cooldown` de 14 dias no Composer | Aplica a política de versões também às dependências transitivas na resolução (`composer update`) |
+| T-004 | Exceção ao cooldown só para `nesbot/carbon` 3.15.2 | Todas as versões anteriores têm alerta de segurança (PKSA-4m8w-st5d-6d84, PKSA-f7y1-63y2-26n7). Correção de segurança vale mais que a idade mínima; a exceção é presa à versão exata e tem o motivo no `composer.json` |
+| T-005 | Um único `.env` na raiz, gerado por `make setup` com segredos aleatórios | Alimenta o Compose e os containers (`env_file`); sem `.env` dentro de `backend/`. `backend/.env.testing` é versionado vazio, só para o Laravel não procurar um `.env` inexistente nos testes |
+| T-006 | Testes sobrescrevem `$_ENV` **e** `$_SERVER` no `phpunit.xml` | O container já exporta `DB_DATABASE=odonto`; sem isso os testes caíam no banco principal (pego pelo `DatabaseEnvironmentTest`) |
+| T-007 | nginx não serve arquivo nenhum do disco: toda requisição vai para `public/index.php` | Não existe área pública de arquivos (S-04) |
+| T-008 | Removidos do skeleton: front (Vite/Tailwind), `welcome`, `User` + migrations padrão, `laravel/pail`, `laravel/pao`, `CLAUDE.md`/`AGENTS.md` do Laravel Boost | Front fica em `frontend/` (ADR-0006); usuário é do módulo `IdentityAccess` (fase 2); o `CLAUDE.md` do skeleton manda instalar PHP no host, contra o ADR-0005. O provider de autenticação fica como marcador (`identity.users`) até a fase 2 |
+| T-009 | Mailpit publicado na porta 8026 do host (8080 para o nginx) | A 8025 já é usada por outro projeto na máquina de desenvolvimento; as duas portas são configuráveis no `.env` |
+
 ## Fases
 
 ### Fase 0 — Diagnóstico e regras de negócio
@@ -54,7 +93,8 @@
 ### Fase 1 — Fundação técnica
 - [x] ADR-0001 a ADR-0006, 0015 e 0016 detalhados e aceitos
 - [x] Etapa 1: `CLAUDE.md` (ritual de sessão e regras invioláveis)
-- [ ] Docker + Makefile + CI (`make ci`)
+- [x] Etapa 2: estrutura do repositório, Dockerfile multi-stage, `compose.yaml`/`compose.ci.yaml`, Makefile, PostgreSQL com papéis e `odonto_test`
+- [ ] Etapa 3: gates de qualidade e CI (`make ci`)
 - [ ] Shared kernel (`Money`, `Uuid`, `Clock` com fuso da clínica, `Cpf`, `Cnpj`, `Cep`, `Phone`, `Email`, `DomainException`, outbox/inbox, `ProblemDetails`, `TenantContext`)
 - [ ] `config/modules.php` + testes de arquitetura (incluindo S-01, S-03, S-04, S-05, D-04 do plano de correções)
 - [ ] Teste de isolamento entre contas gerado por rota (S-02)
@@ -131,6 +171,7 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-09 — Decisão D-024: fase 0 encerrada; questões restantes adiadas para o desenvolvimento, módulo a módulo. Próximo: ADRs da fundação técnica.
 - 2026-12-09 — Decisão D-025 (Vite) e ADR-0001 a 0006, 0015 e 0016 escritos e aceitos; mapa de contextos ganhou o módulo `Backoffice`.
 - 2026-12-09 — Fase 1, etapa 1: branch `feat/fase-1-fundacao` e `CLAUDE.md` com ritual de sessão e regras invioláveis.
+- 2026-12-09 — Fase 1, etapa 2: versões confirmadas e fixadas, decisões T-001 a T-009; Docker multi-stage, Compose, Makefile, init do PostgreSQL (4 papéis, `odonto_test`, extensões), Laravel 13.44.1 + Horizon + Pest; `make up` saudável e `make test` verde, inclusive com `compose.ci.yaml`.
 - 2026-12-09 — Decisão D-026: identidade visual na direção A ("Clínico sóbrio"), escolhida entre três direções desenhadas em canvas; tokens em `docs/design/identidade-visual.md`.
 - 2026-12-09 — Design: protótipos de login, recuperação de senha, layout geral e estados de erro (403, 404, conta não ativa, formulário, avisos, erro inesperado) na direção A.
 - 2026-12-09 — Design: protótipos da agenda (PRD-003) na direção A: semana e dia, detalhe com transições de status (RN-AGE-030 a 036), novo registro nos três tipos, grade de horários com vigência (RN-AGE-006, 007, 021) e mensagens de conflito.

@@ -5,4 +5,5 @@
 # A lista cresce a cada módulo entregue (plano de correções e testes, §"Como usar").
 # RN "Em aberto" só entra depois de decidida (D-024).
 #
-# Fase 1 (fundação): nenhuma regra de negócio, lista vazia.
+# Fase 1 (fundação): só a regra transversal de isolamento entre contas.
+RN-IAM-001 isolamento entre contas, teste S-02 gerado por rota (ADR-0004)

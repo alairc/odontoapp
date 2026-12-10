@@ -44,7 +44,7 @@ Módulos: `TreatmentPlans` (sigla `RN-PLA`) e `Receivables` (sigla `RN-FIN`).
 | RN-PLA-001 | Plano pertence a um paciente ativo e tem um profissional **responsável** obrigatório. | Mantida (responsável só era obrigatório na tela) |
 | RN-PLA-002 | Criar plano exige `plans.create`. Profissional sem `plans.change_responsible` que cria plano fica como responsável; com a permissão, escolhe qualquer profissional ativo (RN-IAM-026). | Mantida + Corrigida |
 | RN-PLA-005 | Ver planos, parcelas e as abas Planos/Histórico da ficha exige `plans.view`. | Corrigida (`show_plan` não era verificado) |
-| RN-PLA-003 | Plano usa **uma tabela de preço** (Particular ou um convênio), escolhida na criação; os procedimentos oferecidos são os ativos daquela tabela. | Corrigida (legado: ids fixos 1/2; nome do convênio pego do último item) |
+| RN-PLA-003 | Plano usa **uma tabela de preço** (Particular ou um convênio), escolhida na criação; a sugestão é a tabela do paciente (RN-PAC-008). Os procedimentos oferecidos são os ativos daquela tabela. | Corrigida (legado: ids fixos 1/2; nome do convênio pego do último item) |
 | RN-PLA-004 | Plano tem data, observação (até 1.000 caracteres) e pelo menos 1 item para ser aprovado. | Mantida + Corrigida |
 
 ### 2.2 Itens e valor

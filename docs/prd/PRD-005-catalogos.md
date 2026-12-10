@@ -17,7 +17,7 @@ Módulo: `Catalog`. Sigla: `RN-CAT`.
 |---|---|---|
 | RN-CAT-001 | Grupo de procedimento: nome único na clínica, de 3 a 100 caracteres. | Mantida + Corrigida (unicidade; mínimo de 5 impedia "Laser") |
 | RN-CAT-002 | Procedimento: nome (5 a 150), código opcional (único na clínica, se informado), grupo obrigatório, ativo/inativo. | Mantida + Corrigida |
-| RN-CAT-003 | O **preço** do procedimento é definido **por tabela de preço**. Toda clínica tem a tabela "Particular" (não removível) e pode criar uma tabela por convênio. Um procedimento pode ter preço em várias tabelas. | Corrigida (legado: um procedimento por convênio, duplicado; IDs fixos) — **Em aberto** (Q-CAT-01) |
+| RN-CAT-003 | O **preço** do procedimento é definido **por tabela de preço**. Toda clínica tem a tabela "Particular" (não removível) e pode criar uma tabela por convênio. Um procedimento pode ter preço em várias tabelas. O convênio do paciente é escolhido entre essas tabelas (RN-PAC-008). | Corrigida (legado: um procedimento por convênio, duplicado; IDs fixos) (D-032) |
 | RN-CAT-004 | Preço ≥ R$ 0,00, em centavos. | Corrigida |
 | RN-CAT-005 | Alterar o preço não muda planos já criados (o plano guarda o valor do momento). | Mantida (o item do plano copia o valor) |
 | RN-CAT-006 | Procedimento inativo não aparece para novos planos e continua nos planos antigos. | Nova (legado: só exclusão) |
@@ -39,6 +39,6 @@ Módulo: `Catalog`. Sigla: `RN-CAT`.
 
 ## 5. Questões em aberto
 
-- **Q-CAT-01**: A clínica atende vários convênios com preços diferentes, ou só "particular x convênio"? Isso decide se vale ter tabelas de preço múltiplas já na v1.
+- ~~Q-CAT-01~~: respondida pela D-032. Tabelas múltiplas já na v1: uma por convênio, além da Particular (RN-CAT-003).
 - **Q-CAT-02**: O que é "Reembolso Caixa" (cadastrado como procedimento)? Deve virar outra coisa no financeiro?
 - **Q-CAT-03**: Precisam de código TUSS nos procedimentos (para convênios)?

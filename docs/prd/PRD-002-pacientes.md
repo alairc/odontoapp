@@ -26,11 +26,11 @@ Módulo: `Patients`. Sigla: `RN-PAC`.
 | RN-PAC-004 | Celular e telefone são guardados só com dígitos, no formato brasileiro (DDD + número; celular com 11 dígitos). | Mantida + Corrigida (validação) |
 | RN-PAC-005 | CEP guardado só com dígitos (8). O endereço pode ser preenchido automaticamente pelo CEP, mas o usuário pode alterar. | Mantida |
 | RN-PAC-006 | A idade é **calculada** a partir da data de nascimento; não é digitada. Data de nascimento não pode ser futura. | Corrigida (legado: idade digitada) |
-| RN-PAC-007 | Gênero: Masculino, Feminino, Outro, Não informado. Estado civil: Solteiro, Casado, Divorciado, Viúvo, União estável. | Corrigida (legado: só M/F e Solteiro/Casado) — **Em aberto** (Q-PAC-03) |
-| RN-PAC-008 | O paciente é **Particular** ou tem **convênio**; se convênio, guarda nome do convênio e número da carteirinha. | Mantida |
+| RN-PAC-007 | Gênero, opcional: Feminino, Masculino, Outro, Prefere não informar. Estado civil, opcional: Solteiro(a), Casado(a), União estável, Divorciado(a), Viúvo(a). | Corrigida (legado: só M/F e Solteiro/Casado) (D-032) |
+| RN-PAC-008 | O paciente é **Particular** ou tem **convênio**; se convênio, guarda a **tabela de preço do convênio** (escolhida entre as tabelas da clínica, PRD-005) e o número da carteirinha. Novo plano do paciente abre nessa tabela, e quem cria pode trocar (RN-PLA-003). | Mantida + Corrigida (legado: texto livre) (D-032) |
 | RN-PAC-009 | O paciente pode ter um **dentista de referência** (profissional da clínica). | Mantida (`responsible_id`) |
 | RN-PAC-010 | Campos de texto limitados: e-mail 150, indicação 200, endereço 200, bairro 50, profissão 80, convênio 100, número 10, RG 20. | Mantida (RG ampliado: o legado limitava a 10 e guardava como inteiro) |
-| RN-PAC-011 | Responsável legal (nome, CPF, parentesco) é obrigatório quando o paciente é menor de 18 anos. | Nova — **Em aberto** (Q-PAC-02) |
+| RN-PAC-011 | Quando o paciente é menor de 18 anos (pela data de nascimento), o cadastro mostra os campos do responsável legal: nome, CPF e parentesco. São **opcionais** e não impedem salvar (RN-PAC-002). Menor sem responsável informado mostra na ficha o aviso "Responsável legal não informado". | Nova (D-032) |
 
 ### 2.2 Consulta
 
@@ -66,8 +66,8 @@ Módulo: `Patients`. Sigla: `RN-PAC`.
 
 ## 5. Questões em aberto
 
-- **Q-PAC-01**: A tabela de convênios do paciente deve ser a mesma de tabelas de preço (PRD-005) em vez de texto livre?
-- **Q-PAC-02**: Exigir responsável legal para menores?
-- **Q-PAC-03**: Quais opções de gênero e estado civil a clínica quer?
+- ~~Q-PAC-01~~: respondida pela D-032. O convênio do paciente vem das tabelas de preço (RN-PAC-008).
+- ~~Q-PAC-02~~: respondida pela D-032. Responsável legal opcional, com aviso na ficha (RN-PAC-011).
+- ~~Q-PAC-03~~: respondida pela D-032. Lista da RN-PAC-007, campos opcionais.
 - ~~Q-PAC-04~~: respondida pela D-019. 20 anos a partir do último registro clínico, como parâmetro do sistema (RN-PAC-034). Ainda vale a confirmação com assessoria jurídica (Lei 13.787/2018 e normas do CFO).
-- **Q-PAC-05**: Foto do paciente é desejada?
+- ~~Q-PAC-05~~: respondida pela D-032. Sem foto na v1: a ficha mostra as iniciais. A foto fica no roadmap (dado sensível na LGPD e custo de armazenamento).

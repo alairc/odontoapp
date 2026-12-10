@@ -37,6 +37,7 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 | RN-IAM-004 | Na **aprovação** da conta são copiados os dados iniciais padrão: tabela "Particular", grupos e procedimentos, modelos de evolução, grupos de exame, modelos de receita. | Nova |
 | RN-IAM-005 | Conta **ativa** (em teste ou paga) permite login normalmente. Conta **inadimplente** permite login, mas só para a tela de inadimplência (RN-ASS-062). Conta pendente, recusada, suspensa ou encerrada não permite login: mostra a situação e como falar com o suporte, sem revelar dados. Os dados são sempre preservados. | Nova (D-008) |
 | RN-IAM-006 | Não existe usuário com acesso a mais de uma conta "por ser admin", nem login "mestre". Operadores do backoffice **não** têm login na aplicação das clínicas. | Nova (D-002) |
+| RN-IAM-007 | Só o **titular** edita os dados da clínica (nome fantasia, endereço comercial, telefone, logotipo, fuso). | Nova (D-030) |
 
 ### 2.2 Usuários
 
@@ -52,6 +53,7 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 | RN-IAM-017 | Login bloqueado temporariamente após 5 tentativas erradas em 1 minuto por e-mail+IP; captcha após falhas. | Mantida + Corrigida |
 | RN-IAM-018 | Sessão expira após 4 horas de inatividade. Troca de senha encerra as outras sessões do usuário. | Mantida + Nova |
 | RN-IAM-019 | Um usuário pertence a uma única conta. | Mantida — ver Q-IAM-02 |
+| RN-IAM-030 | Na v1, o usuário não troca o próprio e-mail: em "Minha conta" ele é só leitura. | Nova (D-030) |
 
 ### 2.3 Permissões
 

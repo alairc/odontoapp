@@ -48,8 +48,8 @@ Módulo: `Patients`. Sigla: `RN-PAC`.
 |---|---|---|
 | RN-PAC-030 | Excluir paciente é lógico: some das listas, buscas e agenda, mas o prontuário é preservado pelo prazo legal. | Mantida |
 | RN-PAC-031 | Não é possível excluir paciente com parcelas em aberto ou agendamentos futuros ativos; o sistema lista o que impede. | Nova |
-| RN-PAC-032 | A clínica pode exportar todos os dados de um paciente (cadastro, prontuário, planos, pagamentos) a pedido do titular. | Nova (LGPD) |
-| RN-PAC-033 | A anonimização a pedido do titular só ocorre após o prazo de guarda do prontuário; antes disso, o pedido fica registrado e o cadastro é bloqueado para uso. | Nova (D-019) |
+| RN-PAC-032 | A clínica pode exportar todos os dados de um paciente (cadastro, prontuário, agendamentos, planos, pagamentos) a pedido do titular dos dados. Gera quem tem `patients.manage` e `clinical.view` (o titular da conta tem as duas sempre). Formato: um `.zip` com um PDF legível, os dados em formato aberto (CSV ou JSON) e os arquivos de exame originais. Entrega: download na hora, por quem gerou. Cada exportação fica na auditoria (quem, quando, qual paciente). | Nova (LGPD, D-028) |
+| RN-PAC-033 | A anonimização a pedido do titular só ocorre após o prazo de guarda do prontuário; antes disso, o pedido fica registrado e o cadastro é bloqueado para uso. Registra o pedido quem pode exportar (RN-PAC-032). O bloqueio impede agendar, criar plano e emitir receita ou atestado; o prontuário segue consultável e as parcelas em aberto seguem recebíveis. Só o titular da conta desfaz o pedido, com motivo, a pedido do paciente. Registro e desfazimento ficam na auditoria. | Nova (D-019, D-029) |
 | RN-PAC-034 | **Prazo de guarda do prontuário: 20 anos contados do último registro clínico do paciente** (evolução, anamnese, exame, receita ou atestado). Cada novo registro reinicia a contagem. O prazo é um parâmetro único do sistema (não da clínica), para que um ajuste jurídico valha para todos sem mudar código. | Nova (D-019) — confirmar com assessoria jurídica |
 
 ## 3. Eventos de integração (V1)

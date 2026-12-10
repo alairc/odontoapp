@@ -24,7 +24,7 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 | RN-PRO-003 | Modelos de evolução (categoria → frases) são da clínica, editáveis por quem tem `catalog.manage`, e podem ser combinados com texto livre. | Mantida + Nova (CRUD; no legado só via banco) |
 | RN-PRO-004 | Evolução pode ser corrigida **só pelo autor** e **só até 24 h** após o registro; cada correção gera nova versão, e as anteriores continuam consultáveis, com data e motivo da correção. A janela de 24 h é contada pelo `Clock` a partir do registro, não da data do atendimento. | Corrigida (D-022) |
 | RN-PRO-005 | Evolução não é apagada: pode ser **anulada** pelo autor ou pelo titular da conta, com motivo obrigatório; continua visível como "anulada". | Corrigida |
-| RN-PRO-007 | Depois das 24 h, a evolução fica **imutável**; complementar ou corrigir só por **adendo**: texto novo, ligado à evolução original, com data e autor próprios (qualquer usuário com `clinical.write`), mostrado logo abaixo dela. Adendo também não se edita depois de 24 h e pode ser anulado como a evolução (RN-PRO-005). | Nova (D-022) |
+| RN-PRO-007 | Depois das 24 h, a evolução fica **imutável**; complementar ou corrigir só por **adendo**: texto novo, ligado à evolução original, com data e autor próprios (qualquer usuário com `clinical.write`), mostrado logo abaixo dela. O adendo pode ser registrado a qualquer momento, também nas primeiras 24 h e por quem não é o autor da evolução. Adendo também não se edita depois de 24 h e pode ser anulado como a evolução (RN-PRO-005). | Nova (D-022, D-027) |
 | RN-PRO-006 | A evolução pode ser vinculada ao agendamento que a originou (opcional). | Nova |
 
 ## 2. Anamnese

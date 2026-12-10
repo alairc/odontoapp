@@ -2,9 +2,9 @@
 
 ## Handoff
 
-- **Fase atual:** 1 — Fundação técnica (fase 0 concluída).
-- **Onde parou:** legado analisado; diagnóstico, mapa de contextos, PRD-000 a PRD-009 e plano de correções e testes escritos. Decisões D-001 a D-023 registradas (abaixo). ADRs só listados (propostos).
-- **Próximo passo concreto:** criar o repositório com a estrutura do ADR-0001 e o ambiente do ADR-0005 (Docker + Makefile + `make ci` vazio e verde); depois, Shared kernel e testes de arquitetura. ADR-0001 a 0006, 0015 e 0016 já aceitos.
+- **Fase atual:** 1 — Fundação técnica, na branch `feat/fase-1-fundacao`. Roteiro em `prompt-fase-1-fundacao.md` (8 etapas, uma por vez, cada uma com commit).
+- **Onde parou:** etapa 1 concluída — `CLAUDE.md` na raiz com ritual de sessão, regras invioláveis (referência §10 adaptada aos ADRs) e regras de trabalho.
+- **Próximo passo concreto:** etapa 2 — confirmar as versões (PHP, Laravel, PostgreSQL, Redis, Node), criar `backend/` (Laravel), `frontend/`, `docker/`, `scripts/`, Dockerfile multi-stage, `compose.yaml`, `compose.ci.yaml`, Makefile do ADR-0005 e o init do PostgreSQL (extensões, papéis `odonto_migrator`/`odonto_app`/`odonto_backoffice`/`odonto_system`, banco `odonto_test`). Critério: `make up` com todos os serviços saudáveis e `make test` rodando.
 - **Questões em aberto:** o dono do produto decidiu deixar as restantes (lista abaixo) para decidir durante o desenvolvimento (D-024). **Regra:** antes de começar um módulo, levar ao dono do produto as questões do PRD daquele módulo, com proposta; a regra marcada "Em aberto" não é implementada até a decisão.
 
 ## Decisões do dono do produto
@@ -51,6 +51,7 @@
 
 ### Fase 1 — Fundação técnica
 - [x] ADR-0001 a ADR-0006, 0015 e 0016 detalhados e aceitos
+- [x] Etapa 1: `CLAUDE.md` (ritual de sessão e regras invioláveis)
 - [ ] Docker + Makefile + CI (`make ci`)
 - [ ] Shared kernel (`Money`, `Uuid`, `Clock` com fuso da clínica, `Cpf`, `Cnpj`, `Cep`, `Phone`, `Email`, `DomainException`, outbox/inbox, `ProblemDetails`, `TenantContext`)
 - [ ] `config/modules.php` + testes de arquitetura (incluindo S-01, S-03, S-04, S-05, D-04 do plano de correções)
@@ -127,3 +128,4 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-09 — Decisão D-023: odontograma fora da v1, dente e face estruturados no item do plano; PRD-004, PRD-006 e plano de testes ajustados.
 - 2026-12-09 — Decisão D-024: fase 0 encerrada; questões restantes adiadas para o desenvolvimento, módulo a módulo. Próximo: ADRs da fundação técnica.
 - 2026-12-09 — Decisão D-025 (Vite) e ADR-0001 a 0006, 0015 e 0016 escritos e aceitos; mapa de contextos ganhou o módulo `Backoffice`.
+- 2026-12-09 — Fase 1, etapa 1: branch `feat/fase-1-fundacao` e `CLAUDE.md` com ritual de sessão e regras invioláveis.

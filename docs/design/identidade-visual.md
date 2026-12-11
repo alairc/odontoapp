@@ -117,6 +117,14 @@ O status nunca é indicado só pela cor: a etiqueta sempre traz o nome.
 
 As cores de status da agenda não mudam e passam de 5:1 nos seus fundos (a menor é Cancelado, 5,08).
 
+### Celular: menu retrátil
+
+- Até 800 px de largura, a barra lateral some e vira gaveta.
+- Barra do topo fixa, no gradiente, com botão de menu (`aria-expanded`) e o logo.
+- A gaveta abre pela esquerda (280 px, no máximo 86% da tela), com sombra de flutuação e fundo escurecido atrás.
+- Fecha ao escolher uma opção, ao tocar no fundo ou no X.
+- Com `prefers-reduced-motion`, abre sem animação.
+
 ## Ainda em aberto
 
 - Logo e marca: "OdontoApp" só em texto até haver logo.

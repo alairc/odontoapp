@@ -59,6 +59,36 @@ final class Violations
         }
     }
 
+    /**
+     * Like collect(), for a factory that already names its own fields (a value
+     * object made of several inputs): its violations are kept as they are.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $factory
+     * @return T|null
+     */
+    public function collectAll(callable $factory): mixed
+    {
+        try {
+            return $factory();
+        } catch (DomainException $error) {
+            if ($error->kind !== ErrorKind::BusinessRule) {
+                throw $error;
+            }
+
+            if ($error->violations === []) {
+                $this->add(new Violation($error->errorCode, $error->getMessage()));
+            }
+
+            foreach ($error->violations as $violation) {
+                $this->add($violation);
+            }
+
+            return null;
+        }
+    }
+
     public function isEmpty(): bool
     {
         return $this->items === [];

@@ -69,6 +69,35 @@ test('RN-GER-008: nested violations keep their own fields under the parent', fun
     expect(array_map(fn (Violation $v): ?string => $v->field, $violations->all()))->toBe(['address.cep', 'address.city']);
 });
 
+test('RN-GER-008: collectAll keeps the fields a composite value object already named', function (): void {
+    $violations = new Violations;
+
+    $result = $violations->collectAll(fn () => throw DomainException::businessRule(
+        'VALIDATION_FAILED',
+        'Há dados inválidos.',
+        new Violation('CPF_INVALID', 'CPF inválido.', 'document'),
+        new Violation('TEXT_REQUIRED', 'Preencha este campo.', 'fiscal_address.city'),
+    ));
+    $violations->collectAll(fn () => throw DomainException::businessRule('NAME_REQUIRED', 'Informe o nome.'));
+
+    expect($result)->toBeNull()
+        ->and(array_map(fn (Violation $v): array => [$v->code, $v->field], $violations->all()))->toBe([
+            ['CPF_INVALID', 'document'],
+            ['TEXT_REQUIRED', 'fiscal_address.city'],
+            ['NAME_REQUIRED', null],
+        ])
+        ->and($violations->all()[2]->message)->toBe('Informe o nome.')
+        ->and($violations->collectAll(fn (): string => 'ok'))->toBe('ok');
+});
+
+test('ADR-0002: collectAll never swallows errors that are not business rules', function (): void {
+    $violations = new Violations;
+
+    expect(fn () => $violations->collectAll(fn () => throw DomainException::conflict('OTHER', 'Outro erro.')))
+        ->toThrow(DomainException::class, 'Outro erro.')
+        ->and($violations->isEmpty())->toBeTrue();
+});
+
 test('ADR-0002: errors that are not business rules are never swallowed', function (ErrorKind $kind): void {
     $violations = new Violations;
 

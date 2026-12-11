@@ -65,6 +65,22 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `PERSON_NAME_TOO_LONG` | `BusinessRule` | O nome pode ter no máximo 150 caracteres. | `PersonName` |
 | `PERSON_NAME_INVALID` | `BusinessRule` | O nome só pode ter letras, espaços, apóstrofo, hífen e ponto. | `PersonName` |
 
+### Clinics (PRD-001, PRD-009)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `TEXT_REQUIRED` | `BusinessRule` | Preencha este campo. | Texto obrigatório em branco (`FreeText`, `MunicipalRegistration`) |
+| `TEXT_TOO_LONG` | `BusinessRule` | Use no máximo N caracteres. | Texto acima do limite do campo (`FreeText`) |
+| `TEXT_INVALID` | `BusinessRule` | Texto inválido. | Texto que não é UTF-8 válido (`FreeText`) |
+| `STATE_INVALID` | `BusinessRule` | UF inválida. | Fora das 27 UFs (`StateCode`) |
+| `MUNICIPAL_REGISTRATION_INVALID` | `BusinessRule` | Inscrição municipal inválida: use letras, números, ponto, hífen, barra ou espaço (até 30). | RN-ASS-027 (`MunicipalRegistration`) |
+| `CONTRACTOR_TYPE_INVALID` | `BusinessRule` | Escolha pessoa jurídica ou pessoa física. | RN-ASS-025a (`Contractor`) |
+| `TIME_ZONE_INVALID` | `BusinessRule` | Fuso horário inválido. | Fuso que não existe (`ClinicProfile`) |
+| `CLINIC_DOCUMENT_IN_USE` | `Conflict` | Já existe uma conta com este CNPJ/CPF. | RN-ASS-022: o documento já tem conta. Só o backoffice vê este código; o cadastro pelo site (fase 3) responde com a mensagem genérica da regra |
+| `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | Clínica inexistente ou de outra conta (RN-IAM-001) |
+
+Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.cep`, `commercial_address.state` etc.
+
 ### Borda HTTP
 
 Erros levantados pelo framework, antes ou fora do domínio.

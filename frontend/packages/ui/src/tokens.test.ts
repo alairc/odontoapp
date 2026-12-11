@@ -1,0 +1,56 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { colors, contrast, statusColors } from './tokens';
+
+// Vitest hands CSS imports to its CSS pipeline, so `?raw` comes back empty: read the file itself.
+const css = readFileSync(join(import.meta.dirname, 'styles.css'), 'utf8');
+
+/*
+ * D-026: the tokens of docs/design/identidade-visual.md, with the contrast the
+ * document asks to check when they reach the code (WCAG AA: 4.5:1 for text).
+ */
+const AA_TEXT = 4.5;
+const AA_NON_TEXT = 3;
+
+describe('D-026: visual tokens', () => {
+  it('D-026: styles.css declares exactly the colors of tokens.ts in the Tailwind @theme', () => {
+    const declared = Object.fromEntries(
+      [...css.matchAll(/--color-([a-z-]+):\s*(#[0-9A-Fa-f]{6});/g)].map(([, name, value]) => [name, value]),
+    );
+
+    expect(declared).toEqual(colors);
+  });
+
+  it.each([
+    ['text on background', colors.text, colors.background],
+    ['text on surface', colors.text, colors.surface],
+    ['text-muted on surface', colors['text-muted'], colors.surface],
+    ['text-muted on background', colors['text-muted'], colors.background],
+    ['primary (link) on surface', colors.primary, colors.surface],
+    ['primary (link) on background', colors.primary, colors.background],
+    ['surface on primary (button)', colors.surface, colors.primary],
+    ['surface on primary-strong (button hover)', colors.surface, colors['primary-strong']],
+    ['primary-strong on primary-soft (active item)', colors['primary-strong'], colors['primary-soft']],
+    ['danger on surface (field error)', colors.danger, colors.surface],
+    ['surface on danger (destructive button)', colors.surface, colors.danger],
+  ])('D-026: %s has WCAG AA text contrast', (_pair, foreground, background) => {
+    expect(contrast(foreground, background)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(Object.entries(statusColors))('RN-AGE-030: the %s label text has WCAG AA contrast on its background', (_status, tone) => {
+    expect(contrast(tone.text, tone.bg)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it('D-026: the focus outline (primary) is visible on surface and background', () => {
+    expect(contrast(colors.primary, colors.surface)).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    expect(contrast(colors.primary, colors.background)).toBeGreaterThanOrEqual(AA_NON_TEXT);
+  });
+
+  it('D-026: contrast follows WCAG (black on white is 21:1, a color on itself is 1:1, order does not matter)', () => {
+    expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
+    expect(contrast('#FFFFFF', '#000000')).toBeCloseTo(21, 5);
+    expect(contrast(colors.primary, colors.primary)).toBe(1);
+    expect(contrast('#767676', '#FFFFFF')).toBeCloseTo(4.54, 2);
+  });
+});

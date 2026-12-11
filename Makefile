@@ -19,6 +19,9 @@ RUN     := $(DC) run --rm -T app
 EXEC    := $(DC) exec app
 ARTISAN := $(RUN) php artisan
 PEST    := $(RUN) vendor/bin/pest
+# --build: in CI the image carries the code, so it must be rebuilt before each use.
+FRONT   := $(DC) run --rm -T --build frontend
+E2E     := $(DC) --profile e2e
 
 # Targets that belong to a later step fail loudly instead of pretending to work.
 define pending
@@ -123,21 +126,27 @@ images-check: ## Nenhuma imagem do Compose sem tag ou com tag latest
 	echo "images-check: todas as imagens com tag fixa."
 
 ##@ Front-end
-.PHONY: front-install front-dev front-test front-build e2e
-front-install: ## npm ci no workspace
-	$(call pending,fase 1 etapa 8)
+.PHONY: npm front-install front-dev front-test front-build e2e
+npm: ## Roda o npm no workspace do front (c="install -w @odontoapp/app pacote@1.2.3")
+	$(FRONT) npm $(c)
 
-front-dev: ## Servidor do Vite
-	$(call pending,fase 1 etapa 8)
+front-install: ## npm ci no workspace
+	$(FRONT) npm ci
+
+front-dev: ## Servidores do Vite: app em :5173 e site em :5174 (API pelo nginx)
+	$(MAKE) up
+	$(DC) --profile frontend up -d frontend frontend-site
 
 front-test: ## ESLint, tsc e Vitest
-	$(call pending,fase 1 etapa 8)
+	$(FRONT) npm run check
 
 front-build: ## vite build dos dois pacotes
-	$(call pending,fase 1 etapa 8)
+	$(FRONT) npm run build
 
-e2e: ## Playwright
-	$(call pending,fase 1 etapa 8)
+e2e: ## Playwright contra a imagem de produção do front (estáticos + CSP + proxy)
+	$(E2E) build web e2e
+	$(E2E) up -d --wait web
+	$(E2E) run --rm -T e2e; status=$$?; $(E2E) rm -sf web >/dev/null; exit $$status
 
 ##@ Contrato
 .PHONY: openapi
@@ -157,8 +166,14 @@ ci: ## Tudo o que a CI roda, na mesma ordem
 	$(MAKE) lint
 	$(MAKE) stan
 	$(MAKE) rn-coverage
+ifndef CI
+	$(MAKE) front-install
+endif
+	$(MAKE) front-test
+	$(MAKE) front-build
 	$(MAKE) coverage
 	$(MAKE) mutate
+	$(MAKE) e2e
 
 ##@ Backoffice e operação (só por comando: ADR-0016, RN-BKO-008/014/035)
 .PHONY: backoffice-operator backoffice-operator-reset-2fa account-legal-extract

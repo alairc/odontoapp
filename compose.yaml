@@ -25,6 +25,22 @@ x-backend: &backend
       condition: service_healthy
   restart: unless-stopped
 
+x-frontend: &frontend
+  build:
+    context: ./frontend
+    dockerfile: ../docker/frontend/Dockerfile
+    target: dev
+    additional_contexts:
+      frontendconf: ./docker/frontend
+  image: odontoapp-frontend:dev
+  user: "${UID:-1000}:${GID:-1000}"
+  environment:
+    HOME: /tmp
+    VITE_BACKEND_URL: http://nginx
+  volumes:
+    - ./frontend:/app
+  profiles: [frontend]
+
 services:
   nginx:
     image: nginx:1.30.7-alpine3.24
@@ -115,6 +131,56 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
+
+  # Vite (ADR-0006 §2): same origin, the API is forwarded to nginx. `make front-dev`.
+  frontend:
+    <<: *frontend
+    command: ["npm", "run", "dev", "-w", "@odontoapp/app"]
+    ports:
+      - "${FRONT_PORT:-5173}:5173"
+
+  frontend-site:
+    <<: *frontend
+    command: ["npm", "run", "dev", "-w", "@odontoapp/site"]
+    ports:
+      - "${SITE_PORT:-5174}:5174"
+
+  # Production image of the front (static files + CSP + proxy), for the E2E.
+  web:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/frontend/Dockerfile
+      target: prod
+      additional_contexts:
+        frontendconf: ./docker/frontend
+    image: odontoapp-frontend:prod
+    profiles: [e2e]
+    depends_on:
+      nginx:
+        condition: service_healthy
+    networks:
+      default:
+        aliases: [app.odonto.test, www.odonto.test]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  e2e:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/frontend/Dockerfile
+      target: e2e
+      additional_contexts:
+        frontendconf: ./docker/frontend
+    image: odontoapp-frontend:e2e
+    profiles: [e2e]
+    init: true
+    shm_size: 1gb
+    depends_on:
+      web:
+        condition: service_healthy
 
 volumes:
   pgdata:

@@ -39,3 +39,19 @@ services:
   mailpit:
     ports: !reset []
     restart: "no"
+
+  frontend:
+    build:
+      target: ci
+    image: odontoapp-frontend:ci
+    user: !reset null
+    volumes: !reset []
+    ports: !reset []
+
+  frontend-site:
+    build:
+      target: ci
+    image: odontoapp-frontend:ci
+    user: !reset null
+    volumes: !reset []
+    ports: !reset []

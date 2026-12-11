@@ -1,0 +1,41 @@
+/*
+ * Shared styles of app and site: Tailwind with the tokens of direction A
+ * (D-026). Values repeat src/tokens.ts; tokens.test.ts keeps them in step.
+ * The font is bundled by the build (no Google Fonts: strict CSP, ADR-0006 §6).
+ */
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans/700.css';
+
+@source './';
+
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+
+  --color-primary: #0B6E7F;
+  --color-primary-strong: #08525F;
+  --color-primary-soft: #E6F2F4;
+  --color-danger: #B42318;
+  --color-text: #12202B;
+  --color-text-muted: #4A5B68;
+  --color-border: #D9E1E6;
+  --color-border-input: #B9C6CF;
+  --color-surface: #FFFFFF;
+  --color-background: #F5F8FA;
+
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-tag: 4px;
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-[15px] text-text antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}

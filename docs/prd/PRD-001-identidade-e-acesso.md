@@ -49,9 +49,9 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 | RN-IAM-014 | Cada conta tem exatamente um **titular** (o "admin da conta"): o usuário criado com a conta. O titular tem **todas** as permissões, sempre; não pode ser removido nem ter permissões retiradas por ninguém. A troca de titular é feita pelo backoffice. | Nova |
 | RN-IAM-015 | Remover um usuário desativa o acesso imediatamente (encerra sessões) e mantém o nome dele em tudo o que registrou. | Mantida + Corrigida |
 | RN-IAM-016 | Profissional tem cor de agenda (6 opções do legado) e CRO/UF, exigido para emitir receita e atestado. | Mantida + Nova |
-| RN-IAM-017 | Login bloqueado temporariamente após 5 tentativas erradas em 1 minuto por e-mail+IP; captcha após falhas. | Mantida + Corrigida |
+| RN-IAM-017 | Login bloqueado temporariamente após 5 tentativas erradas em 1 minuto por e-mail+IP; captcha após falhas, por desafio servido pela própria aplicação (sem script de terceiros). | Mantida + Corrigida (D-032) |
 | RN-IAM-018 | Sessão expira após 4 horas de inatividade. Troca de senha encerra as outras sessões do usuário. | Mantida + Nova |
-| RN-IAM-019 | Um usuário pertence a uma única conta. | Mantida — ver Q-IAM-02 |
+| RN-IAM-019 | Um usuário pertence a uma única conta. | Mantida (D-027) |
 
 ### 2.3 Permissões
 
@@ -90,11 +90,11 @@ O papel `admin` do legado não vira permissão: o titular (RN-IAM-014) cumpre es
 |---|---|---|
 | RN-IAM-020 | Toda ação protegida é autorizada **no servidor, dentro do caso de uso**. Esconder botão na tela é só conforto visual. Sem permissão → erro `FORBIDDEN` (403) informando a permissão que falta. | Corrigida (S-08) |
 | RN-IAM-021 | Todo usuário novo recebe **todas** as permissões do catálogo. Uma permissão criada no futuro também nasce concedida a todos os usuários existentes, a menos que a sua introdução diga o contrário (decisão registrada em ADR). | Nova (D-004) |
-| RN-IAM-022 | Só o **titular** e usuários **Profissional** alteram as permissões de outro usuário (conceder ou retirar). | Nova (D-004) — ver Q-IAM-07 |
+| RN-IAM-022 | Só o **titular** e usuários **Profissional** alteram as permissões de outro usuário (conceder ou retirar). As permissões de outro **Profissional** só o titular altera. | Nova (D-004, D-031) |
 | RN-IAM-023 | Ninguém altera as próprias permissões, e ninguém altera as permissões do titular. | Nova |
-| RN-IAM-024 | Só o titular e Profissionais mudam o **tipo** de um usuário (Profissional ↔ Colaborador), já que o tipo dá a prerrogativa de gerir permissões. | Nova |
+| RN-IAM-024 | Só o titular e Profissionais mudam o **tipo** de um usuário (Profissional ↔ Colaborador), já que o tipo dá a prerrogativa de gerir permissões. O tipo de um Profissional só o titular muda. | Nova (D-031) |
 | RN-IAM-025 | O **responsável** pelo plano pode editá-lo e excluí-lo/cancelá-lo mesmo sem `plans.edit_any`/`plans.delete_any`, desde que tenha `plans.view`. | Mantida (`canEditPlans`, `canDeletePlan`) |
-| RN-IAM-026 | Quem cria plano sem `plans.change_responsible`: se for Profissional, fica como responsável; se for Colaborador, a criação é recusada. | Mantida + Corrigida — ver Q-IAM-06 |
+| RN-IAM-026 | Quem cria plano sem `plans.change_responsible`: se for Profissional, fica como responsável; se for Colaborador, a criação é recusada. | Mantida + Corrigida (D-030; revisar no módulo TreatmentPlans) |
 | RN-IAM-027 | Permissões são lidas a cada requisição: a mudança vale na hora, sem novo login. | Corrigida (S-09) |
 | RN-IAM-028 | Toda concessão e remoção de permissão fica na auditoria (quem, para quem, qual permissão, quando). | Nova |
 | RN-IAM-029 | A interface mostra e esconde ações conforme as permissões do usuário, lidas de `GET /me/permissions`. A tela de usuário mostra as permissões agrupadas por área, com "marcar/desmarcar todas" por área. | Nova |
@@ -107,7 +107,7 @@ Toda checagem passa por um único ponto (`Authorizer::check(usuário, permissão
 1. **Perfis reutilizáveis**: conjuntos nomeados de permissões (ex.: "Recepção", "Financeiro") aplicados a vários usuários.
 2. **Escopo**: a mesma permissão valendo para "só o que é meu" ou "tudo da conta" (ex.: ver só os próprios planos).
 3. **Padrão configurável por conta**: a conta escolhe se usuários novos começam com tudo ou com um perfil.
-4. **Unidades/filiais**, se a resposta a Q-IAM-05 for sim.
+4. **Unidades/filiais**, fora da v1 (D-029).
 
 ## 3. Critérios de aceite
 
@@ -121,8 +121,10 @@ Toda checagem passa por um único ponto (`Authorizer::check(usuário, permissão
 
 ## 4. Questões em aberto
 
-- **Q-IAM-02**: Um mesmo dentista pode trabalhar em mais de uma clínica com o mesmo login? (A v1 assume que não.)
-- **Q-IAM-04**: Oferecer 2FA opcional aos usuários das clínicas?
-- **Q-IAM-05**: Existem clínicas com filiais que compartilham pacientes?
-- **Q-IAM-06**: Colaborador (recepção) sem `plans.change_responsible` deveria poder criar plano escolhendo o responsável?
-- **Q-IAM-07**: Qualquer dentista pode restringir as permissões de outro **dentista**, ou só o titular? (Hoje o PRD permite; se uma clínica tiver vários dentistas sócios, talvez só o titular deva mexer em dentistas.)
+Todas respondidas em 2026-12-11:
+
+- ~~Q-IAM-02~~: D-027. Um login, uma conta, na v1.
+- ~~Q-IAM-04~~: D-028. Sem 2FA para usuários das clínicas na v1.
+- ~~Q-IAM-05~~: D-029. Sem filiais na v1.
+- ~~Q-IAM-06~~: D-030. Mantida a RN-IAM-026; revisar no módulo TreatmentPlans.
+- ~~Q-IAM-07~~: D-031. Só o titular mexe em outro Profissional.

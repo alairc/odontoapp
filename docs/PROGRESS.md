@@ -9,7 +9,8 @@
   - `docker/frontend/` (Dockerfile `dev` → `ci` → `build` → `prod` (nginx com CSP e proxy) e `e2e`); serviços `frontend`, `frontend-site` (profile `frontend`), `web` e `e2e` (profile `e2e`); alvos `npm`, `front-install`, `front-dev`, `front-test`, `front-build` e `e2e`, todos no `make ci`.
   - **Verificado:** `make front-test` (61 testes Vitest), `make front-build` (as classes do `packages/ui` saem no CSS do `app` e do `site` pelo `@source`; o `index.html` do site não tem `<script>`), `make e2e` (7 testes: CSP exata do ADR-0006 §6, console sem erro, fonte carregada de fato, proxy `/api/v1` com problem+json, site sem JS), `make ci` e `CI=1 make ci` verdes.
 - **Porta 8080 ocupada nesta máquina:** o container `ordersystem`, de outro projeto, usa a 8080 do host. Com ele no ar, `make up`, `make e2e` e `make ci` falham no nginx ("port is already allocated"). Nesta sessão rodei com `HTTP_PORT=8081 make …`, sem mudar o `.env`. Para não repetir, o dono do produto pode pôr `HTTP_PORT=8081` no `.env` local (a variável já existe, T-009). Na CI isso não acontece: o `compose.ci.yaml` não publica portas.
-- **Próximo passo concreto:** fase 2 (IdentityAccess + Clinics, `Authorizer` do ADR-0015, backoffice do ADR-0016). **Não começar sem o ok do dono do produto.** O plano proposto e as questões em aberto dos PRDs desses módulos (Q-IAM-02, 04, 05, 06, 07, com proposta, D-024) foram levados a ele no fim da sessão de 2026-12-11. As decisões dele entram aqui (D-027 em diante) antes do primeiro commit da fase 2.
+- **Fase 2 iniciada (2026-12-11)** na branch `feat/fase-2-identidade-clinicas`, criada a partir da `feat/fase-1-fundacao` (sem push; a fase 1 ainda não foi para a `main`). O dono do produto aceitou o plano e as propostas: D-027 a D-033. Entregas, uma por commit, cada uma com `make ci` verde: (1) `Clinics`; (2) `IdentityAccess`: usuários, convite, login; (3) `Authorizer` (ADR-0015); (4) base do backoffice (ADR-0016); (5) telas do backoffice para contas; (6) telas do app (depende dos protótipos: avisar antes).
+- **Próximo passo concreto:** entrega 1 da fase 2, o módulo `Clinics` (checklist da fase 2).
 - **Duas sessões na etapa 6:** em 2026-12-10, duas sessões trabalharam na etapa 6 ao mesmo tempo, na mesma pasta e na mesma branch. A outra fez o commit `8096879` (schema `shared`, `failed_jobs`, `TestCase` migrando como `odonto_migrator`), que entrou levando junto o `IntegrationEvent.php` desta sessão. Depois ela foi para a worktree `~/Documentos/projetos/odontoapp_refact-etapa6`, branch `feat/fase-1-etapa-6` (commits `e5d5914` e `36b410c`), e parou. Esta sessão terminou a etapa sozinha, aproveitando o `8096879` e, da outra branch, só a ideia de reaplicar `app.clinic_id` ao reconectar (T-039). A branch `feat/fase-1-etapa-6` ficou **só para consulta**: não fazer merge. Apagar a worktree, a branch e os volumes `odontoapp_etapa6_*` é decisão do dono do produto.
 - **Próximo passo concreto:** terminar a etapa 8: (1) corrigir o teste de tokens acima; (2) `make front-build` e conferir o build do `app` e do `site` (Tailwind enxergando as classes do `ui` pelo `@source`); (3) `make e2e` (aliases `app.odonto.test`/`www.odonto.test` do serviço `web`; conferir CSP sem violação no console e a fonte carregando); (4) `make ci` e `CI=1 make ci` verdes, depois `make up`; (5) commit, checklist e histórico. Depois da etapa 8, parar e propor o plano da fase 2 (roteiro, seção final).
 - **Para quem criar rota de API com parâmetro de recurso (fase 2 em diante):** registrar a fixture em `tests/Support/Isolation/CrossTenantFixtures.php` (chave `"MÉTODO uri"`); sem ela, o teste RN-IAM-001 falha. Hoje o probe autentica com `TestMember`; quando existir o usuário do `IdentityAccess` e o `Authorizer`, o probe passa a criar o usuário real das duas clínicas, com permissão para a rota (senão a resposta seria 403, não 404).
@@ -51,6 +52,13 @@
 | D-024 | 2026-12-09 | Questões restantes ficam em aberto e são decididas durante o desenvolvimento, antes de cada módulo | Handoff deste arquivo |
 | D-025 | 2026-12-09 | Front-end com React + Vite (SPA e site estático), sem Next.js | ADR-0006 |
 | D-026 | 2026-12-09 | Identidade visual: direção A, "Clínico sóbrio" (azul-petróleo, IBM Plex Sans, cantos de 6 px, telas densas), escolhida entre três direções | [Identidade visual](design/identidade-visual.md) |
+| D-027 | 2026-12-11 | Q-IAM-02: um login pertence a uma só conta na v1. O usuário fica separado do vínculo com a clínica, para permitir várias contas depois | RN-IAM-019, PRD-001 §4 |
+| D-028 | 2026-12-11 | Q-IAM-04: sem 2FA para usuários das clínicas na v1 (evolução futura, reaproveitando o TOTP do backoffice) | PRD-001 §4 |
+| D-029 | 2026-12-11 | Q-IAM-05: sem filiais na v1; o `Actor` do ADR-0015 já prevê a unidade | PRD-001 §2.4 e §4 |
+| D-030 | 2026-12-11 | Q-IAM-06: mantida a RN-IAM-026 (Colaborador sem `plans.change_responsible` não cria plano); revisão final no módulo TreatmentPlans | RN-IAM-026 |
+| D-031 | 2026-12-11 | Q-IAM-07: só o titular altera permissões e tipo de outro Profissional; Profissionais seguem gerindo Colaboradores | RN-IAM-022, RN-IAM-024 |
+| D-032 | 2026-12-11 | Captcha do login (RN-IAM-017) por desafio *proof-of-work* servido pela própria aplicação (sem script de terceiros), junto com o limite por e-mail + IP; a CSP do ADR-0006 não muda | RN-IAM-017 |
+| D-033 | 2026-12-11 | Escopo da fase 2: a conta nasce pelo backoffice já ativa e sem plano; a situação da conta (RN-IAM-005) é lida por uma porta. Cadastro pelo site, aprovação, planos e faturas (Subscriptions, Q-ASS-04 e Q-ASS-11) ficam para a fase 3 | Handoff, RN-IAM-003, RN-BKO-020 |
 
 ## Versões fixadas
 
@@ -178,10 +186,18 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
 - [x] Etapa 7: prova da RLS (migration de exemplo, `RlsCoverageTest`, S-02 com `odonto_app`)
 - [x] Teste de isolamento entre contas gerado por rota (S-02, RN-IAM-001): mecanismo pronto e provado em rotas de exemplo; cada rota nova registra sua fixture
 - [x] Etapa 8: front-end (workspace npm, Vite + React + TS, ESLint, `tsc`, Vitest, Playwright no `make ci`)
-- [ ] `Authorizer` e catálogo de permissões da v1 (ADR-0015)
-- [ ] Backoffice: guard próprio, allowlist de IP, operadores por comando (ADR-0016)
+- [x] `Authorizer` e backoffice movidos para a fase 2 (roteiro da fase 1, seção 2)
 
-### Fase 2 em diante — Um módulo por vez
+### Fase 2 — IdentityAccess, Clinics, Authorizer e backoffice
+- [x] Questões Q-IAM decididas (D-027 a D-031), captcha (D-032) e escopo (D-033)
+- [ ] Entrega 1: módulo `Clinics` (conta, dados da RN-IAM-002, situação, schema `clinics` com RLS, contrato `ClinicDirectory`)
+- [ ] Entrega 2: `IdentityAccess`: titular, convite, senha, login SPA, limite e captcha, sessão de 4 h, conta não ativa
+- [ ] Entrega 3: `Authorizer` e catálogo de permissões (ADR-0015)
+- [ ] Entrega 4: base do backoffice (guard, IP, senha, TOTP, step-up, auditoria, comandos de operador)
+- [ ] Entrega 5: telas do backoffice para contas
+- [ ] Entrega 6: telas do app (só com ok do dono do produto sobre os protótipos)
+
+### Fase 3 em diante — Um módulo por vez
 Ordem sugerida no [mapa de contextos](diagnostico/mapa-de-contextos.md#5-ordem-sugerida-de-construção): IdentityAccess + Clinics → Patients → Scheduling → ClinicalRecords → Catalog → TreatmentPlans → Receivables → Reporting → Notifications → Subscriptions.
 
 ### Fase final — Migração de dados e desligamento do legado
@@ -196,11 +212,6 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 |---|---|---|
 | Q-ASS-04 | Confirmar prazos: pedido pendente expira em 30 dias; dados de pedido recusado apagados em 90 dias | 009 |
 | Q-ASS-11 | Durante o teste, a clínica troca de plano livremente? | 009 |
-| Q-IAM-02 | Um dentista pode usar o mesmo login em várias clínicas? | 001 |
-| Q-IAM-04 | 2FA opcional para usuários das clínicas? | 001 |
-| Q-IAM-05 | Existem clínicas com filiais que compartilham pacientes? | 001 |
-| Q-IAM-06 | Recepção sem `plans.change_responsible` pode criar plano escolhendo o responsável? | 001 |
-| Q-IAM-07 | Qualquer dentista pode restringir permissões de outro dentista, ou só o titular? | 001 |
 | Q-PAC-01 | Convênio do paciente deve vir das tabelas de preço? | 002 |
 | Q-PAC-02 | Exigir responsável legal para menores? | 002 |
 | Q-PAC-03 | Opções de gênero e estado civil | 002 |

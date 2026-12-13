@@ -37,6 +37,7 @@
 | P-12 | Modo escuro | Pedido comum em consultório com pouca luz. Os tokens da D-036 já facilitam. | Identidade visual: fora da v1. |
 | P-13 | Layout para tablet no consultório | O dentista consulta a ficha na cadeira. | Identidade visual: "a definir ao prototipar a ficha". |
 | P-14 | Relatórios: "gerados recentemente" e filtros salvos | Quem tira o mesmo relatório toda semana (retorno, aniversariantes) repete com um clique. A lista sairia da própria auditoria da RN-REL-025. | Nenhum. Só usa o registro que a RN-REL-025 já pede. **Aprovada (D-037).** |
+| P-15 | Painel: "vence nos próximos 7 dias" e comparação com o mês anterior | A recepção vê quem cobrar nesta semana, e o titular vê se o mês vai melhor ou pior que o anterior ("Em novembro: R$ 1.511,52"). | RN-REL-001 lista só os sete indicadores do painel. Seriam dois indicadores novos, financeiros, sujeitos à RN-REL-002 e à Q-REL-02. |
 
 ## Recomendação
 

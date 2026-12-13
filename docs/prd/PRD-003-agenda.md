@@ -89,6 +89,16 @@ Máquina de estados do agendamento:
 | RN-AGE-043 | Agendamentos de pacientes excluídos não aparecem na agenda. | Mantida |
 | RN-AGE-044 | Na grade, o compromisso mostra a descrição; o atendimento mostra o nome do paciente e o status (cor); o bloqueio mostra cadeado e motivo. | Mantida |
 | RN-AGE-045 | Busca na agenda por nome do paciente, restrita ao profissional e à clínica. | Corrigida |
+| RN-AGE-046 | **Visão do dia com vários profissionais lado a lado**: uma coluna por profissional escolhido, na mesma régua de horários. Cada coluna segue a grade, os bloqueios e os feriados do próprio profissional (horário fora do expediente dele aparece fechado). Clicar num horário livre abre o novo agendamento já com o profissional da coluna. A escolha dos profissionais é lembrada para o usuário (como a RN-AGE-042). | Nova (D-039, P-01) |
+
+### 2.6 Lista de espera
+
+| ID | Regra | Status |
+|---|---|---|
+| RN-AGE-050 | A clínica mantém uma **lista de espera para encaixe**. Cada pedido tem: paciente ativo (RN-AGE-011), profissional (um específico ou "qualquer"), dias da semana e turno preferidos (opcionais), data limite (opcional) e observação (até 300 caracteres). Cria, edita e remove quem tem `schedule.manage`. | Nova (D-039, P-03) |
+| RN-AGE-051 | Quando um horário futuro fica livre (cancelamento, ou remarcação que libera o horário antigo), a agenda mostra nesse horário quantos pedidos da lista combinam com ele (profissional, dia e turno) e lista esses pacientes, do pedido mais antigo para o mais novo. Não há envio automático: a recepção entra em contato (como o lembrete manual da D-034). | Nova (D-039, P-03) |
+| RN-AGE-052 | Agendar o paciente a partir da lista usa as mesmas verificações de qualquer agendamento (RN-AGE-010 a RN-AGE-020) e encerra o pedido como "Encaixado". O pedido também pode ser encerrado à mão; depois da data limite, sai da lista sozinho. Pedidos encerrados ficam no histórico do paciente. | Nova (D-039, P-03) |
+| RN-AGE-053 | Paciente excluído ou com cadastro bloqueado por pedido de anonimização (RN-PAC-033) sai da lista de espera. | Nova (D-039, P-03) |
 
 ## 3. Critérios de aceite
 
@@ -104,6 +114,8 @@ Máquina de estados do agendamento:
 - CA-AGE-010: reduzir o expediente de sexta para 08:00–12:00 a partir de uma data mantém um atendimento já marcado às 15:00 e o lista como fora do expediente.
 - CA-AGE-011: atendimento repetido a cada 4 semanas, 6 vezes, com conflito na terceira data cria 5 agendamentos e informa a data pulada; cancelar o segundo não altera os outros.
 - CA-AGE-012: agendar Mariana Lopes às 09:00 na agenda de Dr. Rafael Couto, com ela já marcada às 09:00 com Dra. Marina Teles, responde `PATIENT_DOUBLE_BOOKED` sem confirmação e cria com confirmação.
+- CA-AGE-013: na visão lado a lado de 09/12/2026, com Dra. Maria Teles e Dr. Rafael Couto, clicar às 14:00 na coluna do Dr. Rafael abre o novo agendamento com ele já escolhido; um horário fora do expediente dele aparece fechado só na coluna dele.
+- CA-AGE-014: com Joana Ribeiro na lista de espera para "qualquer profissional, manhã", cancelar um atendimento de quinta às 09:00 mostra 1 pedido nesse horário; agendá-la ali encerra o pedido como "Encaixado"; um pedido com data limite vencida não aparece.
 
 ## 4. Questões em aberto
 

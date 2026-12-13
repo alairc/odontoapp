@@ -8,9 +8,9 @@
 
 | # | Proposta | Por quê | Conflito com decisão |
 |---|---|---|---|
-| P-01 | Visão de vários profissionais lado a lado no dia | A recepção encaixa pacientes olhando todas as cadeiras de uma vez. | Nenhum |
+| P-01 | Visão de vários profissionais lado a lado no dia | A recepção encaixa pacientes olhando todas as cadeiras de uma vez. | Nenhum. **Aprovada (D-039).** |
 | P-02 | Remarcar arrastando o atendimento na grade | É o gesto que a recepção espera de uma agenda moderna. A regra de conflito continua a mesma. | Nenhum |
-| P-03 | Lista de espera para encaixe | Hoje vira observação solta ("avisar se vagar horário mais cedo"). Com a lista, o sistema mostra quem quer o horário quando alguém cancela. | Nenhum |
+| P-03 | Lista de espera para encaixe | Hoje vira observação solta ("avisar se vagar horário mais cedo"). Com a lista, o sistema mostra quem quer o horário quando alguém cancela. | Nenhum. **Aprovada (D-039).** |
 | P-04 | Marca de chegada do paciente (sala de espera) | O dentista vê quem já chegou sem perguntar à recepção. | Mexe nos status da RN-AGE-030; seria uma marca, como o lembrete da D-034, e não um status novo. |
 | P-05 | Confirmação de consulta por WhatsApp ou SMS com link | É o recurso que mais reduz faltas nos sistemas do mercado. | D-034: na v1 o lembrete é só uma marca manual. Proposta para depois da v1. |
 
@@ -18,8 +18,8 @@
 
 | # | Proposta | Por quê | Conflito com decisão |
 |---|---|---|---|
-| P-06 | Linha do tempo do paciente | Evolução, planos, pagamentos, exames e documentos numa só lista por data. Responde "o que aconteceu com este paciente" em uma tela. | Nenhum. Só junta dados que já existem. |
-| P-07 | Busca global (atalho Ctrl+K) | Abre a ficha de qualquer paciente de qualquer tela. | Nenhum |
+| P-06 | Linha do tempo do paciente | Evolução, planos, pagamentos, exames e documentos numa só lista por data. Responde "o que aconteceu com este paciente" em uma tela. | Nenhum. Só junta dados que já existem. **Aprovada (D-039).** |
+| P-07 | Busca global (atalho Ctrl+K) | Abre a ficha de qualquer paciente de qualquer tela. | Nenhum. **Aprovada (D-039).** |
 | P-08 | Odontograma visual | O dentista marca dente e face clicando no desenho. | D-023: fora da v1. Proposta para a v2, aproveitando o registro estruturado (FDI) que a v1 já guarda. |
 | P-09 | Fotos clínicas de antes e depois, por dente | Muito usado em estética e ortodontia. | D-032 tirou a foto do paciente da v1. Fotos clínicas poderiam entrar como tipo de exame, na cota de armazenamento. |
 
@@ -41,4 +41,4 @@
 
 ## Recomendação
 
-Para a v1, aceitar **P-01, P-03, P-06 e P-07**. Não mudam nenhuma regra decidida, dão a cara moderna que o dono do produto pediu e são baratas de construir sobre o que já está nos PRDs. Deixar P-05, P-08, P-12 e P-13 para depois da v1. Discutir P-04, P-09, P-10 e P-11 junto com os módulos de agenda, prontuário, planos e relatórios.
+Para a v1, aceitar **P-01, P-03, P-06 e P-07** (aceitas na D-039, em 2026-12-13). Não mudam nenhuma regra decidida, dão a cara moderna que o dono do produto pediu e são baratas de construir sobre o que já está nos PRDs. Deixar P-05, P-08, P-12 e P-13 para depois da v1. Discutir P-04, P-09, P-10 e P-11 junto com os módulos de agenda, prontuário, planos e relatórios.

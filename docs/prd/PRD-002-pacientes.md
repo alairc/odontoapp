@@ -41,6 +41,8 @@ Módulo: `Patients`. Sigla: `RN-PAC`.
 | RN-PAC-022 | A lista padrão vem do mais recente para o mais antigo. | Mantida |
 | RN-PAC-023 | A ficha do paciente reúne: dados básicos, evoluções, anamnese, exames, receitas/atestados, planos em aberto, histórico (planos quitados) e histórico de agendamentos. | Mantida |
 | RN-PAC-024 | O histórico de agendamentos do paciente mostra todos os agendamentos (inclusive com profissionais removidos), do mais recente para o mais antigo, com status. | Mantida |
+| RN-PAC-025 | **Linha do tempo do paciente**: a ficha tem uma aba que junta, numa só lista por data (mais recente primeiro), o que já existe nos outros módulos: agendamentos e status, evoluções e adendos, versões da anamnese, solicitações e resultados de exames, receitas e atestados, planos (criado, aprovado, recusado, cancelado, quitado) e pagamentos. Pode-se filtrar por tipo. Cada item abre a tela dele. Só aparece o que o usuário pode ver: itens clínicos com `clinical.view`, planos com `plans.view`, pagamentos com `plans.view`. A linha do tempo não cria dado novo. | Nova (D-039, P-06) |
+| RN-PAC-026 | **Busca global**: de qualquer tela da aplicação, o atalho Ctrl+K (Cmd+K no Mac) ou o campo de busca da barra do topo abre a busca de pacientes. Usa a mesma busca da RN-PAC-020 e o mesmo limite da RN-PAC-021; escolher um resultado abre a ficha. Paciente excluído não aparece. | Nova (D-039, P-07) |
 
 ### 2.3 Exclusão e LGPD
 
@@ -63,6 +65,8 @@ Módulo: `Patients`. Sigla: `RN-PAC`.
 - CA-PAC-003: buscar "joao" encontra "João"; buscar CPF com máscara encontra o paciente.
 - CA-PAC-004: paciente excluído não aparece na busca nem na agenda; o prontuário dele continua preservado e consultável pela clínica.
 - CA-PAC-005: paciente com último registro clínico há 19 anos e 364 dias não é anonimizado; com 20 anos completos, é. Um registro novo adia a data de anonimização para 20 anos depois dele.
+- CA-PAC-006: um usuário sem `clinical.view` abre a linha do tempo de Mariana Lopes e vê agendamentos, planos e pagamentos, mas nenhuma evolução, anamnese, exame ou documento.
+- CA-PAC-007: em qualquer tela, Ctrl+K e "mar" listam até 10 pacientes da própria clínica; paciente excluído ou de outra clínica não aparece.
 
 ## 5. Questões em aberto
 

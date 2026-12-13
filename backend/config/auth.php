@@ -62,11 +62,10 @@ return [
     */
 
     'providers' => [
-        // Placeholder until the IdentityAccess module (phase 2) provides
-        // its own user provider. No users exist in phase 1.
+        // IdentityAccess restores the session's user without Eloquent, through
+        // SECURITY DEFINER lookups (IdentityUserProvider, ADR-0004 §5).
         'users' => [
-            'driver' => 'database',
-            'table' => 'identity.users',
+            'driver' => 'identity',
         ],
     ],
 

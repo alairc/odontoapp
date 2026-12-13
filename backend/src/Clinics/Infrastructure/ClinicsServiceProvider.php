@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace OdontoApp\Clinics\Infrastructure;
 
 use Illuminate\Support\ServiceProvider;
+use OdontoApp\Clinics\Contracts\ClinicDirectory;
 use OdontoApp\Clinics\Domain\ClinicRepository;
+use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicDirectory;
 use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicRepository;
 
 /** Wiring of the Clinics module (ADR-0001 §8). */
@@ -14,5 +16,6 @@ final class ClinicsServiceProvider extends ServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         ClinicRepository::class => PostgresClinicRepository::class,
+        ClinicDirectory::class => PostgresClinicDirectory::class,
     ];
 }

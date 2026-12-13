@@ -58,7 +58,7 @@ final class RlsCatalog
                 $found[] = "{$name}: RLS não forçada (FORCE ROW LEVEL SECURITY)";
             }
 
-            array_push($found, ...self::policyViolations($db, $name, $table->schema, $table->name));
+            array_push($found, ...self::policyViolations($db, $name, $table->schema, $table->name, $table->owner));
         }
 
         return $found;
@@ -95,7 +95,7 @@ final class RlsCatalog
     /**
      * @return list<string>
      */
-    private static function policyViolations(ConnectionInterface $db, string $name, string $schema, string $table): array
+    private static function policyViolations(ConnectionInterface $db, string $name, string $schema, string $table, string $owner): array
     {
         $policies = $db->select(
             "select policyname as name, permissive, array_to_string(roles, ',') as roles, cmd, qual, with_check
@@ -109,7 +109,7 @@ final class RlsCatalog
         foreach ($policies as $policy) {
             if ($policy->name === self::POLICY) {
                 $isolation = $policy;
-            } elseif ($policy->permissive === 'PERMISSIVE') {
+            } elseif ($policy->permissive === 'PERMISSIVE' && ! self::isOwnerLookup($policy, $owner)) {
                 // Permissive policies are OR-ed: any other one widens what a clinic sees.
                 $found[] = "{$name}: política permissiva extra \"{$policy->name}\" (amplia o acesso; use RESTRICTIVE)";
             }
@@ -137,13 +137,24 @@ final class RlsCatalog
     }
 
     /**
-     * @return list<object{schema: string, name: string, enabled: bool, forced: bool, clinic_type: string, clinic_not_null: bool}>
+     * T-069: the table owner may read every row, for the SECURITY DEFINER lookup
+     * functions of ADR-0004 §5 (the owner runs them, and FORCE RLS applies to it
+     * too). It widens nothing: the owner can already turn RLS off on its table.
+     * Only SELECT, only the owner role: any other role or command is reported.
+     */
+    private static function isOwnerLookup(object $policy, string $owner): bool
+    {
+        return $policy->cmd === 'SELECT' && $policy->roles === $owner;
+    }
+
+    /**
+     * @return list<object{schema: string, name: string, owner: string, enabled: bool, forced: bool, clinic_type: string, clinic_not_null: bool}>
      */
     private static function tables(ConnectionInterface $db): array
     {
-        /** @var list<object{schema: string, name: string, enabled: bool, forced: bool, clinic_type: string, clinic_not_null: bool}> */
+        /** @var list<object{schema: string, name: string, owner: string, enabled: bool, forced: bool, clinic_type: string, clinic_not_null: bool}> */
         return $db->select(
-            "select n.nspname as schema, c.relname as name, c.relrowsecurity as enabled, c.relforcerowsecurity as forced,
+            "select n.nspname as schema, c.relname as name, pg_get_userbyid(c.relowner) as owner, c.relrowsecurity as enabled, c.relforcerowsecurity as forced,
                     format_type(a.atttypid, a.atttypmod) as clinic_type, a.attnotnull as clinic_not_null
                from pg_class c
                join pg_namespace n on n.oid = c.relnamespace

@@ -7,3 +7,14 @@
 #
 # Fase 1 (fundação): só a regra transversal de isolamento entre contas.
 RN-IAM-001 isolamento entre contas, teste S-02 gerado por rota (ADR-0004)
+# Fase 2, entrega 2 (IdentityAccess).
+RN-IAM-005 login bloqueado para conta que não está ativa (porta AccountStatusReader, D-033)
+RN-IAM-010 convite por link de uso único, 72 h; sem cadastro público
+RN-IAM-011 e-mail único na plataforma, sem caixa
+RN-IAM-012 política de senha
+RN-IAM-013 tipo Profissional ou Colaborador
+RN-IAM-014 um titular por conta
+RN-IAM-016 cor de agenda e CRO do profissional
+RN-IAM-017 login, bloqueio por e-mail+IP e captcha
+RN-IAM-018 sessão de 4 h; troca de senha encerra as outras sessões
+RN-IAM-019 um usuário pertence a uma única conta (D-027)

@@ -34,9 +34,11 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // RN-IAM-018: the session ends after 4 hours of inactivity. A business rule,
+    // not a deploy choice: fixed here, not read from the environment.
+    'lifetime' => 240,
 
-    'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
+    'expire_on_close' => false,
 
     /*
     |--------------------------------------------------------------------------

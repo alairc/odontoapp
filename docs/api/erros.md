@@ -64,6 +64,7 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `PERSON_NAME_REQUIRED` | `BusinessRule` | Informe o nome. | `PersonName` |
 | `PERSON_NAME_TOO_LONG` | `BusinessRule` | O nome pode ter no máximo 150 caracteres. | `PersonName` |
 | `PERSON_NAME_INVALID` | `BusinessRule` | O nome só pode ter letras, espaços, apóstrofo, hífen e ponto. | `PersonName` |
+| `STATE_INVALID` | `BusinessRule` | UF inválida. | Fora das 27 UFs (`StateCode`). Passou de Clinics para o Shared na entrega 2 (T-062) |
 
 ### Clinics (PRD-001, PRD-009)
 
@@ -72,7 +73,6 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `TEXT_REQUIRED` | `BusinessRule` | Preencha este campo. | Texto obrigatório em branco (`FreeText`, `MunicipalRegistration`) |
 | `TEXT_TOO_LONG` | `BusinessRule` | Use no máximo N caracteres. | Texto acima do limite do campo (`FreeText`) |
 | `TEXT_INVALID` | `BusinessRule` | Texto inválido. | Texto que não é UTF-8 válido (`FreeText`) |
-| `STATE_INVALID` | `BusinessRule` | UF inválida. | Fora das 27 UFs (`StateCode`) |
 | `MUNICIPAL_REGISTRATION_INVALID` | `BusinessRule` | Inscrição municipal inválida: use letras, números, ponto, hífen, barra ou espaço (até 30). | RN-ASS-027 (`MunicipalRegistration`) |
 | `CONTRACTOR_TYPE_INVALID` | `BusinessRule` | Escolha pessoa jurídica ou pessoa física. | RN-ASS-025a (`Contractor`) |
 | `TIME_ZONE_INVALID` | `BusinessRule` | Fuso horário inválido. | Fuso que não existe (`ClinicProfile`) |
@@ -80,6 +80,35 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | Clínica inexistente ou de outra conta (RN-IAM-001) |
 
 Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.cep`, `commercial_address.state` etc.
+
+### IdentityAccess (PRD-001)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `USER_KIND_INVALID` | `BusinessRule` | Escolha Profissional ou Colaborador. | RN-IAM-013 (`MemberProfile`) |
+| `AGENDA_COLOR_INVALID` | `BusinessRule` | Cor de agenda inválida. | Fora das 6 cores do legado, RN-IAM-016 (`MemberProfile`) |
+| `AGENDA_COLOR_REQUIRED` | `BusinessRule` | Escolha a cor da agenda do profissional. | RN-IAM-016 (`MemberProfile`) |
+| `PROFESSIONAL_ONLY` | `BusinessRule` | Só profissionais têm cor de agenda e CRO. | Colaborador com cor ou CRO, RN-IAM-013 (`MemberProfile`) |
+| `CRO_INCOMPLETE` | `BusinessRule` | Informe o número e a UF do CRO. | Só o número ou só a UF, RN-IAM-016 (`Cro`) |
+| `CRO_INVALID` | `BusinessRule` | Número do CRO inválido: use até 8 dígitos. | RN-IAM-016 (`Cro`). A UF usa `STATE_INVALID`, no campo `cro_state` |
+| `PASSWORD_TOO_SHORT` | `BusinessRule` | A senha precisa ter pelo menos 8 caracteres. | RN-IAM-012 (`Password`) |
+| `PASSWORD_TOO_LONG` | `BusinessRule` | A senha pode ter no máximo 128 caracteres. | `Password` |
+| `PASSWORD_CONFIRMATION_MISMATCH` | `BusinessRule` | A confirmação não é igual à senha. | RN-IAM-012, campo `password_confirmation` |
+| `PASSWORD_TOO_COMMON` | `BusinessRule` | Esta senha aparece em listas de senhas vazadas. Escolha outra. | RN-IAM-012 (`PasswordPolicy`, lista local) |
+| `CURRENT_PASSWORD_INVALID` | `BusinessRule` | A senha atual não confere. | Troca de senha, campo `current_password`. Vem junto com as violações da senha nova |
+| `INVITATION_NOT_FOUND` | `NotFound` | Convite não encontrado. Confira o link ou peça um novo convite. | Token malformado ou desconhecido. Não diz qual dos dois |
+| `INVITATION_EXPIRED` | `BusinessRule` | Este convite expirou. Peça um novo convite a quem convidou você. | Mais de 72 h, RN-IAM-010 |
+| `INVITATION_ALREADY_USED` | `Conflict` | Este convite já foi usado. Faça login com o seu e-mail e senha. | Link de uso único, RN-IAM-010 |
+| `EMAIL_IN_USE` | `Conflict` | Este e-mail já tem acesso ao OdontoApp. Use outro e-mail. | RN-IAM-011 e RN-IAM-019: um login por e-mail em toda a plataforma (D-027) |
+| `TITULAR_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um titular. A troca de titular é feita pelo backoffice. | RN-IAM-014 |
+| `USER_NOT_FOUND` | `NotFound` | Usuário não encontrado. | Usuário inexistente ou de outra conta (RN-IAM-001) |
+| `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | O mesmo código de Clinics: convite do titular para clínica inexistente |
+| `INVALID_CREDENTIALS` | `BusinessRule` | E-mail ou senha incorretos. | Login. A mesma resposta para e-mail desconhecido e senha errada (RN-IAM-017) |
+| `CAPTCHA_REQUIRED` | `BusinessRule` | Confirme que você não é um robô para continuar. | Login após 3 falhas em 15 min sem o desafio (D-032). Violação no campo `captcha` |
+| `CAPTCHA_INVALID` | `BusinessRule` | O desafio de segurança expirou ou não foi resolvido. Tente de novo. | Desafio adulterado, vencido, não resolvido ou já usado (D-032). Violação no campo `captcha` |
+| `ACCOUNT_NOT_ACTIVE` | `NotAllowed` | Esta conta está {situação}. Fale com o suporte do OdontoApp. | Login com a senha certa em conta pendente, recusada, suspensa ou encerrada (RN-IAM-005, D-033) |
+
+**Login bloqueado.** Após 5 falhas em 1 minuto para o mesmo e-mail e IP, o login responde **429 `TOO_MANY_REQUESTS`** (código da borda HTTP), com `Retry-After` em segundos (RN-IAM-017). O bloqueio vem antes de conferir a senha.
 
 ### Borda HTTP
 

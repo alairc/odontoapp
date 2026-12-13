@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 use OdontoApp\Clinics\Infrastructure\ClinicsServiceProvider;
+use OdontoApp\IdentityAccess\Infrastructure\IdentityAccessServiceProvider;
 use OdontoApp\Shared\Infrastructure\SharedServiceProvider;
 
 /*
@@ -34,6 +35,7 @@ return [
     // Business modules (bounded contexts), in build order.
     'modules' => [
         'Clinics' => ['schema' => 'clinics', 'provider' => ClinicsServiceProvider::class],
+        'IdentityAccess' => ['schema' => 'identity', 'provider' => IdentityAccessServiceProvider::class],
     ],
 
 ];

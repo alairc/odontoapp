@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OdontoApp\Clinics\Domain\ValueObject;
+namespace OdontoApp\Shared\Domain\ValueObject;
 
 use OdontoApp\Shared\Domain\Error\DomainException;
 

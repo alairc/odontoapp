@@ -28,6 +28,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // First of all: every response, errors included, carries the correlation ID.
         $middleware->prepend(AssignCorrelationId::class);
 
+        // Sanctum SPA (ADR-0002 §1): requests from the application's origin get the
+        // session cookie, CSRF check and AuthenticateSession (RN-IAM-018).
+        $middleware->statefulApi();
+
+        // The API never redirects a guest: it answers 401 problem+json.
+        $middleware->redirectGuestsTo(static fn (): ?string => null);
+
         // The clinic comes from the authenticated user, after authentication (ADR-0004 §2).
         $middleware->appendToGroup('api', ResolveTenant::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, ResolveTenant::class);

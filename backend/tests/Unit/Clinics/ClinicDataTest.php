@@ -8,12 +8,12 @@ use OdontoApp\Clinics\Domain\ValueObject\ClinicProfile;
 use OdontoApp\Clinics\Domain\ValueObject\Contractor;
 use OdontoApp\Clinics\Domain\ValueObject\FreeText;
 use OdontoApp\Clinics\Domain\ValueObject\MunicipalRegistration;
-use OdontoApp\Clinics\Domain\ValueObject\StateCode;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\ErrorKind;
 use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\ValueObject\Cnpj;
 use OdontoApp\Shared\Domain\ValueObject\Cpf;
+use OdontoApp\Shared\Domain\ValueObject\StateCode;
 use Tests\Support\Clinics\ClinicInput;
 
 mutates(FreeText::class, StateCode::class, Address::class, MunicipalRegistration::class, Contractor::class, ClinicProfile::class);

@@ -48,6 +48,8 @@ test('ADR-0004: every table with clinic_id has RLS enabled, forced and the tenan
     $db = DB::connection(TestCase::MIGRATOR);
 
     expect(RlsCatalog::accountTables($db))->toContain(
+        'identity.invitations',
+        'identity.users',
         'shared.audit_log',
         'shared.inbox_processed',
         'shared.outbox_messages',
@@ -164,6 +166,25 @@ test('ADR-0004: an extra permissive policy is reported, because it widens what a
     });
 
     expect($found)->toBe(['testing.rls_extra: política permissiva extra "everyone" (amplia o acesso; use RESTRICTIVE)']);
+});
+
+test('T-069: a SELECT policy for the table owner only (SECURITY DEFINER lookups) is accepted; for another role or command it is reported (self-test)', function (): void {
+    $found = withScratchTables(function (ConnectionInterface $db): array {
+        $db->statement('create table testing.rls_lookup (clinic_id uuid not null)');
+        $db->statement('alter table testing.rls_lookup enable row level security');
+        $db->statement('alter table testing.rls_lookup force row level security');
+        $db->statement('create policy tenant_isolation on testing.rls_lookup '.RLS_ISOLATION);
+        $db->statement('create policy owner_lookup on testing.rls_lookup for select to current_user using (true)');
+        $db->statement('create policy app_lookup on testing.rls_lookup for select to odonto_app using (true)');
+        $db->statement('create policy owner_writes on testing.rls_lookup for update to current_user using (true)');
+
+        return violationsOf($db, 'rls_lookup');
+    });
+
+    expect($found)->toBe([
+        'testing.rls_lookup: política permissiva extra "app_lookup" (amplia o acesso; use RESTRICTIVE)',
+        'testing.rls_lookup: política permissiva extra "owner_writes" (amplia o acesso; use RESTRICTIVE)',
+    ]);
 });
 
 test('ADR-0004: partitions are checked like tables (self-test)', function (): void {

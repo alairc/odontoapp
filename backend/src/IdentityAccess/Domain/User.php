@@ -26,17 +26,18 @@ final class User extends AggregateRoot
         private readonly Uuid $id,
         private readonly Uuid $clinicId,
         private readonly Email $email,
-        private readonly MemberProfile $profile,
+        private MemberProfile $profile,
         private readonly bool $titular,
         private PasswordHash $passwordHash,
         private readonly DateTimeImmutable $joinedAt,
         private DateTimeImmutable $passwordChangedAt,
+        private DateTimeImmutable $updatedAt,
     ) {}
 
     /** The person of an accepted invitation becomes a user (RN-IAM-010). */
     public static function join(Uuid $id, Invitation $invitation, PasswordHash $passwordHash, Uuid $eventId, DateTimeImmutable $now): self
     {
-        $user = new self($id, $invitation->clinicId(), $invitation->email(), $invitation->profile(), $invitation->isForTitular(), $passwordHash, $now, $now);
+        $user = new self($id, $invitation->clinicId(), $invitation->email(), $invitation->profile(), $invitation->isForTitular(), $passwordHash, $now, $now, $now);
         $user->recordThat(new UserJoined($eventId, $id, $now));
 
         return $user;
@@ -52,9 +53,10 @@ final class User extends AggregateRoot
         PasswordHash $passwordHash,
         DateTimeImmutable $joinedAt,
         DateTimeImmutable $passwordChangedAt,
+        DateTimeImmutable $updatedAt,
         int $version,
     ): self {
-        $user = new self($id, $clinicId, $email, $profile, $titular, $passwordHash, $joinedAt, $passwordChangedAt);
+        $user = new self($id, $clinicId, $email, $profile, $titular, $passwordHash, $joinedAt, $passwordChangedAt, $updatedAt);
         $user->restoreVersion($version);
 
         return $user;
@@ -65,6 +67,21 @@ final class User extends AggregateRoot
     {
         $this->passwordHash = $passwordHash;
         $this->passwordChangedAt = $now;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * Professional ↔ Collaborator (RN-IAM-024), with the agenda colour and CRO of
+     * the new kind; the name stays. Who may do it is PermissionManagement's.
+     */
+    public function changeKind(MemberProfile $profile, DateTimeImmutable $now): void
+    {
+        if (! $profile->name->equals($this->profile->name)) {
+            throw new \InvalidArgumentException('A change of kind keeps the name.');
+        }
+
+        $this->profile = $profile;
+        $this->updatedAt = $now;
     }
 
     public function id(): Uuid
@@ -105,5 +122,10 @@ final class User extends AggregateRoot
     public function passwordChangedAt(): DateTimeImmutable
     {
         return $this->passwordChangedAt;
+    }
+
+    public function updatedAt(): DateTimeImmutable
+    {
+        return $this->updatedAt;
     }
 }

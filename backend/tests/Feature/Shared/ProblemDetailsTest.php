@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\Error\Reason;
 use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\ValueObject\Cpf;
 use OdontoApp\Shared\Interfaces\Http\ProblemDetails;
@@ -22,7 +23,7 @@ mutates(ProblemDetails::class);
  * stable code, every violation at once and the correlation ID.
  */
 
-const PROBLEM_KEYS = ['type', 'title', 'status', 'detail', 'code', 'violations', 'correlation_id'];
+const PROBLEM_KEYS = ['type', 'title', 'status', 'detail', 'code', 'reasons', 'violations', 'correlation_id'];
 
 beforeEach(function (): void {
     Route::middleware('api')->prefix('api/v1/_test')->group(function (): void {
@@ -31,6 +32,7 @@ beforeEach(function (): void {
                 'business' => DomainException::businessRule('APPOINTMENT_CONFLICT', 'Já existe um agendamento neste horário.'),
                 'violations' => DomainException::businessRule('VALIDATION_FAILED', 'Há dados inválidos. Corrija os campos indicados.', new Violation('CPF_INVALID', 'CPF inválido.', 'cpf'), new Violation('PHONE_INVALID', 'Telefone inválido. Informe o DDD e o número.', 'phone')),
                 'not-allowed' => DomainException::notAllowed('FORBIDDEN', 'Você não tem permissão para esta ação.'),
+                'reasons' => DomainException::notAllowed('FORBIDDEN', 'Você não tem permissão para esta ação.', new Reason('MISSING_PERMISSION', 'Falta a permissão “Convidar usuários”.', ['missing_permission' => 'users.create'])),
                 'not-found' => DomainException::notFound('PATIENT_NOT_FOUND', 'Paciente não encontrado.'),
                 'conflict' => DomainException::conflict('VERSION_CONFLICT', 'Este registro foi alterado por outra pessoa. Recarregue e tente de novo.'),
                 'payment' => DomainException::paymentRequired('ACCOUNT_DELINQUENT', 'Há faturas em aberto.'),
@@ -81,6 +83,22 @@ test('ADR-0002: a DomainException becomes problem+json with the status of its ki
     'PaymentRequired → 402' => ['payment', 402, 'ACCOUNT_DELINQUENT', 'Pagamento pendente'],
     'Unavailable → 503' => ['unavailable', 503, 'STORAGE_UNAVAILABLE', 'Serviço indisponível'],
 ]);
+
+test('RN-IAM-020: a refusal carries its reasons, such as the missing permission, in reasons[]', function (): void {
+    $this->getJson('/api/v1/_test/throw/reasons')
+        ->assertForbidden()
+        ->assertJsonPath('code', 'FORBIDDEN')
+        ->assertJsonPath('reasons', [[
+            'code' => 'MISSING_PERMISSION',
+            'message' => 'Falta a permissão “Convidar usuários”.',
+            'missing_permission' => 'users.create',
+        ]])
+        ->assertJsonPath('violations', []);
+});
+
+test('ADR-0002: reasons[] is always there, empty when the error has none', function (): void {
+    $this->getJson('/api/v1/_test/throw/business')->assertJsonPath('reasons', []);
+});
 
 test('ADR-0002: the domain message goes in "detail", in pt-BR', function (): void {
     $this->getJson('/api/v1/_test/throw/business')

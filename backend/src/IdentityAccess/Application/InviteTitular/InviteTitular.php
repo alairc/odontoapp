@@ -9,6 +9,7 @@ use OdontoApp\IdentityAccess\Application\Invitation\InvitationIssuer;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLetter;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
+use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
 use OdontoApp\Shared\Application\Tenancy\Tenant;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
@@ -23,6 +24,7 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  *
  * Runs inside the clinic's own tenant; the e-mail goes out after the commit.
  */
+#[NoPermissionRequired(reason: 'Operator action of the backoffice; the operator is checked by the backoffice guard (ADR-0016, delivery 4).')]
 final readonly class InviteTitular
 {
     public function __construct(

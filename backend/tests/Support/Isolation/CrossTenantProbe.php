@@ -4,38 +4,42 @@ declare(strict_types=1);
 
 namespace Tests\Support\Isolation;
 
-use DateTimeZone;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Routing\UrlGenerator;
-use OdontoApp\Shared\Application\Tenancy\Tenant;
-use OdontoApp\Shared\Application\Tenancy\TenantContext;
+use LogicException;
+use OdontoApp\IdentityAccess\Infrastructure\Auth\IdentityUserProvider;
+use OdontoApp\IdentityAccess\Infrastructure\Auth\SessionUser;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
-use Tests\Support\Tenancy\TestMember;
+use Tests\Support\Clinics\ClinicInput;
+use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\TestCase;
 
 /**
  * S-02 by route (ADR-0004, Conformidade; RN-IAM-001): for every API route with a
- * resource parameter, creates the resource in clinic B, calls the route as a user
- * of clinic A and expects 404 NOT_FOUND. The same call as clinic B must succeed,
- * otherwise a route that always answers 404 would pass without proving anything.
+ * resource parameter, creates the resource in clinic B, calls the route as the
+ * titular of clinic A and expects 404 with a *_NOT_FOUND code. The same call as
+ * the titular of clinic B must succeed, otherwise a route that always answers
+ * 404 would pass without proving anything.
+ *
+ * Both callers are real users of IdentityAccess. As titulars they hold every
+ * permission (RN-IAM-014), so a 403 never hides the 404 (ADR-0015).
  */
 final class CrossTenantProbe
 {
-    public const string CLINIC_A = '01936a00-0000-7000-8000-0000000000c1';
-
-    public const string CLINIC_B = '01936a00-0000-7000-8000-0000000000c2';
-
     /**
      * @param  array<string, CrossTenantFixture|class-string<CrossTenantFixture>>  $fixtures  "METHOD uri" => fixture
+     * @param  string  $prefix  only routes whose URI starts with it (the self-tests probe only their own routes)
      * @return array{checked: list<string>, failures: list<string>}
      */
-    public static function run(TestCase $test, array $fixtures): array
+    public static function run(TestCase $test, array $fixtures, string $prefix = 'api/'): array
     {
         $checked = [];
         $failures = [];
+        $a = self::account(ClinicInput::CNPJ, 'titular.a@clinica-a.example');
+        $b = self::account(ClinicInput::OTHER_CNPJ, 'titular.b@clinica-b.example');
 
-        foreach (self::resourceRoutes() as $route) {
+        foreach (self::resourceRoutes($prefix) as $route) {
             $method = self::method($route);
             $key = "{$method} {$route->uri()}";
             $fixture = $fixtures[$key] ?? null;
@@ -48,16 +52,16 @@ final class CrossTenantProbe
             }
 
             $fixture = is_string($fixture) ? app($fixture) : $fixture;
-            $call = app(TenantContext::class)->run(self::tenant(self::CLINIC_B), $fixture->create(...));
+            $call = $fixture->create($b['clinic'], $b['user']);
             $uri = app(UrlGenerator::class)->toRoute($route, $call->parameters, false);
 
-            $other = $test->actingAs(TestMember::of(self::CLINIC_A))->json($method, $uri, $call->payload);
+            $other = $test->actingAs(self::sessionUser($a['user']))->json($method, $uri, $call->payload);
 
-            if ($other->status() !== 404 || $other->json('code') !== 'NOT_FOUND') {
-                $failures[] = trim("{$key}: a outra clínica recebeu {$other->status()} ".$other->json('code', '')).' (esperado 404 NOT_FOUND)';
+            if ($other->status() !== 404 || ! str_ends_with((string) $other->json('code', ''), 'NOT_FOUND')) {
+                $failures[] = trim("{$key}: a outra clínica recebeu {$other->status()} ".$other->json('code', '')).' (esperado 404 *_NOT_FOUND)';
             }
 
-            $owner = $test->actingAs(TestMember::of(self::CLINIC_B))->json($method, $uri, $call->payload);
+            $owner = $test->actingAs(self::sessionUser($b['user']))->json($method, $uri, $call->payload);
 
             if (! $owner->isSuccessful()) {
                 $failures[] = "{$key}: a própria clínica recebeu {$owner->status()}; a fixture não alcança o recurso e o teste não prova nada";
@@ -76,11 +80,11 @@ final class CrossTenantProbe
     /**
      * @return list<Route>
      */
-    private static function resourceRoutes(): array
+    private static function resourceRoutes(string $prefix): array
     {
         return array_values(array_filter(
             app(Router::class)->getRoutes()->getRoutes(),
-            static fn (Route $route): bool => str_starts_with($route->uri(), 'api/') && $route->parameterNames() !== [],
+            static fn (Route $route): bool => str_starts_with($route->uri(), 'api/') && str_starts_with($route->uri(), $prefix) && $route->parameterNames() !== [],
         ));
     }
 
@@ -89,8 +93,24 @@ final class CrossTenantProbe
         return array_values(array_diff($route->methods(), ['HEAD']))[0];
     }
 
-    private static function tenant(string $clinicId): Tenant
+    /**
+     * A registered account and its titular, the caller of the probe.
+     *
+     * @return array{clinic: Uuid, user: Uuid}
+     */
+    public static function account(string $document, string $email): array
     {
-        return new Tenant(new Uuid($clinicId), new DateTimeZone('America/Sao_Paulo'));
+        IdentityInput::mailer();
+
+        return IdentityInput::account($document, $email);
+    }
+
+    /** The user as the session guard restores it on each request. */
+    public static function sessionUser(Uuid $userId): SessionUser
+    {
+        app('auth')->forgetGuards();
+
+        return app(IdentityUserProvider::class)->retrieveById($userId->value)
+            ?? throw new LogicException('The probe user must exist.');
     }
 }

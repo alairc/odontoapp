@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\IdentityAccess;
+
+use DateTimeImmutable;
+use OdontoApp\IdentityAccess\Application\Authorization\PlannedModulePermissions;
+use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
+use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
+use OdontoApp\IdentityAccess\Contracts\Permissions;
+use OdontoApp\IdentityAccess\Domain\User;
+use OdontoApp\IdentityAccess\Domain\ValueObject\MemberProfile;
+use OdontoApp\IdentityAccess\Domain\ValueObject\PasswordHash;
+use OdontoApp\Shared\Domain\ValueObject\Email;
+use OdontoApp\Shared\Domain\ValueObject\Uuid;
+
+/** Users of one fictitious clinic, built in memory for the rules of the domain. */
+final class Members
+{
+    public const string CLINIC = '01936a00-0000-7000-8000-0000000000c1';
+
+    /** The v1 catalog as the service provider declares it. */
+    public static function catalog(): PermissionCatalog
+    {
+        $catalog = new PermissionCatalog;
+        $catalog->declare(...PlannedModulePermissions::definitions(), ...Permissions::definitions());
+
+        return $catalog;
+    }
+
+    public static function titular(string $suffix = '001'): User
+    {
+        return self::user($suffix, 'professional', true);
+    }
+
+    public static function professional(string $suffix = '002'): User
+    {
+        return self::user($suffix, 'professional', false);
+    }
+
+    public static function collaborator(string $suffix = '003'): User
+    {
+        return self::user($suffix, 'collaborator', false);
+    }
+
+    public static function actor(User $user): Actor
+    {
+        return new Actor($user->id(), $user->clinicId(), $user->profile()->kind->value === 'professional', $user->isTitular());
+    }
+
+    private static function user(string $suffix, string $kind, bool $titular): User
+    {
+        $at = new DateTimeImmutable('2026-12-12 12:00:00');
+
+        return User::restore(
+            new Uuid("01936a00-0000-7000-8000-000000000{$suffix}"),
+            new Uuid(self::CLINIC),
+            new Email("pessoa{$suffix}@sorriso.example"),
+            MemberProfile::fromInput('Pessoa Fictícia', $kind, $kind === 'professional' ? 'green' : null),
+            $titular,
+            new PasswordHash('$argon2id$x'),
+            $at,
+            $at,
+            $at,
+            1,
+        );
+    }
+}

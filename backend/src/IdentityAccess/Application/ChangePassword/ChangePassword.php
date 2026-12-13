@@ -11,6 +11,7 @@ use OdontoApp\IdentityAccess\Domain\UserRepository;
 use OdontoApp\IdentityAccess\Domain\ValueObject\Password;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
+use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\Violation;
@@ -22,6 +23,7 @@ use OdontoApp\Shared\Domain\Time\Clock;
  * is confirmed, the new one follows the policy, and every other session of the
  * user ends; the current one goes on.
  */
+#[NoPermissionRequired(reason: 'The user changes their own password, confirming the current one.')]
 final readonly class ChangePassword
 {
     public function __construct(

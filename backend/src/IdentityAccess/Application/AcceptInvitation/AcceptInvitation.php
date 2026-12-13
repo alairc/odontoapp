@@ -10,6 +10,8 @@ use OdontoApp\IdentityAccess\Application\InviteTitular\InviteTitular;
 use OdontoApp\IdentityAccess\Application\Password\PasswordPolicy;
 use OdontoApp\IdentityAccess\Application\Port\CredentialDirectory;
 use OdontoApp\IdentityAccess\Application\Port\PasswordHasher;
+use OdontoApp\IdentityAccess\Application\Port\PermissionStore;
+use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
 use OdontoApp\IdentityAccess\Contracts\Events\V1\UserJoined as UserJoinedV1;
 use OdontoApp\IdentityAccess\Domain\Invitation;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
@@ -17,6 +19,7 @@ use OdontoApp\IdentityAccess\Domain\User;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
+use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
 use OdontoApp\Shared\Application\Messaging\EventPublisher;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
 use OdontoApp\Shared\Domain\Error\DomainException;
@@ -31,6 +34,7 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * The token is the credential, so there is no login and no permission. The
  * session is not started here: the person logs in next, like everyone else.
  */
+#[NoPermissionRequired(reason: 'The invitation token is the credential (RN-IAM-010).')]
 final readonly class AcceptInvitation
 {
     public function __construct(
@@ -44,6 +48,8 @@ final readonly class AcceptInvitation
         private EventPublisher $events,
         private AuditTrail $audit,
         private Clock $clock,
+        private PermissionCatalog $catalog,
+        private PermissionStore $permissions,
     ) {}
 
     /**
@@ -75,6 +81,9 @@ final readonly class AcceptInvitation
 
                 $this->users->add($user);
                 $user->releaseEvents();
+
+                // Every new user holds every key of the catalog (RN-IAM-021, D-004).
+                $this->permissions->grant($user->id(), $this->catalog->keys(), null, $now);
 
                 $invitation->accept($user->id(), $now);
                 $this->invitations->save($invitation);

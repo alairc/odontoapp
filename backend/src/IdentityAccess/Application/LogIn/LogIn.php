@@ -14,6 +14,7 @@ use OdontoApp\IdentityAccess\Application\Port\SessionAuthenticator;
 use OdontoApp\IdentityAccess\Application\Port\StoredCredentials;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
+use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
 use OdontoApp\Shared\Application\Tenancy\Tenant;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
@@ -32,6 +33,7 @@ use OdontoApp\Shared\Domain\ValueObject\Email;
  *    stranger never learns it (CA-IAM-006);
  * 5. the session starts on a new ID, and the login is audited in the clinic.
  */
+#[NoPermissionRequired(reason: 'Public: this is how a user gets a session.')]
 final readonly class LogIn
 {
     public function __construct(

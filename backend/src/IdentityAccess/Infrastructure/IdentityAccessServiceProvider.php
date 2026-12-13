@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace OdontoApp\IdentityAccess\Infrastructure;
 
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use OdontoApp\IdentityAccess\Application\Authorization\PermissionAuthorizer;
+use OdontoApp\IdentityAccess\Application\Authorization\PlannedModulePermissions;
+use OdontoApp\IdentityAccess\Application\Authorization\RequestGrants;
 use OdontoApp\IdentityAccess\Application\Port\AccountStatusReader;
 use OdontoApp\IdentityAccess\Application\Port\CaptchaChallenges;
 use OdontoApp\IdentityAccess\Application\Port\CommonPasswords;
@@ -16,21 +21,31 @@ use OdontoApp\IdentityAccess\Application\Port\InvitationLocator;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
 use OdontoApp\IdentityAccess\Application\Port\LoginThrottle;
 use OdontoApp\IdentityAccess\Application\Port\PasswordHasher;
+use OdontoApp\IdentityAccess\Application\Port\PermissionStore;
 use OdontoApp\IdentityAccess\Application\Port\SessionAuthenticator;
+use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
+use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
+use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
+use OdontoApp\IdentityAccess\Contracts\Authorization\ResourceRules;
+use OdontoApp\IdentityAccess\Contracts\Permissions;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Account\AlwaysActiveAccountStatus;
+use OdontoApp\IdentityAccess\Infrastructure\Auth\AuthorizationScope;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\IdentityUserProvider;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelPasswordHasher;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelSessionAuthenticator;
+use OdontoApp\IdentityAccess\Infrastructure\Auth\SessionCurrentActor;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailInvitationMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresCredentialDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationLocator;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationRepository;
+use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPermissionStore;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresUserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Security\CacheLoginThrottle;
 use OdontoApp\IdentityAccess\Infrastructure\Security\FileCommonPasswords;
 use OdontoApp\IdentityAccess\Infrastructure\Security\HmacCaptchaChallenges;
+use OdontoApp\IdentityAccess\Interfaces\Http\Middleware\StartAuthorizationScope;
 use OdontoApp\Shared\Domain\Time\Clock;
 
 /**
@@ -49,16 +64,34 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         CommonPasswords::class => FileCommonPasswords::class,
         LoginThrottle::class => CacheLoginThrottle::class,
         AccountStatusReader::class => AlwaysActiveAccountStatus::class,
+        PermissionStore::class => PostgresPermissionStore::class,
     ];
 
     /** @var array<class-string, class-string> */
     public array $bindings = [
         // Holds the guard and the session store of the current request: never cached.
         SessionAuthenticator::class => LaravelSessionAuthenticator::class,
+        Authorizer::class => PermissionAuthorizer::class,
     ];
 
     public function register(): void
     {
+        // The central registry of permissions (ADR-0015 §1). A module declares its
+        // own keys here when it is created; the planned ones leave the list then (T-079).
+        $this->app->singleton(PermissionCatalog::class, static function (): PermissionCatalog {
+            $catalog = new PermissionCatalog;
+            $catalog->declare(...PlannedModulePermissions::definitions(), ...Permissions::definitions());
+
+            return $catalog;
+        });
+        $this->app->singleton(ResourceRules::class);
+
+        // Read once per request or job, never kept between them (RN-IAM-027): one
+        // shared instance each, emptied by AuthorizationScope before every request and job.
+        $this->app->singleton(RequestGrants::class);
+        $this->app->singleton(SessionCurrentActor::class);
+        $this->app->alias(SessionCurrentActor::class, CurrentActor::class);
+
         $this->app->bind(CaptchaChallenges::class, static function (Application $app): HmacCaptchaChallenges {
             $config = $app->make('config');
 
@@ -79,6 +112,9 @@ final class IdentityAccessServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->app->make(Router::class)->prependMiddlewareToGroup('api', StartAuthorizationScope::class);
+        Queue::before(fn () => $this->app->make(AuthorizationScope::class)->start());
+
         Auth::provider('identity', static fn (Application $app): IdentityUserProvider => $app->make(IdentityUserProvider::class));
 
         if (! $this->app->routesAreCached()) {

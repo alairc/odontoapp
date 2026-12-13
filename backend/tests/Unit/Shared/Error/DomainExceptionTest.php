@@ -5,9 +5,10 @@ declare(strict_types=1);
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\ErrorCode;
 use OdontoApp\Shared\Domain\Error\ErrorKind;
+use OdontoApp\Shared\Domain\Error\Reason;
 use OdontoApp\Shared\Domain\Error\Violation;
 
-mutates(DomainException::class, ErrorKind::class, ErrorCode::class, Violation::class);
+mutates(DomainException::class, ErrorKind::class, ErrorCode::class, Violation::class, Reason::class);
 
 test('ADR-0002: each ErrorKind maps to its HTTP status, PaymentRequired to 402', function (ErrorKind $kind, int $status): void {
     expect($kind->httpStatus())->toBe($status);
@@ -95,4 +96,34 @@ test('ADR-0002: a violation placed under a parent field gets a dotted path', fun
         ->and($withField->under('address')->message)->toBe('Informe a rua.')
         ->and($withoutField->under('address')->field)->toBe('address')
         ->and($withoutField->field)->toBeNull();
+});
+
+test('RN-IAM-020: a refusal carries its reasons, in order, and other kinds carry none', function (): void {
+    $error = DomainException::notAllowed(
+        'FORBIDDEN',
+        'Você não tem permissão para esta ação.',
+        new Reason('MISSING_PERMISSION', 'Falta a permissão “Ver usuários”.', ['missing_permission' => 'users.view']),
+        new Reason('MISSING_PERMISSION', 'Falta a permissão “Convidar usuários”.', ['missing_permission' => 'users.create']),
+    );
+
+    expect(array_map(static fn (Reason $reason): array => $reason->toArray(), $error->reasons))->toBe([
+        ['code' => 'MISSING_PERMISSION', 'message' => 'Falta a permissão “Ver usuários”.', 'missing_permission' => 'users.view'],
+        ['code' => 'MISSING_PERMISSION', 'message' => 'Falta a permissão “Convidar usuários”.', 'missing_permission' => 'users.create'],
+    ])->and($error->violations)->toBe([])
+        ->and(DomainException::businessRule('X_Y', 'Mensagem.')->reasons)->toBe([]);
+});
+
+test('ADR-0002: a reason validates its code, its message and its detail keys', function (string $code, string $message, array $details): void {
+    expect(fn () => new Reason($code, $message, $details))->toThrow(InvalidArgumentException::class);
+})->with([
+    'lower-case code' => ['missing', 'Mensagem.', []],
+    'empty message' => ['MISSING', ' ', []],
+    'detail named code' => ['MISSING', 'Mensagem.', ['code' => 'x']],
+    'detail named message' => ['MISSING', 'Mensagem.', ['message' => 'x']],
+    'camelCase detail' => ['MISSING', 'Mensagem.', ['missingPermission' => 'x']],
+    'detail starting with a digit' => ['MISSING', 'Mensagem.', ['1st' => 'x']],
+]);
+
+test('ADR-0002: a reason without details is just its code and message', function (): void {
+    expect((new Reason('MISSING', 'Mensagem.'))->toArray())->toBe(['code' => 'MISSING', 'message' => 'Mensagem.']);
 });

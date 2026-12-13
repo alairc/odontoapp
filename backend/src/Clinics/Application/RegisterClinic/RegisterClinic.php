@@ -11,6 +11,7 @@ use OdontoApp\Clinics\Domain\ValueObject\ClinicProfile;
 use OdontoApp\Clinics\Domain\ValueObject\Contractor;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
+use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
 use OdontoApp\Shared\Application\Messaging\EventPublisher;
 use OdontoApp\Shared\Application\Tenancy\Tenant;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
@@ -29,6 +30,7 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * and the audit entry all carry the new clinic_id and pass RLS (ADR-0004), in one
  * transaction.
  */
+#[NoPermissionRequired(reason: 'Operator action of the backoffice; the operator is checked by the backoffice guard (ADR-0016, delivery 4).')]
 final readonly class RegisterClinic
 {
     public function __construct(

@@ -49,6 +49,7 @@ test('ADR-0004: every table with clinic_id has RLS enabled, forced and the tenan
 
     expect(RlsCatalog::accountTables($db))->toContain(
         'identity.invitations',
+        'identity.user_permissions',
         'identity.users',
         'shared.audit_log',
         'shared.inbox_processed',

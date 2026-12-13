@@ -6,6 +6,7 @@ namespace OdontoApp\IdentityAccess\Application\InspectInvitation;
 
 use OdontoApp\IdentityAccess\Application\Invitation\InvitationLinks;
 use OdontoApp\IdentityAccess\Domain\Invitation;
+use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
 use SensitiveParameter;
@@ -14,6 +15,7 @@ use SensitiveParameter;
  * Shows an invitation to whoever holds its link (RN-IAM-010). The token is the
  * credential: no login, no permission.
  */
+#[NoPermissionRequired(reason: 'The invitation token is the credential (RN-IAM-010).')]
 final readonly class InspectInvitation
 {
     public function __construct(

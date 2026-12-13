@@ -231,7 +231,9 @@ test('RN-IAM-010: a user of the clinic invites a collaborator, without agenda co
 test('RN-IAM-001: a user of another clinic cannot invite into this one: the inviter is not found', function (): void {
     $other = IdentityInput::account(ClinicInput::OTHER_CNPJ, 'dono@outra.example');
 
-    $error = Violated::error(fn () => InTenant::run($this->clinic, fn () => app(InviteUser::class)->handle(IdentityInput::collaborator($other['user']))));
+    $actor = IdentityInput::actor($other['clinic'], $other['user']);
+
+    $error = Violated::error(fn () => InTenant::run($this->clinic, fn () => app(InviteUser::class)->handle(IdentityInput::collaborator($actor))));
 
     expect($error->errorCode)->toBe('USER_NOT_FOUND')
         ->and($error->kind)->toBe(ErrorKind::NotFound)

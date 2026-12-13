@@ -18,3 +18,13 @@ RN-IAM-016 cor de agenda e CRO do profissional
 RN-IAM-017 login, bloqueio por e-mail+IP e captcha
 RN-IAM-018 sessão de 4 h; troca de senha encerra as outras sessões
 RN-IAM-019 um usuário pertence a uma única conta (D-027)
+# Fase 2, entrega 3 (Authorizer, ADR-0015).
+RN-IAM-020 autorização no caso de uso; 403 FORBIDDEN com missing_permission (S-08 gerado por rota)
+RN-IAM-021 usuário novo recebe todas as permissões do catálogo
+RN-IAM-022 só titular e Profissional alteram permissões de outro; de Profissional, só o titular (D-031)
+RN-IAM-023 ninguém altera as próprias permissões nem as do titular
+RN-IAM-024 só titular e Profissional mudam o tipo; de Profissional, só o titular (D-031)
+RN-IAM-027 permissões lidas a cada requisição (S-09)
+RN-IAM-028 concessão e remoção de permissão na auditoria
+RN-IAM-029 GET /me/permissions e catálogo agrupado por área
+RN-IAM-030 catálogo publicado não muda de significado (chaves fixas)

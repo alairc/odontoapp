@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+use Tests\Support\Authorization\ExampleGuardedRoutes;
+use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
+use Tests\Support\Authorization\PermissionRouteFixtures;
+use Tests\Support\Authorization\PermissionRouteProbe;
+
+/*
+ * S-08 generated from the route list (ADR-0015, Conformidade): every API route
+ * whose use case requires a permission answers 403 FORBIDDEN, naming the key, to
+ * a user without it. The self-tests prove the probe on example routes.
+ */
+
+test('RN-IAM-020: every API route that requires a permission answers 403 naming the key to a user without it (S-08)', function (): void {
+    $result = PermissionRouteProbe::run($this, PermissionRouteFixtures::all());
+
+    expect($result['failures'])->toBe([])
+        ->and($result['checked'])->toEqualCanonicalizing(array_keys(PermissionRouteFixtures::all()));
+});
+
+test('S-08: the probe finds the routes and the key each one requires', function (): void {
+    $found = array_map(
+        static fn (array $guarded): string => array_values(array_diff($guarded[0]->methods(), ['HEAD']))[0].' '.$guarded[0]->uri().' '.$guarded[1],
+        PermissionRouteProbe::guardedRoutes(),
+    );
+
+    expect($found)->toEqualCanonicalizing([
+        'POST api/v1/users/invitations users.create',
+        'GET api/v1/users/{user}/permissions users.view',
+    ]);
+});
+
+test('S-08: a route that requires a permission without a fixture fails the probe (self-test)', function (): void {
+    ExampleGuardedRoutes::register();
+
+    $result = PermissionRouteProbe::run($this, ['GET api/v1/_test/guarded/checked' => EmptyCallFixture::class, 'GET api/v1/_test/gone' => EmptyCallFixture::class], ExampleGuardedRoutes::PREFIX);
+
+    expect($result['failures'])->toBe([
+        'GET api/v1/_test/guarded/unchecked: rota que exige users.view sem fixture em PermissionRouteFixtures (S-08)',
+        'GET api/v1/_test/gone: fixture sem rota que exija permissão (rota renomeada ou caso de uso sem #[RequiresPermission]?)',
+    ])->and($result['checked'])->toBe(['GET api/v1/_test/guarded/checked']);
+});
+
+test('S-08: a use case that declares a permission and never checks it fails the probe (self-test)', function (): void {
+    ExampleGuardedRoutes::register();
+
+    $result = PermissionRouteProbe::run($this, [
+        'GET api/v1/_test/guarded/checked' => EmptyCallFixture::class,
+        'GET api/v1/_test/guarded/unchecked' => EmptyCallFixture::class,
+    ], ExampleGuardedRoutes::PREFIX);
+
+    expect($result['failures'])->toBe([
+        'GET api/v1/_test/guarded/unchecked: sem users.view recebeu 200 (esperado 403 FORBIDDEN com missing_permission)',
+    ]);
+});

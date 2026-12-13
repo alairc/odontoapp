@@ -1,6 +1,6 @@
 /**
  * Errors of the API (ADR-0002 §3): application/problem+json with a stable `code`,
- * every violation at once and the correlation ID. The screen translates by `code`,
+ * every violation at once, the reasons of a refusal and the correlation ID. The screen translates by `code`,
  * never by the text (docs/api/erros.md).
  */
 export interface Violation {
@@ -9,12 +9,20 @@ export interface Violation {
   message: string;
 }
 
+/** Why an operation was refused, such as the missing permission of a 403 (RN-IAM-020). */
+export interface Reason {
+  code: string;
+  message: string;
+  [detail: string]: string;
+}
+
 export interface Problem {
   type: string;
   title: string;
   status: number;
   detail: string | null;
   code: string;
+  reasons?: Reason[];
   violations: Violation[];
   correlation_id: string | null;
 }
@@ -29,6 +37,7 @@ export class ApiError extends Error {
   readonly code: string;
   readonly title: string;
   readonly detail: string | null;
+  readonly reasons: readonly Reason[];
   readonly violations: readonly Violation[];
   readonly correlationId: string | null;
 
@@ -39,6 +48,7 @@ export class ApiError extends Error {
     this.code = problem.code;
     this.title = problem.title;
     this.detail = problem.detail;
+    this.reasons = problem.reasons ?? [];
     this.violations = problem.violations;
     this.correlationId = problem.correlation_id;
   }
@@ -46,6 +56,11 @@ export class ApiError extends Error {
   /** Violations of one field, for the form (React Hook Form maps them by `field`). */
   violationsOf(field: string): Violation[] {
     return this.violations.filter((violation) => violation.field === field);
+  }
+
+  /** The permission a 403 FORBIDDEN says is missing, if any. */
+  missingPermission(): string | null {
+    return this.reasons.find((reason) => reason.code === 'MISSING_PERMISSION')?.missing_permission ?? null;
   }
 
   static async fromResponse(response: Response): Promise<ApiError> {

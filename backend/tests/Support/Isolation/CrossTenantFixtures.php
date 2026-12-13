@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Support\Isolation;
 
+use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
+use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
+use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
+
 /**
  * The fixture of every API route with a resource parameter, keyed by
  * "METHOD uri" exactly as `php artisan route:list` shows it. The S-02 test fails
@@ -18,7 +22,9 @@ final class CrossTenantFixtures
     public static function all(): array
     {
         return [
-            // Phase 1 has no business route yet.
+            'GET api/v1/users/{user}/permissions' => UserPermissionsFixture::class,
+            'PUT api/v1/users/{user}/permissions' => ChangeUserPermissionsFixture::class,
+            'PUT api/v1/users/{user}/kind' => ChangeUserKindFixture::class,
         ];
     }
 }

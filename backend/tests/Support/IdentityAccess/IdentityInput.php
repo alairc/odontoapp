@@ -11,6 +11,9 @@ use OdontoApp\IdentityAccess\Application\InviteTitular\InviteTitularCommand;
 use OdontoApp\IdentityAccess\Application\InviteUser\InviteUser;
 use OdontoApp\IdentityAccess\Application\InviteUser\InviteUserCommand;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
+use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
+use OdontoApp\IdentityAccess\Domain\UserKind;
+use OdontoApp\IdentityAccess\Domain\UserRepository;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use Tests\Support\Clinics\ClinicInput;
@@ -65,10 +68,10 @@ final class IdentityInput
     /**
      * @param  array<string, mixed>  $overrides  named arguments of InviteUserCommand
      */
-    public static function collaborator(Uuid $invitedBy, array $overrides = []): InviteUserCommand
+    public static function collaborator(Actor $invitedBy, array $overrides = []): InviteUserCommand
     {
         return new InviteUserCommand(...[
-            'invitedBy' => $invitedBy,
+            'actor' => $invitedBy,
             'email' => 'joana.recepcao@sorriso.example',
             'name' => 'Joana Lima',
             'kind' => 'collaborator',
@@ -89,9 +92,37 @@ final class IdentityInput
     public static function inviteCollaborator(Uuid $clinicId, Uuid $invitedBy, array $overrides = []): string
     {
         $mailer = self::mailer();
-        InTenant::run($clinicId, fn () => app(InviteUser::class)->handle(self::collaborator($invitedBy, $overrides)));
+        $actor = self::actor($clinicId, $invitedBy);
+        InTenant::run($clinicId, fn () => app(InviteUser::class)->handle(self::collaborator($actor, $overrides)));
 
         return $mailer->last()->token;
+    }
+
+    /** A collaborator of the account, invited by the titular, who accepted. */
+    public static function collaboratorOf(Uuid $clinicId, Uuid $titular, string $email = 'joana.recepcao@sorriso.example'): Uuid
+    {
+        return self::accept(self::inviteCollaborator($clinicId, $titular, ['email' => $email]));
+    }
+
+    /** A Professional of the account (not the titular), invited by the titular, who accepted. */
+    public static function professionalOf(Uuid $clinicId, Uuid $titular, string $email = 'rui.dentista@sorriso.example'): Uuid
+    {
+        return self::accept(self::inviteCollaborator($clinicId, $titular, [
+            'email' => $email,
+            'name' => 'Rui Almeida',
+            'kind' => 'professional',
+            'agendaColor' => 'green',
+            'croNumber' => '54321',
+            'croState' => 'RJ',
+        ]));
+    }
+
+    /** The Actor of a user, as CurrentActor builds it for a request of their clinic. */
+    public static function actor(Uuid $clinicId, Uuid $userId): Actor
+    {
+        $user = InTenant::run($clinicId, fn () => app(UserRepository::class)->get($userId));
+
+        return new Actor($user->id(), $user->clinicId(), $user->profile()->kind === UserKind::Professional, $user->isTitular());
     }
 
     public static function accept(string $token, string $password = self::PASSWORD): Uuid

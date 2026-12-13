@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Authorization;
+
+use Tests\Support\Authorization\Fixtures\InviteUserFixture;
+use Tests\Support\Isolation\CrossTenantFixture;
+use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
+
+/**
+ * The fixture of every API route that requires a permission, keyed by
+ * "METHOD uri". The S-08 test fails for a route missing here, so a module that
+ * adds such a route adds its fixture in the same change (ADR-0015).
+ */
+final class PermissionRouteFixtures
+{
+    /**
+     * @return array<string, class-string<CrossTenantFixture>>
+     */
+    public static function all(): array
+    {
+        return [
+            'POST api/v1/users/invitations' => InviteUserFixture::class,
+            'GET api/v1/users/{user}/permissions' => UserPermissionsFixture::class,
+        ];
+    }
+}

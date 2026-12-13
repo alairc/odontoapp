@@ -33,6 +33,7 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
   "status": 422,
   "detail": "Há dados inválidos. Corrija os campos indicados.",
   "code": "VALIDATION_FAILED",
+  "reasons": [],
   "violations": [
     { "field": "cpf", "code": "CPF_INVALID", "message": "CPF inválido." }
   ],
@@ -42,6 +43,19 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 
 - `title`: nome do status em pt-BR. `detail`: a mensagem para o usuário.
 - `violations` vem sempre, vazio quando o erro não é de campo.
+- `reasons` vem sempre, vazio quando não há motivo a detalhar. Cada motivo tem `code`, `message` e campos próprios do motivo, em `snake_case`. Hoje há um só: `MISSING_PERMISSION`, com `missing_permission` (a chave que falta). O front usa a chave para explicar a recusa (RN-IAM-020).
+
+```json
+{
+  "status": 403,
+  "detail": "Você não tem permissão para esta ação.",
+  "code": "FORBIDDEN",
+  "reasons": [
+    { "code": "MISSING_PERMISSION", "message": "Falta a permissão “Ver usuários da conta”.", "missing_permission": "users.view" }
+  ],
+  "violations": []
+}
+```
 - `correlation_id` é o mesmo do cabeçalho `X-Correlation-Id` da resposta. Serve para achar o erro nos logs.
 - Erro inesperado (500) nunca mostra a mensagem, o SQL nem o caminho do arquivo.
 - Cabeçalhos do erro HTTP são mantidos (`Retry-After` no 429, `Allow` no 405).
@@ -107,6 +121,11 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `CAPTCHA_REQUIRED` | `BusinessRule` | Confirme que você não é um robô para continuar. | Login após 3 falhas em 15 min sem o desafio (D-032). Violação no campo `captcha` |
 | `CAPTCHA_INVALID` | `BusinessRule` | O desafio de segurança expirou ou não foi resolvido. Tente de novo. | Desafio adulterado, vencido, não resolvido ou já usado (D-032). Violação no campo `captcha` |
 | `ACCOUNT_NOT_ACTIVE` | `NotAllowed` | Esta conta está {situação}. Fale com o suporte do OdontoApp. | Login com a senha certa em conta pendente, recusada, suspensa ou encerrada (RN-IAM-005, D-033) |
+| `FORBIDDEN` | `NotAllowed` | Você não tem permissão para esta ação. | Falta a permissão que o caso de uso exige (RN-IAM-020, ADR-0015). `reasons[0]` é `MISSING_PERMISSION` com a chave em `missing_permission` |
+| `PERMISSION_UNKNOWN` | `BusinessRule` | Permissão desconhecida. | Chave fora do catálogo ao alterar permissões (RN-IAM-028). Violação no campo `permissions.N` |
+| `PERMISSION_CHANGE_NOT_ALLOWED` | `NotAllowed` | Ninguém altera as próprias permissões. / As permissões do titular não podem ser alteradas: ele tem todas, sempre. | As próprias permissões ou as do titular (RN-IAM-023, CA-IAM-005) |
+| `PERMISSION_MANAGEMENT_NOT_ALLOWED` | `NotAllowed` | Só o titular e os profissionais alteram permissões de outros usuários. / Só o titular altera as permissões de outro profissional. | Colaborador alterando permissões, ou profissional alterando as de outro profissional (RN-IAM-022, D-031, CA-IAM-004) |
+| `USER_KIND_CHANGE_NOT_ALLOWED` | `NotAllowed` | Só o titular e os profissionais mudam o tipo de um usuário. / Só o titular muda o tipo de um profissional. | Mudança de tipo fora da prerrogativa (RN-IAM-024, D-031) |
 
 **Login bloqueado.** Após 5 falhas em 1 minuto para o mesmo e-mail e IP, o login responde **429 `TOO_MANY_REQUESTS`** (código da borda HTTP), com `Retry-After` em segundos (RN-IAM-017). O bloqueio vem antes de conferir a senha.
 
@@ -118,7 +137,7 @@ Erros levantados pelo framework, antes ou fora do domínio.
 |---|---|---|---|
 | `VALIDATION_FAILED` | 422 | Há dados inválidos. Corrija os campos indicados. | Form Request recusou a forma da entrada (as violações vêm em `violations[]`) |
 | `UNAUTHENTICATED` | 401 | Faça login para continuar. | Rota protegida sem sessão |
-| `FORBIDDEN` | 403 | Você não tem permissão para esta ação. | Recusa do framework (política, origem) |
+| `FORBIDDEN` | 403 | Você não tem permissão para esta ação. | Recusa do framework (política, origem), sem `reasons`. A falta de permissão do domínio usa o mesmo código, com `reasons[]` (ver IdentityAccess) |
 | `NOT_FOUND` | 404 | Não encontrado. | Rota inexistente ou registro não encontrado pelo framework |
 | `METHOD_NOT_ALLOWED` | 405 | Esta operação não é aceita neste endereço. | Método HTTP errado |
 | `BAD_REQUEST` | 400 | A requisição não pôde ser entendida. | Requisição malformada |

@@ -123,6 +123,31 @@ describe('ADR-0006: api-client', () => {
 });
 
 describe('ADR-0002: ApiError.fromResponse', () => {
+  it('RN-IAM-020: a 403 FORBIDDEN tells which permission is missing, through reasons[]', async () => {
+    const error = await ApiError.fromResponse(
+      problemResponse(
+        {
+          ...problem,
+          status: 403,
+          code: 'FORBIDDEN',
+          title: 'Acesso negado',
+          violations: [],
+          reasons: [{ code: 'MISSING_PERMISSION', message: 'Falta a permissão “Convidar usuários”.', missing_permission: 'users.create' }],
+        },
+        403,
+      ),
+    );
+
+    expect(error.reasons).toHaveLength(1);
+    expect(error.missingPermission()).toBe('users.create');
+  });
+
+  it('ADR-0002: a problem without reasons has none, and no missing permission', async () => {
+    const error = await ApiError.fromResponse(problemResponse(problem));
+
+    expect([error.reasons, error.missingPermission()]).toEqual([[], null]);
+  });
+
   it('ADR-0002: an error that is not problem+json keeps the status, with UNEXPECTED_RESPONSE and the header correlation ID', async () => {
     const response = new Response('<html>Bad Gateway</html>', {
       status: 502,

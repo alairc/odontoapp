@@ -72,10 +72,14 @@ final readonly class PostgresUserRepository implements UserRepository
             ->where('user_id', $user->id()->value)
             ->where('version', $user->version())
             ->update([
+                'kind' => $user->profile()->kind->value,
+                'agenda_color' => $user->profile()->agendaColor?->value,
+                'cro_number' => $user->profile()->cro?->number,
+                'cro_state' => $user->profile()->cro?->state->value,
                 'password_hash' => $user->passwordHash()->value,
                 'password_changed_at' => Timestamp::of($user->passwordChangedAt()),
                 'version' => $user->version() + 1,
-                'updated_at' => Timestamp::of($user->passwordChangedAt()),
+                'updated_at' => Timestamp::of($user->updatedAt()),
             ]);
 
         if ($updated !== 1) {
@@ -102,6 +106,7 @@ final readonly class PostgresUserRepository implements UserRepository
             new PasswordHash($row->password_hash),
             Timestamp::parse($row->joined_at),
             Timestamp::parse($row->password_changed_at),
+            Timestamp::parse($row->updated_at),
             (int) $row->version,
         );
     }

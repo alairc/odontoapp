@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\Error\Reason;
 use OdontoApp\Shared\Domain\Error\Violation;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -18,7 +19,7 @@ use Throwable;
  *
  *     { "type": "about:blank", "title": "Dados inválidos", "status": 422,
  *       "detail": "Há dados inválidos. Corrija os campos indicados.",
- *       "code": "VALIDATION_FAILED",
+ *       "code": "VALIDATION_FAILED", "reasons": [],
  *       "violations": [{ "field": "cpf", "code": "CPF_INVALID", "message": "CPF inválido." }],
  *       "correlation_id": "0193…" }
  *
@@ -41,6 +42,7 @@ final readonly class ProblemDetails
     /**
      * @param  list<Violation>  $violations
      * @param  array<array-key, mixed>  $headers
+     * @param  list<Reason>  $reasons
      */
     public function __construct(
         public int $status,
@@ -48,6 +50,7 @@ final readonly class ProblemDetails
         public string $detail,
         public array $violations = [],
         public array $headers = [],
+        public array $reasons = [],
     ) {}
 
     public static function fromThrowable(Throwable $error): self
@@ -58,6 +61,8 @@ final readonly class ProblemDetails
                 $error->errorCode,
                 $error->getMessage(),
                 $error->violations,
+                [],
+                $error->reasons,
             ),
             $error instanceof ValidationException => new self(422, 'VALIDATION_FAILED', self::VALIDATION_MESSAGE, self::violationsOf($error)),
             $error instanceof AuthenticationException => self::http(401),
@@ -87,7 +92,7 @@ final readonly class ProblemDetails
     }
 
     /**
-     * @return array{type: string, title: string, status: int, detail: string, code: string, violations: list<array{field: string|null, code: string, message: string}>, correlation_id: string}
+     * @return array{type: string, title: string, status: int, detail: string, code: string, reasons: list<array<string, string>>, violations: list<array{field: string|null, code: string, message: string}>, correlation_id: string}
      */
     public function toArray(string $correlationId): array
     {
@@ -97,6 +102,7 @@ final readonly class ProblemDetails
             'status' => $this->status,
             'detail' => $this->detail,
             'code' => $this->code,
+            'reasons' => array_map(static fn (Reason $reason): array => $reason->toArray(), $this->reasons),
             'violations' => array_map(
                 static fn (Violation $violation): array => [
                     'field' => $violation->field,

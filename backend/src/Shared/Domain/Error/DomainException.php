@@ -10,7 +10,7 @@ use Throwable;
 /**
  * The only exception the domain throws for a refused operation (ADR-0002 §3):
  * a stable code, a message in pt-BR for the user, the kind (which the edge maps
- * to HTTP) and every violation at once.
+ * to HTTP), every violation at once and the reasons of a refusal.
  *
  * Modules may extend it to name a recurring error, keeping the same fields.
  */
@@ -18,6 +18,7 @@ class DomainException extends PhpDomainException
 {
     /**
      * @param  list<Violation>  $violations
+     * @param  list<Reason>  $reasons
      */
     public function __construct(
         public readonly ErrorKind $kind,
@@ -25,6 +26,7 @@ class DomainException extends PhpDomainException
         string $message,
         public readonly array $violations = [],
         ?Throwable $previous = null,
+        public readonly array $reasons = [],
     ) {
         ErrorCode::assertValid($errorCode, $message);
 
@@ -36,9 +38,9 @@ class DomainException extends PhpDomainException
         return new self(ErrorKind::BusinessRule, $code, $message, array_values($violations));
     }
 
-    public static function notAllowed(string $code, string $message): self
+    public static function notAllowed(string $code, string $message, Reason ...$reasons): self
     {
-        return new self(ErrorKind::NotAllowed, $code, $message);
+        return new self(ErrorKind::NotAllowed, $code, $message, [], null, array_values($reasons));
     }
 
     public static function notFound(string $code, string $message): self

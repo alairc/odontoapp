@@ -115,7 +115,7 @@ Rascunho (orçamento) ──aprovar──▶ Aprovado ──(todos itens realiza
 | RN-FIN-020 | Parcela **em atraso** = não quitada e vencimento anterior a hoje (no fuso da clínica). | Mantida |
 | RN-FIN-021 | **Valor em aberto do plano** = valor do plano − Σ pagamentos válidos. Plano **quitado** = valor em aberto ≤ 0. | Mantida |
 | RN-FIN-022 | Paciente **inadimplente** = tem ao menos uma parcela em atraso. | Mantida |
-| RN-FIN-023 | Lista de planos/contas com filtros: em aberto, quitados, em atraso, intervalo de vencimento, tabela (Particular/convênio), responsável, busca por paciente ou procedimento. | Mantida + Nova (responsável) |
+| RN-FIN-023 | Lista de planos/contas com filtros: em aberto, quitados, em atraso, intervalo de vencimento **ou de pagamento**, paciente, nº do plano, tabela (Particular/convênio), dentista responsável, busca por paciente ou procedimento. Os totais da lista respeitam os filtros. | Mantida + Nova (responsável; D-038: pagamento, paciente, nº do plano) |
 
 ### 3.4 Fora da v1
 

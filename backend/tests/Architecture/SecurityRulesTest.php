@@ -14,10 +14,28 @@ use Tests\Architecture\Support\Rules;
 test('S-01: no code outside IdentityAccess logs a user in (Auth::login*, loginUsingId)', function (): void {
     $files = array_values(array_filter(
         Codebase::applicationCode(),
-        static fn (string $file): bool => ! str_starts_with($file, 'src/IdentityAccess/'),
+        static fn (string $file): bool => ! str_starts_with($file, 'src/IdentityAccess/') && ! in_array($file, [Rules::BACKOFFICE_SESSION, Rules::BACKOFFICE_PANEL], true),
     ));
 
     expect(Rules::sessionLogins($files))->toBe([]);
+});
+
+test('S-01: the backoffice session logs in only on its own guard, once, without loginUsingId (ADR-0016)', function (): void {
+    $source = (string) file_get_contents(Codebase::root().'/'.Rules::BACKOFFICE_SESSION);
+
+    expect(Rules::sessionLogins([Rules::BACKOFFICE_SESSION]))->toHaveCount(1)
+        ->and($source)->toContain("public const string GUARD = 'backoffice';")
+        // Every guard named in the file is GUARD ($this->guard() takes no name).
+        ->and(preg_match_all('/->guard\((?!\))/', $source))->toBe(substr_count($source, '->guard(self::GUARD)'))
+        ->and($source)->not->toContain('loginUsingId')
+        ->and($source)->not->toContain("'web'");
+});
+
+test('S-01: the backoffice panel only registers its login page, logging no one in (ADR-0016)', function (): void {
+    $source = (string) file_get_contents(Codebase::root().'/'.Rules::BACKOFFICE_PANEL);
+
+    expect(Rules::sessionLogins([Rules::BACKOFFICE_PANEL]))->toHaveCount(1)
+        ->and($source)->toContain('->login(OperatorLogin::class)');
 });
 
 test('S-03: no raw SQL with an interpolated or concatenated value; only bindings', function (): void {

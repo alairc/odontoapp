@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace OdontoApp\IdentityAccess\Application\Port;
+namespace OdontoApp\Shared\Application\Security;
 
 use SensitiveParameter;
 
-/** Passwords found in common leaked-password lists (RN-IAM-012). */
+/** Passwords found in common leaked-password lists (RN-IAM-012, RN-BKO-005). */
 interface CommonPasswords
 {
     public function contains(#[SensitiveParameter] string $password): bool;

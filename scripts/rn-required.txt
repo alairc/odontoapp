@@ -28,3 +28,20 @@ RN-IAM-027 permissões lidas a cada requisição (S-09)
 RN-IAM-028 concessão e remoção de permissão na auditoria
 RN-IAM-029 GET /me/permissions e catálogo agrupado por área
 RN-IAM-030 catálogo publicado não muda de significado (chaves fixas)
+# Fase 2, entrega 4 (base do backoffice, ADR-0016).
+RN-BKO-001 endereço, sessão, cookie e operadores próprios do backoffice
+RN-BKO-002 só IPs autorizados; fora da lista responde 404
+RN-BKO-003 lista de IPs por configuração; vazia, ninguém entra
+RN-BKO-004 IP real só de proxies confiáveis
+RN-BKO-005 senha forte do operador (12+, fora de listas vazadas)
+RN-BKO-006 5 falhas bloqueiam 15 min; tentativas registradas com IP
+RN-BKO-007 sessão: 30 min de inatividade, 8 h no máximo
+RN-BKO-008 operadores só por comando
+RN-BKO-009 2FA TOTP obrigatório em todo login
+RN-BKO-010 auditoria do backoffice, só acréscimo
+RN-BKO-011 primeiro acesso: troca de senha e cadastro do autenticador
+RN-BKO-012 10 códigos de recuperação de uso único, guardados como hash
+RN-BKO-013 código TOTP não se reutiliza; erros contam para o bloqueio
+RN-BKO-014 redefinição do 2FA só por comando, auditada
+RN-BKO-015 segredo TOTP criptografado com chave fora do banco
+RN-BKO-016 ação sensível pede novo código após 15 min

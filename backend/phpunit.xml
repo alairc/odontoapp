@@ -47,6 +47,18 @@
         <server name="ARGON_MEMORY" value="1024" force="true"/>
         <env name="ARGON_TIME" value="1" force="true"/>
         <server name="ARGON_TIME" value="1" force="true"/>
+        <!-- Backoffice (ADR-0016): a fictitious TOTP key for tests only, the IP of the
+             test client allowed, and the panel host. -->
+        <env name="BACKOFFICE_TOTP_KEY" value="base64:b2RvbnRvYXBwLXRlc3QtdG90cC1rZXktMzItYnl0ZXM=" force="true"/>
+        <server name="BACKOFFICE_TOTP_KEY" value="base64:b2RvbnRvYXBwLXRlc3QtdG90cC1rZXktMzItYnl0ZXM=" force="true"/>
+        <env name="BACKOFFICE_ALLOWED_IPS" value="127.0.0.1" force="true"/>
+        <server name="BACKOFFICE_ALLOWED_IPS" value="127.0.0.1" force="true"/>
+        <env name="BACKOFFICE_DOMAIN" value="backoffice.localhost" force="true"/>
+        <server name="BACKOFFICE_DOMAIN" value="backoffice.localhost" force="true"/>
+        <env name="BACKOFFICE_SECURE_COOKIE" value="true" force="true"/>
+        <server name="BACKOFFICE_SECURE_COOKIE" value="true" force="true"/>
+        <env name="TRUSTED_PROXIES" value="" force="true"/>
+        <server name="TRUSTED_PROXIES" value="" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <server name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>

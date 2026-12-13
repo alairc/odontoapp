@@ -11,6 +11,8 @@ rand() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32; }
 
 fill() {
   local key=$1 value=$2
+  # A key added to .env.example after the .env was created is appended empty first.
+  grep -qE "^${key}=" .env || echo "${key}=" >> .env
   if grep -qE "^${key}=$" .env; then
     sed -i "s|^${key}=$|${key}=${value}|" .env
     echo "  ${key} gerado"
@@ -18,6 +20,8 @@ fill() {
 }
 
 fill APP_KEY "base64:$(head -c 32 /dev/urandom | base64)"
+# Key of the backoffice TOTP secrets, apart from APP_KEY (RN-BKO-015).
+fill BACKOFFICE_TOTP_KEY "base64:$(head -c 32 /dev/urandom | base64)"
 for key in POSTGRES_PASSWORD DB_PASSWORD DB_MIGRATOR_PASSWORD DB_BACKOFFICE_PASSWORD DB_SYSTEM_PASSWORD; do
   fill "$key" "$(rand)"
 done

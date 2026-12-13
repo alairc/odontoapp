@@ -26,3 +26,8 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /build
+# Filament assets, published by "composer install" (filament:assets); served
+# read-only by nginx on the backoffice host only.
+/public/css/filament
+/public/js/filament
+/public/fonts/filament

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use OdontoApp\IdentityAccess\Application\Password\PasswordPolicy;
 use OdontoApp\IdentityAccess\Domain\ValueObject\Password;
 use OdontoApp\IdentityAccess\Domain\ValueObject\PasswordHash;
-use OdontoApp\IdentityAccess\Infrastructure\Security\FileCommonPasswords;
+use OdontoApp\Shared\Infrastructure\Security\FileCommonPasswords;
 use Tests\Support\IdentityAccess\Violated;
 
 mutates(Password::class, PasswordHash::class, PasswordPolicy::class, FileCommonPasswords::class);

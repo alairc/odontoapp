@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace OdontoApp\IdentityAccess\Infrastructure\Security;
+namespace OdontoApp\Shared\Infrastructure\Security;
 
-use OdontoApp\IdentityAccess\Application\Port\CommonPasswords;
+use OdontoApp\Shared\Application\Security\CommonPasswords;
 use RuntimeException;
 use SensitiveParameter;
 
 /**
- * A local list of common leaked passwords (RN-IAM-012), versioned with the code.
+ * A local list of common leaked passwords (RN-IAM-012, RN-BKO-005), versioned with the code.
  * Local on purpose: no third-party call with anything derived from the password.
  */
 final class FileCommonPasswords implements CommonPasswords

@@ -11,6 +11,7 @@ use Illuminate\Queue\QueueManager;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
 use OdontoApp\Shared\Application\Messaging\EventPublisher;
+use OdontoApp\Shared\Application\Security\CommonPasswords;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Application\Tenancy\TenantSession;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
@@ -25,6 +26,7 @@ use OdontoApp\Shared\Infrastructure\Messaging\RelayOutboxCommand;
 use OdontoApp\Shared\Infrastructure\Persistence\DatabaseTransactionManager;
 use OdontoApp\Shared\Infrastructure\Persistence\PostgresTenantSession;
 use OdontoApp\Shared\Infrastructure\Queue\FailedJobStore;
+use OdontoApp\Shared\Infrastructure\Security\FileCommonPasswords;
 use OdontoApp\Shared\Infrastructure\Time\TenantClock;
 
 /**
@@ -45,6 +47,8 @@ final class SharedServiceProvider extends ServiceProvider
         CorrelationId::class => CorrelationId::class,
         InboxGuard::class => InboxGuard::class,
         OutboxRelay::class => OutboxRelay::class,
+        // The list is read once per process (RN-IAM-012, RN-BKO-005).
+        CommonPasswords::class => FileCommonPasswords::class,
     ];
 
     public function register(): void

@@ -42,6 +42,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Operators of the backoffice: another guard, provider and session cookie,
+        // so neither session is valid in the other (RN-BKO-001, ADR-0016 §1).
+        'backoffice' => [
+            'driver' => 'session',
+            'provider' => 'operators',
+        ],
     ],
 
     /*
@@ -66,6 +73,11 @@ return [
         // SECURITY DEFINER lookups (IdentityUserProvider, ADR-0004 §5).
         'users' => [
             'driver' => 'identity',
+        ],
+
+        // The Backoffice module restores the operator of the session (OperatorUserProvider).
+        'operators' => [
+            'driver' => 'backoffice_operators',
         ],
     ],
 

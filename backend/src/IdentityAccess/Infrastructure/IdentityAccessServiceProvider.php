@@ -15,7 +15,6 @@ use OdontoApp\IdentityAccess\Application\Authorization\PlannedModulePermissions;
 use OdontoApp\IdentityAccess\Application\Authorization\RequestGrants;
 use OdontoApp\IdentityAccess\Application\Port\AccountStatusReader;
 use OdontoApp\IdentityAccess\Application\Port\CaptchaChallenges;
-use OdontoApp\IdentityAccess\Application\Port\CommonPasswords;
 use OdontoApp\IdentityAccess\Application\Port\CredentialDirectory;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLocator;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
@@ -43,7 +42,6 @@ use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationReposi
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPermissionStore;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresUserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Security\CacheLoginThrottle;
-use OdontoApp\IdentityAccess\Infrastructure\Security\FileCommonPasswords;
 use OdontoApp\IdentityAccess\Infrastructure\Security\HmacCaptchaChallenges;
 use OdontoApp\IdentityAccess\Interfaces\Http\Middleware\StartAuthorizationScope;
 use OdontoApp\Shared\Domain\Time\Clock;
@@ -61,7 +59,6 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         CredentialDirectory::class => PostgresCredentialDirectory::class,
         InvitationLocator::class => PostgresInvitationLocator::class,
         PasswordHasher::class => LaravelPasswordHasher::class,
-        CommonPasswords::class => FileCommonPasswords::class,
         LoginThrottle::class => CacheLoginThrottle::class,
         AccountStatusReader::class => AlwaysActiveAccountStatus::class,
         PermissionStore::class => PostgresPermissionStore::class,

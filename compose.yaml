@@ -48,6 +48,8 @@ services:
       - "${HTTP_PORT:-8080}:80"
     volumes:
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      # Filament's build assets only (location in default.conf), read-only.
+      - ./backend/public:/srv/backend-public:ro
     depends_on:
       app:
         condition: service_healthy

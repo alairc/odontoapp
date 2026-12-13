@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace OdontoApp\IdentityAccess\Application\Password;
 
-use OdontoApp\IdentityAccess\Application\Port\CommonPasswords;
 use OdontoApp\IdentityAccess\Domain\ValueObject\Password;
+use OdontoApp\Shared\Application\Security\CommonPasswords;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\Error\Violations;

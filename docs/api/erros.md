@@ -129,6 +129,33 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 
 **Login bloqueado.** Após 5 falhas em 1 minuto para o mesmo e-mail e IP, o login responde **429 `TOO_MANY_REQUESTS`** (código da borda HTTP), com `Retry-After` em segundos (RN-IAM-017). O bloqueio vem antes de conferir a senha.
 
+### Backoffice (PRD-008, ADR-0016)
+
+Estes códigos aparecem nas telas do backoffice e nos comandos de operador, não na API. Cada tela mostra a violação no campo; o que não tem campo vira aviso com o código.
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `INVALID_CREDENTIALS` | `BusinessRule` | E-mail ou senha incorretos. | Login do operador. A mesma resposta para e-mail desconhecido, senha errada e operador desativado (RN-BKO-006) |
+| `OPERATOR_LOCKED` | `NotAllowed` | Acesso bloqueado por excesso de tentativas. Tente de novo em N min. | 5 falhas (senha ou código) bloqueiam por 15 min, mesmo com a senha certa (RN-BKO-006, CA-BKO-005) |
+| `LOGIN_EXPIRED` | `NotAllowed` | Sua entrada expirou. Digite o e-mail e a senha de novo. | Etapa do login sem entrada em andamento, ou parada há 10 min (RN-BKO-009) |
+| `LOGIN_STEP_INVALID` | `Conflict` | Esta etapa da entrada não vale agora. Siga a etapa indicada. | Etapa fora de ordem: código antes da troca de senha, por exemplo (CA-BKO-012) |
+| `SECOND_FACTOR_INVALID` | `BusinessRule` | Código inválido ou já usado. | Código errado, de outra janela ou já usado; código de recuperação usado. Conta para o bloqueio (RN-BKO-013) |
+| `SECOND_FACTOR_ALREADY_ACTIVE` | `Conflict` | O autenticador já está ativo. | Cadastro de autenticador com outro já ativo (RN-BKO-011) |
+| `STEP_UP_REQUIRED` | `NotAllowed` | Digite de novo o código do autenticador para confirmar esta ação. | Ação sensível com o último código há mais de 15 min (RN-BKO-016) |
+| `OPERATOR_SESSION_ENDED` | `NotAllowed` | Sua sessão terminou. Entre de novo. | Sessão sem operador, ou operador desativado ou com 2FA redefinido (RN-BKO-008, RN-BKO-014) |
+| `OPERATOR_PASSWORD_TOO_SHORT` | `BusinessRule` | A senha precisa ter pelo menos 12 caracteres. | RN-BKO-005, campo `password` |
+| `PASSWORD_TOO_LONG` | `BusinessRule` | A senha pode ter no máximo 128 caracteres. | O mesmo código de IdentityAccess, campo `password` |
+| `PASSWORD_CONFIRMATION_MISMATCH` | `BusinessRule` | A confirmação não é igual à senha. | O mesmo código de IdentityAccess, campo `password_confirmation` |
+| `PASSWORD_TOO_COMMON` | `BusinessRule` | Esta senha aparece em listas de senhas vazadas. Escolha outra. | RN-BKO-005. A mesma lista local de IdentityAccess, agora no Shared |
+| `PASSWORD_UNCHANGED` | `BusinessRule` | A nova senha precisa ser diferente da provisória. | Primeiro acesso (RN-BKO-011), campo `password` |
+| `OPERATOR_PASSWORD_ALREADY_CHANGED` | `Conflict` | A senha provisória já foi trocada. | Troca de senha provisória repetida (RN-BKO-011) |
+| `OPERATOR_EMAIL_IN_USE` | `Conflict` | Já existe um operador com este e-mail. | Comando `create` (RN-BKO-008) |
+| `OPERATOR_NOT_FOUND` | `NotFound` | Operador não encontrado. | Comandos de operador com e-mail desconhecido |
+| `REASON_REQUIRED` | `BusinessRule` | Informe o motivo. | Comandos `deactivate`, `reset-password` e `reset-2fa` sem motivo (RN-BKO-010). Violação no campo `reason` |
+| `REASON_TOO_LONG` | `BusinessRule` | O motivo pode ter no máximo 500 caracteres. | Idem, campo `reason` |
+
+Pelo HTTP, o host do backoffice responde **404** a IP fora da lista e a rota que não é do painel (RN-BKO-002). Não há corpo `problem+json`: o host parece não existir.
+
 ### Borda HTTP
 
 Erros levantados pelo framework, antes ou fora do domínio.

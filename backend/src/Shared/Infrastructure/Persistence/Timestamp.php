@@ -22,4 +22,14 @@ final class Timestamp
     {
         return (new DateTimeImmutable($stored))->setTimezone(new DateTimeZone('UTC'));
     }
+
+    public static function ofNullable(?DateTimeImmutable $instant): ?string
+    {
+        return $instant === null ? null : self::of($instant);
+    }
+
+    public static function parseNullable(?string $stored): ?DateTimeImmutable
+    {
+        return $stored === null ? null : self::parse($stored);
+    }
 }

@@ -12,6 +12,15 @@ namespace Tests\Architecture\Support;
  */
 final class Rules
 {
+    /**
+     * The one exception to S-01: the session of the backoffice (ADR-0016 §1)
+     * logs in operators, on its own guard, never a user of a clinic.
+     */
+    public const string BACKOFFICE_SESSION = 'src/Backoffice/Infrastructure/Auth/LaravelOperatorSession.php';
+
+    /** Registers the login page of the panel with Filament's ->login(Page::class): no one is logged in there. */
+    public const string BACKOFFICE_PANEL = 'src/Backoffice/Interfaces/Filament/BackofficePanelProvider.php';
+
     /** S-03: methods whose first argument is SQL, whatever the receiver. */
     public const array RAW_SQL_METHODS = [
         'raw', 'selectRaw', 'whereRaw', 'orWhereRaw', 'havingRaw', 'orHavingRaw', 'orderByRaw', 'groupByRaw', 'fromRaw',

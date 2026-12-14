@@ -17,7 +17,5 @@ final readonly class InviteTitularCommand
         public ?string $agendaColor = null,
         public ?string $croNumber = null,
         public ?string $croState = null,
-        /** The backoffice operator, for the audit trail (ADR-0016). */
-        public ?Uuid $invitedBy = null,
     ) {}
 }

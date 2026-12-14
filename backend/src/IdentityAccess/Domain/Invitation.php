@@ -35,6 +35,7 @@ final class Invitation extends AggregateRoot
         private readonly DateTimeImmutable $expiresAt,
         private ?DateTimeImmutable $acceptedAt,
         private ?Uuid $acceptedBy,
+        private ?DateTimeImmutable $revokedAt = null,
     ) {}
 
     public static function issue(
@@ -67,21 +68,26 @@ final class Invitation extends AggregateRoot
         DateTimeImmutable $expiresAt,
         ?DateTimeImmutable $acceptedAt,
         ?Uuid $acceptedBy,
+        ?DateTimeImmutable $revokedAt,
         int $version,
     ): self {
-        $invitation = new self($id, $clinicId, $tokenHash, $email, $profile, $titular, $invitedBy, $issuedAt, $expiresAt, $acceptedAt, $acceptedBy);
+        $invitation = new self($id, $clinicId, $tokenHash, $email, $profile, $titular, $invitedBy, $issuedAt, $expiresAt, $acceptedAt, $acceptedBy, $revokedAt);
         $invitation->restoreVersion($version);
 
         return $invitation;
     }
 
     /**
-     * @throws DomainException INVITATION_ALREADY_USED or INVITATION_EXPIRED
+     * @throws DomainException INVITATION_ALREADY_USED, INVITATION_REVOKED or INVITATION_EXPIRED
      */
     public function assertUsable(DateTimeImmutable $now): void
     {
         if ($this->acceptedAt !== null) {
             throw DomainException::conflict('INVITATION_ALREADY_USED', 'Este convite já foi usado. Faça login com o seu e-mail e senha.');
+        }
+
+        if ($this->revokedAt !== null) {
+            throw DomainException::businessRule('INVITATION_REVOKED', 'Este convite foi substituído por um mais recente. Use o link do último e-mail que você recebeu.');
         }
 
         if ($now >= $this->expiresAt) {
@@ -90,9 +96,24 @@ final class Invitation extends AggregateRoot
     }
 
     /**
+     * The link stops working, because a new invitation replaces it (RN-BKO-025).
+     * Revoking twice keeps the first instant.
+     *
+     * @throws DomainException INVITATION_ALREADY_USED
+     */
+    public function revoke(DateTimeImmutable $now): void
+    {
+        if ($this->acceptedAt !== null) {
+            throw DomainException::conflict('INVITATION_ALREADY_USED', 'Este convite já foi usado. Faça login com o seu e-mail e senha.');
+        }
+
+        $this->revokedAt ??= $now;
+    }
+
+    /**
      * Uses the link: it never works again (RN-IAM-010).
      *
-     * @throws DomainException INVITATION_ALREADY_USED or INVITATION_EXPIRED
+     * @throws DomainException INVITATION_ALREADY_USED, INVITATION_REVOKED or INVITATION_EXPIRED
      */
     public function accept(Uuid $userId, DateTimeImmutable $now): void
     {
@@ -155,5 +176,10 @@ final class Invitation extends AggregateRoot
     public function acceptedBy(): ?Uuid
     {
         return $this->acceptedBy;
+    }
+
+    public function revokedAt(): ?DateTimeImmutable
+    {
+        return $this->revokedAt;
     }
 }

@@ -113,7 +113,8 @@ final readonly class PostgresUserRepository implements UserRepository
 
     public function hasTitular(): bool
     {
-        return $this->query()->where('is_titular', true)->exists();
+        // One column, not "*": the backoffice reads users without password_hash (T-101).
+        return $this->query()->select('user_id')->where('is_titular', true)->exists();
     }
 
     private function query(): Builder

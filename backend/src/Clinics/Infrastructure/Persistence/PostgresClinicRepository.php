@@ -36,29 +36,66 @@ final readonly class PostgresClinicRepository implements ClinicRepository
         try {
             $this->db->connection()->table(self::TABLE)->insert([
                 'clinic_id' => $clinic->id()->value,
-                'contractor_type' => $contractor->type->value,
-                'legal_name' => $contractor->legalName,
-                'document' => $contractor->documentNumber(),
-                'municipal_registration' => $contractor->municipalRegistration?->value,
-                'trade_name' => $profile->tradeName->value,
-                'commercial_phone' => $profile->commercialPhone->value,
-                'invoice_email' => $profile->invoiceEmail->value,
-                'time_zone' => $profile->timeZone->getName(),
-                ...self::addressColumns('fiscal', $profile->fiscalAddress),
-                ...self::addressColumns('commercial', $profile->commercialAddress),
+                ...self::dataColumns($contractor, $profile),
                 'version' => 1,
                 'registered_at' => $registeredAt,
                 'updated_at' => $registeredAt,
             ]);
         } catch (UniqueConstraintViolationException $error) {
-            if (str_contains($error->getMessage(), self::DOCUMENT_UNIQUE)) {
-                throw DomainException::conflict('CLINIC_DOCUMENT_IN_USE', 'Já existe uma conta com este CNPJ/CPF.');
-            }
-
-            throw $error;
+            throw self::documentInUse($error);
         }
 
         $clinic->markPersisted();
+    }
+
+    public function save(Clinic $clinic): void
+    {
+        try {
+            $updated = $this->db->connection()->table(self::TABLE)
+                ->where('clinic_id', $clinic->id()->value)
+                ->where('version', $clinic->version())
+                ->update([
+                    ...self::dataColumns($clinic->contractor(), $clinic->profile()),
+                    'version' => $clinic->version() + 1,
+                    'updated_at' => Timestamp::of($clinic->updatedAt()),
+                ]);
+        } catch (UniqueConstraintViolationException $error) {
+            throw self::documentInUse($error);
+        }
+
+        if ($updated !== 1) {
+            throw DomainException::conflict('VERSION_CONFLICT', 'Este registro foi alterado por outra pessoa. Recarregue e tente de novo.');
+        }
+
+        $clinic->markPersisted();
+    }
+
+    /**
+     * @return array<string, string|null>
+     */
+    private static function dataColumns(Contractor $contractor, ClinicProfile $profile): array
+    {
+        return [
+            'contractor_type' => $contractor->type->value,
+            'legal_name' => $contractor->legalName,
+            'document' => $contractor->documentNumber(),
+            'municipal_registration' => $contractor->municipalRegistration?->value,
+            'trade_name' => $profile->tradeName->value,
+            'commercial_phone' => $profile->commercialPhone->value,
+            'invoice_email' => $profile->invoiceEmail->value,
+            'time_zone' => $profile->timeZone->getName(),
+            ...self::addressColumns('fiscal', $profile->fiscalAddress),
+            ...self::addressColumns('commercial', $profile->commercialAddress),
+        ];
+    }
+
+    private static function documentInUse(UniqueConstraintViolationException $error): DomainException|UniqueConstraintViolationException
+    {
+        if (str_contains($error->getMessage(), self::DOCUMENT_UNIQUE)) {
+            return DomainException::conflict('CLINIC_DOCUMENT_IN_USE', 'Já existe uma conta com este CNPJ/CPF.');
+        }
+
+        return $error;
     }
 
     public function get(Uuid $id): Clinic
@@ -79,7 +116,7 @@ final readonly class PostgresClinicRepository implements ClinicRepository
             $row->time_zone,
         );
 
-        return Clinic::restore($id, $contractor, $profile, Timestamp::parse($row->registered_at), (int) $row->version);
+        return Clinic::restore($id, $contractor, $profile, Timestamp::parse($row->registered_at), Timestamp::parse($row->updated_at), (int) $row->version);
     }
 
     /**
@@ -101,7 +138,7 @@ final readonly class PostgresClinicRepository implements ClinicRepository
     /**
      * @return array{cep: string, street: string, number: string, complement: ?string, district: string, city: string, state: string}
      */
-    private static function addressInput(string $kind, object $row): array
+    public static function addressInput(string $kind, object $row): array
     {
         return [
             'cep' => $row->{"{$kind}_cep"},

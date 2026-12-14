@@ -23,6 +23,7 @@ use OdontoApp\Shared\Domain\Error\ErrorKind;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\Time\FrozenClock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use Tests\Support\Backoffice\AsOperator;
 use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\IdentityAccess\Violated;
@@ -48,7 +49,7 @@ beforeEach(function (): void {
 });
 
 test('RN-IAM-010: the titular is invited by e-mail with a single-use link valid for 72 hours, stored only as a hash', function (): void {
-    $invitationId = app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic));
+    $invitationId = AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic)));
     $letter = $this->mailer->last();
 
     $row = InTenant::run($this->clinic, fn () => DB::table('identity.invitations')->where('invitation_id', $invitationId->value)->first());
@@ -72,8 +73,8 @@ test('RN-IAM-010: the titular is invited by e-mail with a single-use link valid 
         ->and(app(TenantContext::class)->isActive())->toBeFalse();
 });
 
-test('RN-IAM-010: issuing an invitation is audited in the clinic, with who invited', function (): void {
-    $invitationId = app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic));
+test('RN-IAM-010: issuing an invitation is audited in the clinic, with the operator who invited', function (): void {
+    $invitationId = AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic)));
 
     $audit = InTenant::run($this->clinic, fn () => DB::table('shared.audit_log')->where('action', 'identity.invitation_issued')->first());
 
@@ -178,15 +179,46 @@ test('RN-IAM-012: a weak password is refused with every broken rule, before anyt
 });
 
 test('RN-IAM-014: an account has exactly one titular', function (): void {
-    $first = IdentityInput::inviteTitular($this->clinic);
-    $second = IdentityInput::inviteTitular($this->clinic, ['email' => 'outra.titular@sorriso.example']);
-    IdentityInput::accept($first);
+    IdentityInput::accept(IdentityInput::inviteTitular($this->clinic));
 
-    $error = Violated::error(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic, ['email' => 'mais.uma@sorriso.example'])));
+    $error = Violated::error(fn () => AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic, ['email' => 'mais.uma@sorriso.example']))));
 
     expect($error->errorCode)->toBe('TITULAR_ALREADY_EXISTS')
-        ->and($error->kind)->toBe(ErrorKind::Conflict)
-        ->and(Violated::error(fn () => IdentityInput::accept($second))->errorCode)->toBe('TITULAR_ALREADY_EXISTS');
+        ->and($error->kind)->toBe(ErrorKind::Conflict);
+});
+
+test('RN-IAM-014: two pending invitations of the titular written side by side: only the first accepted becomes titular', function (): void {
+    $first = IdentityInput::inviteTitular($this->clinic);
+    $firstId = InTenant::run($this->clinic, fn () => DB::table('identity.invitations')->value('invitation_id'));
+    // A second pending invitation as a race would leave it, without the revocation of InviteTitular.
+    $second = IdentityInput::inviteTitular($this->clinic, ['email' => 'outra.titular@sorriso.example']);
+    InTenant::run($this->clinic, fn () => DB::table('identity.invitations')->where('invitation_id', $firstId)->update(['revoked_at' => null]));
+
+    IdentityInput::accept($first);
+
+    expect(Violated::error(fn () => IdentityInput::accept($second))->errorCode)->toBe('TITULAR_ALREADY_EXISTS');
+});
+
+test('RN-BKO-021: resending the invitation of the titular revokes the earlier one, which stops working', function (): void {
+    $first = IdentityInput::inviteTitular($this->clinic);
+    $second = IdentityInput::inviteTitular($this->clinic, ['email' => 'maria.correta@sorriso.example']);
+
+    $error = Violated::error(fn () => IdentityInput::accept($first));
+    $audit = InTenant::run($this->clinic, fn () => DB::table('shared.audit_log')->where('action', 'identity.invitation_revoked')->first());
+
+    expect($error->errorCode)->toBe('INVITATION_REVOKED')
+        ->and($error->kind)->toBe(ErrorKind::BusinessRule)
+        ->and(app(InspectInvitation::class)->handle($second)->email)->toBe('maria.correta@sorriso.example')
+        ->and($audit->actor_id)->toBe(AsOperator::ID)
+        ->and(IdentityInput::accept($second))->toBeInstanceOf(Uuid::class);
+});
+
+test('T-099: inviting the titular needs an operator of the backoffice', function (): void {
+    $error = Violated::error(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic)));
+
+    expect($error->errorCode)->toBe('OPERATOR_REQUIRED')
+        ->and($error->kind)->toBe(ErrorKind::NotAllowed)
+        ->and($this->mailer->letters)->toBe([]);
 });
 
 test('RN-IAM-011: an e-mail that already logs in, in any clinic and whatever the case, cannot be invited nor accepted', function (): void {
@@ -194,7 +226,7 @@ test('RN-IAM-011: an e-mail that already logs in, in any clinic and whatever the
     $pending = IdentityInput::inviteTitular($other);
     IdentityInput::accept(IdentityInput::inviteTitular($this->clinic));
 
-    $error = Violated::error(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($other, ['email' => 'MARIA.TELES@Sorriso.Example'])));
+    $error = Violated::error(fn () => AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($other, ['email' => 'MARIA.TELES@Sorriso.Example']))));
 
     expect($error->errorCode)->toBe('EMAIL_IN_USE')
         ->and($error->kind)->toBe(ErrorKind::Conflict)
@@ -241,11 +273,11 @@ test('RN-IAM-001: a user of another clinic cannot invite into this one: the invi
 });
 
 test('RN-GER-008: an invitation with broken fields reports all of them, before looking for the clinic', function (): void {
-    $error = Violated::fields(fn () => app(InviteTitular::class)->handle(IdentityInput::titular(new Uuid('01936a00-0000-7000-8000-0000000000ff'), [
+    $error = Violated::fields(fn () => AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular(new Uuid('01936a00-0000-7000-8000-0000000000ff'), [
         'email' => 'sem-arroba',
         'name' => '',
         'kind' => 'admin',
-    ])));
+    ]))));
 
     expect($error)->toBe([
         ['EMAIL_INVALID', 'email'],
@@ -255,7 +287,7 @@ test('RN-GER-008: an invitation with broken fields reports all of them, before l
 });
 
 test('RN-IAM-003: the titular of a clinic that does not exist cannot be invited', function (): void {
-    $error = Violated::error(fn () => app(InviteTitular::class)->handle(IdentityInput::titular(new Uuid('01936a00-0000-7000-8000-0000000000ff'))));
+    $error = Violated::error(fn () => AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular(new Uuid('01936a00-0000-7000-8000-0000000000ff')))));
 
     expect($error->errorCode)->toBe('CLINIC_NOT_FOUND')
         ->and($error->kind)->toBe(ErrorKind::NotFound);

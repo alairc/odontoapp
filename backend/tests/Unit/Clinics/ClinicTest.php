@@ -48,10 +48,37 @@ test('RN-IAM-002: a stored clinic is rebuilt with its version and without events
     $id = new Uuid('01936a00-0000-7000-8000-00000000000a');
     $at = new DateTimeImmutable('2026-12-11 12:30:00 UTC');
 
-    $clinic = Clinic::restore($id, aContractor(), aProfile(), $at, 3);
+    $updated = new DateTimeImmutable('2026-12-12 08:00:00 UTC');
+
+    $clinic = Clinic::restore($id, aContractor(), aProfile(), $at, $updated, 3);
 
     expect($clinic->version())->toBe(3)
         ->and($clinic->registeredAt())->toBe($at)
+        ->and($clinic->updatedAt())->toBe($updated)
+        ->and($clinic->pendingEvents())->toBe([]);
+});
+
+test('RN-BKO-022: the profile and the contractor change apart, each with the moment of the change and no event', function (): void {
+    $at = new DateTimeImmutable('2026-12-11 12:30:00 UTC');
+    $clinic = Clinic::restore(new Uuid('01936a00-0000-7000-8000-00000000000a'), aContractor(), aProfile(), $at, $at, 1);
+    $contractor = $clinic->contractor();
+    $profile = ClinicProfile::fromInput('Sorriso Maria Teles', '(11) 3456-0000', ClinicInput::address(), ClinicInput::address(), 'nf@sorriso.example', 'America/Manaus');
+    $later = new DateTimeImmutable('2026-12-13 10:00:00 UTC');
+
+    $clinic->updateProfile($profile, $later);
+
+    expect($clinic->profile())->toBe($profile)
+        ->and($clinic->contractor())->toBe($contractor)
+        ->and($clinic->updatedAt())->toBe($later)
+        ->and($clinic->registeredAt())->toBe($at);
+
+    $individual = Contractor::fromInput('individual', 'Maria Teles', ClinicInput::CPF, null);
+    $evenLater = new DateTimeImmutable('2026-12-13 11:00:00 UTC');
+    $clinic->changeContractor($individual, $evenLater);
+
+    expect($clinic->contractor())->toBe($individual)
+        ->and($clinic->profile())->toBe($profile)
+        ->and($clinic->updatedAt())->toBe($evenLater)
         ->and($clinic->pendingEvents())->toBe([]);
 });
 

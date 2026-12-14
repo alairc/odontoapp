@@ -45,3 +45,11 @@ RN-BKO-013 código TOTP não se reutiliza; erros contam para o bloqueio
 RN-BKO-014 redefinição do 2FA só por comando, auditada
 RN-BKO-015 segredo TOTP criptografado com chave fora do banco
 RN-BKO-016 ação sensível pede novo código após 15 min
+# Fase 2, entrega 5 (contas no backoffice).
+RN-BKO-020 criar conta: contratante, perfil e convite do titular
+RN-BKO-021 lista e busca de contas; reenvio do convite do titular
+RN-BKO-022 edição do perfil e troca do contratante (com motivo e 2FA)
+RN-BKO-025 troca de titular entre usuários da conta, com motivo e 2FA
+CA-BKO-008 o backoffice só usa os Contracts\Accounts de Clinics e IdentityAccess
+T-099 casos de uso do operador (#[RequiresOperator]) no papel odonto_backoffice
+T-100 views entre contas só para odonto_backoffice

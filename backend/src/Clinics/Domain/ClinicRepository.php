@@ -21,6 +21,13 @@ interface ClinicRepository
     public function add(Clinic $clinic): void;
 
     /**
+     * Saves a changed clinic, checking the version it was read with.
+     *
+     * @throws DomainException VERSION_CONFLICT (409), or CLINIC_DOCUMENT_IN_USE (409) for a document of another account
+     */
+    public function save(Clinic $clinic): void;
+
+    /**
      * @throws DomainException CLINIC_NOT_FOUND (404), also for a clinic of another account (RN-IAM-001)
      */
     public function get(Uuid $id): Clinic;

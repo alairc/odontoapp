@@ -17,6 +17,7 @@ use OdontoApp\Backoffice\Application\Port\OperatorPasswordHasher;
 use OdontoApp\Backoffice\Application\Port\OperatorRepository;
 use OdontoApp\Backoffice\Application\Port\OperatorSession;
 use OdontoApp\Backoffice\Application\Port\SecretCipher;
+use OdontoApp\Backoffice\Application\Session\BackofficeOperatorGate;
 use OdontoApp\Backoffice\Infrastructure\Auth\LaravelOperatorSession;
 use OdontoApp\Backoffice\Infrastructure\Auth\OperatorUserProvider;
 use OdontoApp\Backoffice\Infrastructure\Persistence\PostgresBackofficeAudit;
@@ -30,6 +31,7 @@ use OdontoApp\Backoffice\Interfaces\Console\ResetSecondFactorCommand;
 use OdontoApp\Backoffice\Interfaces\Filament\BackofficePanelProvider;
 use OdontoApp\Backoffice\Interfaces\Http\Controllers\OperatorLogoutController;
 use OdontoApp\Backoffice\Interfaces\Http\Middleware\GuardBackofficeHost;
+use OdontoApp\Shared\Application\Authorization\OperatorGate;
 
 /**
  * Wiring of the Backoffice module (ADR-0016): ports on the odonto_backoffice
@@ -53,6 +55,8 @@ final class BackofficeServiceProvider extends ServiceProvider
     public array $bindings = [
         // "Sair" goes through the use case and the audit (RN-BKO-010).
         LogoutController::class => OperatorLogoutController::class,
+        // The operator of each request, for the use cases marked #[RequiresOperator] (T-099).
+        OperatorGate::class => BackofficeOperatorGate::class,
     ];
 
     public function register(): void

@@ -15,6 +15,7 @@ use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\ValueObject\Email;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\Shared\Infrastructure\Persistence\Timestamp;
+use stdClass;
 
 /** identity.invitations of the current tenant (ADR-0004 §2 and RLS). */
 final readonly class PostgresInvitationRepository implements InvitationRepository
@@ -54,6 +55,7 @@ final readonly class PostgresInvitationRepository implements InvitationRepositor
     public function save(Invitation $invitation): void
     {
         $acceptedAt = $invitation->acceptedAt();
+        $revokedAt = $invitation->revokedAt();
 
         $updated = $this->query()
             ->where('invitation_id', $invitation->id()->value)
@@ -61,8 +63,9 @@ final readonly class PostgresInvitationRepository implements InvitationRepositor
             ->update([
                 'accepted_at' => $acceptedAt === null ? null : Timestamp::of($acceptedAt),
                 'accepted_by' => $invitation->acceptedBy()?->value,
+                'revoked_at' => $revokedAt === null ? null : Timestamp::of($revokedAt),
                 'version' => $invitation->version() + 1,
-                'updated_at' => Timestamp::of($acceptedAt ?? $invitation->issuedAt()),
+                'updated_at' => Timestamp::of($acceptedAt ?? $revokedAt ?? $invitation->issuedAt()),
             ]);
 
         if ($updated !== 1) {
@@ -80,6 +83,18 @@ final readonly class PostgresInvitationRepository implements InvitationRepositor
             throw InvitationToken::notFound();
         }
 
+        return self::invitation($row);
+    }
+
+    public function pendingForTitular(): array
+    {
+        $rows = $this->query()->where('is_titular', true)->whereNull('accepted_at')->whereNull('revoked_at')->orderBy('issued_at')->get();
+
+        return array_values(array_map(self::invitation(...), $rows->all()));
+    }
+
+    private static function invitation(stdClass $row): Invitation
+    {
         return Invitation::restore(
             new Uuid($row->invitation_id),
             new Uuid($row->clinic_id),
@@ -92,6 +107,7 @@ final readonly class PostgresInvitationRepository implements InvitationRepositor
             Timestamp::parse($row->expires_at),
             $row->accepted_at === null ? null : Timestamp::parse($row->accepted_at),
             $row->accepted_by === null ? null : new Uuid($row->accepted_by),
+            $row->revoked_at === null ? null : Timestamp::parse($row->revoked_at),
             (int) $row->version,
         );
     }

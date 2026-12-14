@@ -27,10 +27,29 @@ test('ADR-0004: identity.users and identity.invitations are owned by odonto_migr
         expect($db->scalar('select has_table_privilege(?, ?, ?)', ['odonto_app', $table, $privilege]))->toBe($granted);
     }
 
-    expect($db->scalar('select has_table_privilege(?, ?, ?)', ['odonto_backoffice', $table, 'SELECT']))->toBeFalse();
+    foreach (['DELETE', 'TRUNCATE'] as $privilege) {
+        expect($db->scalar('select has_table_privilege(?, ?, ?)', ['odonto_backoffice', $table, $privilege]))->toBeFalse();
+    }
 })->with(['identity.users', 'identity.invitations']);
 
-test('ADR-0004: the lookup functions run as the owner, with a fixed search_path, and only odonto_app may call them', function (string $function): void {
+test('T-099: odonto_backoffice reads identity.users only by column, never the password', function (): void {
+    $db = DB::connection(TestCase::MIGRATOR);
+    $column = static fn (string $name, string $privilege): bool => (bool) $db->scalar(
+        'select has_column_privilege(?, ?, ?, ?)',
+        ['odonto_backoffice', 'identity.users', $name, $privilege],
+    );
+
+    expect($db->scalar('select has_table_privilege(?, ?, ?)', ['odonto_backoffice', 'identity.users', 'SELECT']))->toBeFalse()
+        ->and($db->scalar('select has_table_privilege(?, ?, ?)', ['odonto_backoffice', 'identity.users', 'INSERT']))->toBeFalse()
+        ->and($column('email', 'SELECT'))->toBeTrue()
+        ->and($column('is_titular', 'UPDATE'))->toBeTrue()
+        ->and($column('password_hash', 'SELECT'))->toBeFalse()
+        ->and($column('password_changed_at', 'SELECT'))->toBeFalse()
+        ->and($column('email', 'UPDATE'))->toBeFalse()
+        ->and($column('kind', 'UPDATE'))->toBeFalse();
+});
+
+test('ADR-0004: the lookup functions run as the owner, with a fixed search_path; the backoffice calls only the two it needs (T-099)', function (string $function, bool $backoffice): void {
     $db = DB::connection(TestCase::MIGRATOR);
     $row = $db->selectOne(
         'select p.prosecdef, pg_get_userbyid(p.proowner) as owner, p.proconfig from pg_proc p where p.oid = ?::regprocedure',
@@ -41,13 +60,13 @@ test('ADR-0004: the lookup functions run as the owner, with a fixed search_path,
         ->and($row->owner)->toBe('odonto_migrator')
         ->and($row->proconfig)->toStartWith('{"search_path=pg_catalog, ')
         ->and($db->scalar('select has_function_privilege(?, ?, ?)', ['odonto_app', $function, 'EXECUTE']))->toBeTrue()
-        ->and($db->scalar('select has_function_privilege(?, ?, ?)', ['odonto_backoffice', $function, 'EXECUTE']))->toBeFalse();
+        ->and($db->scalar('select has_function_privilege(?, ?, ?)', ['odonto_backoffice', $function, 'EXECUTE']))->toBe($backoffice);
 })->with([
-    'identity.find_login(text)',
-    'identity.find_session_user(uuid)',
-    'identity.email_in_use(text)',
-    'identity.find_invitation(text)',
-    'clinics.clinic_summary(uuid)',
+    ['identity.find_login(text)', false],
+    ['identity.find_session_user(uuid)', false],
+    ['identity.email_in_use(text)', true],
+    ['identity.find_invitation(text)', false],
+    ['clinics.clinic_summary(uuid)', true],
 ]);
 
 test('ADR-0004: odonto_app cannot create objects in public, so nothing shadows citext in the functions search_path', function (): void {

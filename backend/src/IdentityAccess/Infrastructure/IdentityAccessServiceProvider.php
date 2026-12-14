@@ -22,6 +22,9 @@ use OdontoApp\IdentityAccess\Application\Port\LoginThrottle;
 use OdontoApp\IdentityAccess\Application\Port\PasswordHasher;
 use OdontoApp\IdentityAccess\Application\Port\PermissionStore;
 use OdontoApp\IdentityAccess\Application\Port\SessionAuthenticator;
+use OdontoApp\IdentityAccess\Application\Port\TitularChangeMailer;
+use OdontoApp\IdentityAccess\Application\Port\TitularRoster;
+use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMembers;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
 use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
 use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
@@ -30,16 +33,19 @@ use OdontoApp\IdentityAccess\Contracts\Permissions;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Account\AlwaysActiveAccountStatus;
+use OdontoApp\IdentityAccess\Infrastructure\Accounts\PostgresAccountMembers;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\AuthorizationScope;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\IdentityUserProvider;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelPasswordHasher;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelSessionAuthenticator;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\SessionCurrentActor;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailInvitationMailer;
+use OdontoApp\IdentityAccess\Infrastructure\Mail\MailTitularChangeMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresCredentialDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationLocator;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPermissionStore;
+use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresTitularRoster;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresUserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Security\CacheLoginThrottle;
 use OdontoApp\IdentityAccess\Infrastructure\Security\HmacCaptchaChallenges;
@@ -62,6 +68,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         LoginThrottle::class => CacheLoginThrottle::class,
         AccountStatusReader::class => AlwaysActiveAccountStatus::class,
         PermissionStore::class => PostgresPermissionStore::class,
+        TitularRoster::class => PostgresTitularRoster::class,
     ];
 
     /** @var array<class-string, class-string> */
@@ -69,6 +76,9 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         // Holds the guard and the session store of the current request: never cached.
         SessionAuthenticator::class => LaravelSessionAuthenticator::class,
         Authorizer::class => PermissionAuthorizer::class,
+        // The use cases behind it take the operator of each request.
+        AccountMembers::class => PostgresAccountMembers::class,
+        TitularChangeMailer::class => MailTitularChangeMailer::class,
     ];
 
     public function register(): void

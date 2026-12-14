@@ -113,8 +113,9 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `INVITATION_NOT_FOUND` | `NotFound` | Convite não encontrado. Confira o link ou peça um novo convite. | Token malformado ou desconhecido. Não diz qual dos dois |
 | `INVITATION_EXPIRED` | `BusinessRule` | Este convite expirou. Peça um novo convite a quem convidou você. | Mais de 72 h, RN-IAM-010 |
 | `INVITATION_ALREADY_USED` | `Conflict` | Este convite já foi usado. Faça login com o seu e-mail e senha. | Link de uso único, RN-IAM-010 |
+| `INVITATION_REVOKED` | `BusinessRule` | Este convite foi substituído por um mais recente. Use o link do último e-mail que você recebeu. | O backoffice reenviou o convite do titular; o anterior deixa de valer (RN-BKO-021) |
 | `EMAIL_IN_USE` | `Conflict` | Este e-mail já tem acesso ao OdontoApp. Use outro e-mail. | RN-IAM-011 e RN-IAM-019: um login por e-mail em toda a plataforma (D-027) |
-| `TITULAR_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um titular. A troca de titular é feita pelo backoffice. | RN-IAM-014 |
+| `TITULAR_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um titular. A troca de titular é feita pelo backoffice. | RN-IAM-014. Também no reenvio do convite depois que o titular aceitou (RN-BKO-021) |
 | `USER_NOT_FOUND` | `NotFound` | Usuário não encontrado. | Usuário inexistente ou de outra conta (RN-IAM-001) |
 | `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | O mesmo código de Clinics: convite do titular para clínica inexistente |
 | `INVALID_CREDENTIALS` | `BusinessRule` | E-mail ou senha incorretos. | Login. A mesma resposta para e-mail desconhecido e senha errada (RN-IAM-017) |
@@ -151,8 +152,13 @@ Estes códigos aparecem nas telas do backoffice e nos comandos de operador, não
 | `OPERATOR_PASSWORD_ALREADY_CHANGED` | `Conflict` | A senha provisória já foi trocada. | Troca de senha provisória repetida (RN-BKO-011) |
 | `OPERATOR_EMAIL_IN_USE` | `Conflict` | Já existe um operador com este e-mail. | Comando `create` (RN-BKO-008) |
 | `OPERATOR_NOT_FOUND` | `NotFound` | Operador não encontrado. | Comandos de operador com e-mail desconhecido |
-| `REASON_REQUIRED` | `BusinessRule` | Informe o motivo. | Comandos `deactivate`, `reset-password` e `reset-2fa` sem motivo (RN-BKO-010). Violação no campo `reason` |
+| `REASON_REQUIRED` | `BusinessRule` | Informe o motivo. | Comandos `deactivate`, `reset-password` e `reset-2fa`, troca de contratante e troca de titular sem motivo (RN-BKO-010, RN-BKO-016). Violação no campo `reason` |
 | `REASON_TOO_LONG` | `BusinessRule` | O motivo pode ter no máximo 500 caracteres. | Idem, campo `reason` |
+| `OPERATOR_REQUIRED` | `NotAllowed` | Esta ação é feita só no backoffice, por um operador conectado. | Caso de uso `#[RequiresOperator]` chamado sem operador na sessão do backoffice (T-099) |
+| `TITULAR_NOT_FOUND` | `Conflict` | Esta conta ainda não tem titular. Envie de novo o convite do titular. | Troca de titular em conta sem titular (RN-BKO-025) |
+| `TITULAR_UNCHANGED` | `BusinessRule` | Este usuário já é o titular da conta. | Troca de titular para o próprio titular (RN-BKO-025) |
+
+Nas telas de contas também aparecem códigos dos módulos: `VALIDATION_FAILED` com as violações de cada campo, `CLINIC_DOCUMENT_IN_USE`, `CLINIC_NOT_FOUND`, `EMAIL_IN_USE`, `TITULAR_ALREADY_EXISTS`, `USER_NOT_FOUND` e `VERSION_CONFLICT`. A troca de contratante e a troca de titular pedem o código do autenticador e respondem `STEP_UP_REQUIRED` sem ele.
 
 Pelo HTTP, o host do backoffice responde **404** a IP fora da lista e a rota que não é do painel (RN-BKO-002). Não há corpo `problem+json`: o host parece não existir.
 

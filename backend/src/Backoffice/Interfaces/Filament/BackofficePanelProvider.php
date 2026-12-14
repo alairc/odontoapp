@@ -18,6 +18,9 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use OdontoApp\Backoffice\Infrastructure\Auth\LaravelOperatorSession;
+use OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts\AccountPage;
+use OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts\AccountsPage;
+use OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts\CreateAccountPage;
 use OdontoApp\Backoffice\Interfaces\Filament\Pages\ChangeProvisionalPasswordPage;
 use OdontoApp\Backoffice\Interfaces\Filament\Pages\EnrollAuthenticatorPage;
 use OdontoApp\Backoffice\Interfaces\Filament\Pages\Home;
@@ -44,7 +47,7 @@ final class BackofficePanelProvider extends PanelProvider
             ->colors(['primary' => Color::Teal])
             ->authGuard(LaravelOperatorSession::GUARD)
             ->login(OperatorLogin::class)
-            ->pages([Home::class])
+            ->pages([Home::class, AccountsPage::class, CreateAccountPage::class, AccountPage::class])
             ->routes(static function (): void {
                 Route::name('auth.')->group(static function (): void {
                     Route::get('entrar/senha', ChangeProvisionalPasswordPage::class)->name('change-password');

@@ -9,10 +9,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use OdontoApp\Backoffice\Application\Session\GetCurrentOperator;
 
-/**
- * Home of the backoffice. The screens of the accounts come in the next
- * delivery (phase 2, delivery 5).
- */
+/** Home of the backoffice: who is logged in, and the way to the accounts. */
 final class Home extends Page
 {
     protected static ?string $slug = '/';
@@ -40,6 +37,7 @@ final class Home extends Page
         return $schema->components([
             Text::make("Olá, {$this->operatorName}."),
             Text::make("Códigos de recuperação ainda não usados: {$this->recoveryCodesLeft}."),
+            Text::make('Para criar, buscar e editar contas, use o menu Contas.'),
         ]);
     }
 }

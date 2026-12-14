@@ -7,6 +7,7 @@ namespace Tests\Support\Clinics;
 use OdontoApp\Clinics\Application\RegisterClinic\RegisterClinic;
 use OdontoApp\Clinics\Application\RegisterClinic\RegisterClinicCommand;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use Tests\Support\Backoffice\AsOperator;
 
 /**
  * Fictitious data of a valid account (no real person or company): documents
@@ -19,6 +20,23 @@ final class ClinicInput
     public const string OTHER_CNPJ = '12.ABC.345/01DE-35';
 
     public const string CPF = '529.982.247-25';
+
+    /** A valid, fictitious CNPJ for each number: base 90.000.nnn/0001 with its check digits. */
+    public static function cnpj(int $number): string
+    {
+        $digits = array_map('intval', str_split(sprintf('90%06d0001', $number)));
+
+        foreach ([[5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]] as $weights) {
+            $sum = 0;
+            foreach ($weights as $i => $weight) {
+                $sum += $digits[$i] * $weight;
+            }
+            $rest = $sum % 11;
+            $digits[] = $rest < 2 ? 0 : 11 - $rest;
+        }
+
+        return implode('', $digits);
+    }
 
     /**
      * @return array{cep: string, street: string, number: string, complement: ?string, district: string, city: string, state: string}
@@ -54,7 +72,6 @@ final class ClinicInput
             'commercialAddress' => self::address(['street' => 'Avenida Central', 'number' => '2000', 'complement' => null]),
             'invoiceEmail' => 'Financeiro@Sorriso.example',
             'timeZone' => null,
-            'registeredBy' => new Uuid('01936a00-0000-7000-8000-0000000000bb'),
             ...$overrides,
         ]);
     }
@@ -74,9 +91,9 @@ final class ClinicInput
         ]);
     }
 
-    /** Registers the account through the use case; returns its clinic_id. */
+    /** Registers the account through the use case, as an operator of the backoffice; returns its clinic_id. */
     public static function register(?RegisterClinicCommand $command = null): Uuid
     {
-        return app(RegisterClinic::class)->handle($command ?? self::company());
+        return AsOperator::run(static fn (): Uuid => app(RegisterClinic::class)->handle($command ?? self::company()));
     }
 }

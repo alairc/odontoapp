@@ -16,6 +16,7 @@ use OdontoApp\IdentityAccess\Domain\UserKind;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use Tests\Support\Backoffice\AsOperator;
 use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\Tenancy\InTenant;
 
@@ -60,7 +61,6 @@ final class IdentityInput
             'agendaColor' => 'blue',
             'croNumber' => '12345',
             'croState' => 'SP',
-            'invitedBy' => new Uuid('01936a00-0000-7000-8000-0000000000bb'),
             ...$overrides,
         ]);
     }
@@ -83,7 +83,7 @@ final class IdentityInput
     public static function inviteTitular(Uuid $clinicId, array $overrides = []): string
     {
         $mailer = self::mailer();
-        app(InviteTitular::class)->handle(self::titular($clinicId, $overrides));
+        AsOperator::run(static fn () => app(InviteTitular::class)->handle(self::titular($clinicId, $overrides)));
 
         return $mailer->last()->token;
     }

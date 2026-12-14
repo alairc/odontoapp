@@ -23,4 +23,12 @@ interface InvitationRepository
      * @throws DomainException INVITATION_NOT_FOUND (404), also for another clinic's invitation
      */
     public function get(Uuid $id): Invitation;
+
+    /**
+     * The invitations of the titular still waiting: not accepted, not revoked,
+     * expired or not (RN-BKO-025), oldest first.
+     *
+     * @return list<Invitation>
+     */
+    public function pendingForTitular(): array;
 }

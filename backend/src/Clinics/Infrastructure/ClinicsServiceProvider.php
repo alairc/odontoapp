@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace OdontoApp\Clinics\Infrastructure;
 
 use Illuminate\Support\ServiceProvider;
+use OdontoApp\Clinics\Contracts\Accounts\ClinicAccounts;
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
 use OdontoApp\Clinics\Domain\ClinicRepository;
+use OdontoApp\Clinics\Infrastructure\Accounts\PostgresClinicAccounts;
 use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicDirectory;
 use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicRepository;
 
@@ -17,5 +19,11 @@ final class ClinicsServiceProvider extends ServiceProvider
     public array $singletons = [
         ClinicRepository::class => PostgresClinicRepository::class,
         ClinicDirectory::class => PostgresClinicDirectory::class,
+    ];
+
+    /** @var array<class-string, class-string> */
+    public array $bindings = [
+        // Not a singleton: the use cases behind it take the operator of each request.
+        ClinicAccounts::class => PostgresClinicAccounts::class,
     ];
 }

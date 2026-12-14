@@ -65,6 +65,36 @@ final class RlsCatalog
     }
 
     /**
+     * Every view with a clinic_id column, as "schema.view".
+     *
+     * @return list<string>
+     */
+    public static function accountViews(ConnectionInterface $db): array
+    {
+        return array_map(static fn (object $view): string => "{$view->schema}.{$view->name}", self::views($db));
+    }
+
+    /**
+     * T-100: a view runs as its owner unless it has security_invoker, so it reads
+     * every account (the owner lookup policy). Such a view is only for the
+     * backoffice: odonto_app, which serves the clinics, may not read it.
+     *
+     * @return list<string>
+     */
+    public static function viewViolations(ConnectionInterface $db): array
+    {
+        $found = [];
+
+        foreach (self::views($db) as $view) {
+            if (! $view->invoker && $view->app_reads) {
+                $found[] = "{$view->schema}.{$view->name}: view sem security_invoker legível por odonto_app (atravessa as contas)";
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * Privileges of odonto_backoffice on the forbidden schemas that exist.
      *
      * @return list<string>
@@ -145,6 +175,26 @@ final class RlsCatalog
     private static function isOwnerLookup(object $policy, string $owner): bool
     {
         return $policy->cmd === 'SELECT' && $policy->roles === $owner;
+    }
+
+    /**
+     * @return list<object{schema: string, name: string, invoker: bool, app_reads: bool}>
+     */
+    private static function views(ConnectionInterface $db): array
+    {
+        /** @var list<object{schema: string, name: string, invoker: bool, app_reads: bool}> */
+        return $db->select(
+            "select n.nspname as schema, c.relname as name,
+                    coalesce('security_invoker=true' = any(c.reloptions), false) or coalesce('security_invoker=on' = any(c.reloptions), false) as invoker,
+                    has_table_privilege('odonto_app', c.oid, 'SELECT') as app_reads
+               from pg_class c
+               join pg_namespace n on n.oid = c.relnamespace
+               join pg_attribute a on a.attrelid = c.oid and a.attname = 'clinic_id' and not a.attisdropped
+              where c.relkind in ('v', 'm')
+                and n.nspname not in ('pg_catalog', 'information_schema')
+                and n.nspname not like 'pg\\_%'
+              order by 1, 2"
+        );
     }
 
     /**

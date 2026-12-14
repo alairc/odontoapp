@@ -27,10 +27,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *    would otherwise reach the panel from outside the IP allowlist;
  * 3. the session uses a cookie of its own, "__Host-" when secure, strict, and
  *    30 minutes of inactivity (RN-BKO-001, RN-BKO-007): the cookie of the app
- *    is never read here, and the backoffice cookie never goes to the app.
+ *    is never read here, and the backoffice cookie never goes to the app;
+ * 4. the default database connection is the backoffice one, odonto_backoffice,
+ *    for the whole request (T-099), and the app's again at the end.
  */
 final readonly class GuardBackofficeHost
 {
+    /** The connection of odonto_backoffice (config/database.php); the Interfaces never reach Persistence. */
+    public const string CONNECTION = 'pgsql_backoffice';
+
     public function __construct(
         private Config $config,
         private Router $router,
@@ -73,6 +78,9 @@ final readonly class GuardBackofficeHost
             'session.http_only' => true,
             'session.lifetime' => 30,
             'session.expire_on_close' => true,
+            // The use cases of the modules run on the backoffice role here (T-099):
+            // the grants of odonto_backoffice and tenant_isolation bound them.
+            'database.default' => self::CONNECTION,
         ];
         $previous = [];
         foreach (array_keys($session) as $key) {

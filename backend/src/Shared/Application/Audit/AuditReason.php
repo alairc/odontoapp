@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace OdontoApp\Backoffice\Application;
+namespace OdontoApp\Shared\Application\Audit;
 
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\Violation;
 
-/** The reason a command or action records in the audit (RN-BKO-010). */
+/** The reason an operator's command or action records in the audit (RN-BKO-010, RN-BKO-016). */
 final class AuditReason
 {
     public const int MAX_LENGTH = 500;

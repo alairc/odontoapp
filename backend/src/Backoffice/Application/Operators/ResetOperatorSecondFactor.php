@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace OdontoApp\Backoffice\Application\Operators;
 
-use OdontoApp\Backoffice\Application\AuditReason;
 use OdontoApp\Backoffice\Application\Port\BackofficeAudit;
 use OdontoApp\Backoffice\Application\Port\BackofficeAuditEntry;
 use OdontoApp\Backoffice\Application\Port\BackofficeTransaction;
 use OdontoApp\Backoffice\Application\Port\OperatorRepository;
+use OdontoApp\Shared\Application\Audit\AuditReason;
 use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;

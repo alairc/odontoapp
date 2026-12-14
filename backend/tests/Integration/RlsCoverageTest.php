@@ -223,3 +223,27 @@ test('ADR-0004: a grant to odonto_backoffice on a clinical schema is reported (s
         'odonto_backoffice: UPDATE em clinical.records',
     ]);
 });
+
+test('T-100: the views that cross accounts are only for odonto_backoffice; odonto_app reads none of them', function (): void {
+    $db = DB::connection(TestCase::MIGRATOR);
+
+    expect(RlsCatalog::accountViews($db))->toContain('clinics.backoffice_accounts', 'identity.backoffice_account_members')
+        ->and(RlsCatalog::viewViolations($db))->toBe([])
+        ->and($db->scalar("select has_table_privilege('odonto_backoffice', 'clinics.backoffice_accounts', 'SELECT')"))->toBeTrue()
+        ->and($db->scalar("select has_table_privilege('odonto_backoffice', 'identity.backoffice_account_members', 'SELECT')"))->toBeTrue();
+});
+
+test('T-100: a view of an owner readable by odonto_app is reported; with security_invoker it is not (self-test)', function (): void {
+    $found = withScratchTables(function (ConnectionInterface $db): array {
+        $db->statement('create view testing.all_records as select clinic_id from testing.tenant_records');
+        $db->statement('grant select on testing.all_records to odonto_app');
+        $db->statement('create view testing.own_records with (security_invoker = true) as select clinic_id from testing.tenant_records');
+        $db->statement('grant select on testing.own_records to odonto_app');
+        $db->statement('create view testing.backoffice_records as select clinic_id from testing.tenant_records');
+        $db->statement('revoke all on testing.backoffice_records from public');
+
+        return array_values(array_filter(RlsCatalog::viewViolations($db), static fn (string $violation): bool => str_starts_with($violation, 'testing.')));
+    });
+
+    expect($found)->toBe(['testing.all_records: view sem security_invoker legível por odonto_app (atravessa as contas)']);
+});

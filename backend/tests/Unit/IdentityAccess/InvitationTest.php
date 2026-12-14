@@ -134,3 +134,49 @@ test('RN-IAM-010: a malformed token is answered as an unknown invitation', funct
     'trailing newline' => [str_repeat('a', 43)."\n"],
     'empty' => [''],
 ]);
+
+test('RN-BKO-021: a revoked invitation stops working; revoking twice keeps the first moment', function (): void {
+    $invitation = ($this->issue)(true);
+    $later = $this->now->modify('+1 hour');
+
+    $invitation->revoke($this->now);
+    $invitation->revoke($later);
+    $error = Violated::error(fn () => $invitation->accept(new Uuid('01936a00-0000-7000-8000-0000000000d1'), $this->now));
+
+    expect($invitation->revokedAt())->toBe($this->now)
+        ->and($error->errorCode)->toBe('INVITATION_REVOKED')
+        ->and($error->kind)->toBe(ErrorKind::BusinessRule)
+        ->and($invitation->acceptedAt())->toBeNull();
+});
+
+test('RN-BKO-021: an accepted invitation cannot be revoked', function (): void {
+    $invitation = ($this->issue)(true);
+    $invitation->accept(new Uuid('01936a00-0000-7000-8000-0000000000d1'), $this->now);
+
+    $error = Violated::error(fn () => $invitation->revoke($this->now));
+
+    expect($error->errorCode)->toBe('INVITATION_ALREADY_USED')
+        ->and($invitation->revokedAt())->toBeNull();
+});
+
+test('RN-IAM-010: an accepted invitation reports already used before revoked', function (): void {
+    $invitation = Invitation::restore(
+        new Uuid('01936a00-0000-7000-8000-000000000101'),
+        $this->clinic,
+        str_repeat('a', 64),
+        new Email('joana@sorriso.example'),
+        MemberProfile::fromInput('Joana Lima', 'collaborator'),
+        true,
+        null,
+        $this->now,
+        $this->now->modify('+72 hours'),
+        $this->now,
+        new Uuid('01936a00-0000-7000-8000-0000000000d1'),
+        // Both marks, which the CHECK of the table never lets happen: the used one wins.
+        $this->now,
+        2,
+    );
+
+    expect(Violated::error(fn () => $invitation->assertUsable($this->now))->errorCode)->toBe('INVITATION_ALREADY_USED')
+        ->and($invitation->version())->toBe(2);
+});

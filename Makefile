@@ -18,7 +18,8 @@ DC      := docker compose $(COMPOSE_FILES)
 RUN     := $(DC) run --rm -T app
 EXEC    := $(DC) exec app
 ARTISAN := $(RUN) php artisan
-PEST    := $(RUN) vendor/bin/pest
+# 1G as in coverage: the architecture suite parses the whole src/ and outgrows the 256M of the image.
+PEST    := $(RUN) php -d memory_limit=1G vendor/bin/pest
 # --build: in CI the image carries the code, so it must be rebuilt before each use.
 FRONT   := $(DC) run --rm -T --build frontend
 E2E     := $(DC) --profile e2e
@@ -78,8 +79,8 @@ seed-demo: ## Dados fictícios de demonstração (nunca dados do legado)
 
 ##@ Qualidade
 .PHONY: test test-unit test-integration test-feature test-contract test-arch test-concurrency coverage mutate lint format stan qa rn-coverage images-check
-test: ## Todas as suítes de testes
-	$(PEST)
+test: ## Todas as suítes de testes; f="tests/… --filter=…" roda só uma parte
+	$(PEST) $(f)
 
 test-unit: ## Suíte Unit
 	$(PEST) --testsuite=Unit

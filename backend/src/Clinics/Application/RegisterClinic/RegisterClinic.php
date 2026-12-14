@@ -11,7 +11,8 @@ use OdontoApp\Clinics\Domain\ValueObject\ClinicProfile;
 use OdontoApp\Clinics\Domain\ValueObject\Contractor;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
-use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
+use OdontoApp\Shared\Application\Authorization\OperatorGate;
+use OdontoApp\Shared\Application\Authorization\RequiresOperator;
 use OdontoApp\Shared\Application\Messaging\EventPublisher;
 use OdontoApp\Shared\Application\Tenancy\Tenant;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
@@ -22,15 +23,15 @@ use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
 /**
- * Registers a new account (RN-IAM-002, RN-IAM-003). In phase 2 it is called by the
- * backoffice and the account is born active (D-033); the titular comes from
- * IdentityAccess.
+ * Registers a new account (RN-IAM-002, RN-IAM-003, RN-BKO-020). Only an operator
+ * of the backoffice does it; in phase 2 the account is born active (D-033) and
+ * the titular comes from IdentityAccess.
  *
  * The clinic is saved from inside its own tenant: its row, the integration event
  * and the audit entry all carry the new clinic_id and pass RLS (ADR-0004), in one
  * transaction.
  */
-#[NoPermissionRequired(reason: 'Operator action of the backoffice; the operator is checked by the backoffice guard (ADR-0016, delivery 4).')]
+#[RequiresOperator]
 final readonly class RegisterClinic
 {
     public function __construct(
@@ -39,16 +40,18 @@ final readonly class RegisterClinic
         private EventPublisher $events,
         private AuditTrail $audit,
         private TenantContext $tenant,
+        private OperatorGate $operators,
         private Clock $clock,
     ) {}
 
     /**
      * @return Uuid the new clinic_id
      *
-     * @throws DomainException VALIDATION_FAILED with every broken field, or CLINIC_DOCUMENT_IN_USE
+     * @throws DomainException OPERATOR_REQUIRED, VALIDATION_FAILED with every broken field, or CLINIC_DOCUMENT_IN_USE
      */
     public function handle(RegisterClinicCommand $command): Uuid
     {
+        $operator = $this->operators->operatorId();
         $violations = new Violations;
 
         $contractor = $violations->collectAll(static fn (): Contractor => Contractor::fromInput(
@@ -75,7 +78,7 @@ final readonly class RegisterClinic
 
         return $this->tenant->run(
             new Tenant($id, $profile->timeZone),
-            fn (): Uuid => $this->transactions->transactional(function () use ($id, $contractor, $profile, $command): Uuid {
+            fn (): Uuid => $this->transactions->transactional(function () use ($id, $contractor, $profile, $operator): Uuid {
                 $now = $this->clock->now();
                 $clinic = Clinic::register($id, $contractor, $profile, Uuid::generate($this->clock), $now);
 
@@ -96,7 +99,7 @@ final readonly class RegisterClinic
                     'clinics.clinic_registered',
                     'clinics.clinic',
                     $id,
-                    $command->registeredBy,
+                    $operator,
                     ['contractor_type' => $contractor->type->value],
                 ));
 

@@ -5,13 +5,16 @@ declare(strict_types=1);
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLetter;
+use OdontoApp\IdentityAccess\Application\Port\TitularChangeNotice;
+use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMember;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailInvitationMailer;
+use OdontoApp\IdentityAccess\Infrastructure\Mail\MailTitularChangeMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Security\HmacCaptchaChallenges;
 use OdontoApp\Shared\Domain\Time\FrozenClock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use Tests\Support\IdentityAccess\Captcha;
 
-mutates(HmacCaptchaChallenges::class, MailInvitationMailer::class);
+mutates(HmacCaptchaChallenges::class, MailInvitationMailer::class, MailTitularChangeMailer::class);
 
 beforeEach(function (): void {
     $this->clock = new FrozenClock('2026-12-12 09:00:00', 'America/Sao_Paulo');
@@ -91,3 +94,29 @@ test('RN-IAM-010: the invitation e-mail carries the link, the clinic, the role a
     'titular' => [true, 'como titular da conta'],
     'team' => [false, 'para a equipe'],
 ]);
+
+test('RN-BKO-025: after a titular change both people get an e-mail, the old titular told to report a change not recognized', function (): void {
+    config(['mail.default' => 'array']);
+    $mailer = app('mail.manager')->mailer('array');
+    $maria = new AccountMember(new Uuid('01936a00-0000-7000-8000-0000000000a1'), 'Maria Teles', 'maria.teles@sorriso.example', 'professional', false);
+    $rui = new AccountMember(new Uuid('01936a00-0000-7000-8000-0000000000a2'), 'Rui Almeida', 'rui.dentista@sorriso.example', 'professional', true);
+
+    (new MailTitularChangeMailer($mailer))->send(new TitularChangeNotice('Clínica Sorriso', $maria, $rui));
+
+    $messages = array_map(
+        static fn ($sent) => $sent->getOriginalMessage(),
+        iterator_to_array($mailer->getSymfonyTransport()->messages(), false),
+    );
+
+    expect($messages)->toHaveCount(2)
+        ->and($messages[0]->getTo()[0]->getAddress())->toBe('maria.teles@sorriso.example')
+        ->and($messages[0]->getSubject())->toBe('Você deixou de ser titular da Clínica Sorriso')
+        ->and($messages[0]->getTextBody())->toContain('Olá, Maria Teles.')
+        ->and($messages[0]->getTextBody())->toContain('para Rui Almeida')
+        ->and($messages[0]->getTextBody())->toContain('mesmas permissões de hoje')
+        ->and($messages[0]->getTextBody())->toContain('Se você não reconhece esta mudança')
+        ->and($messages[1]->getTo()[0]->getAddress())->toBe('rui.dentista@sorriso.example')
+        ->and($messages[1]->getTo()[0]->getName())->toBe('Rui Almeida')
+        ->and($messages[1]->getSubject())->toBe('Você agora é titular da Clínica Sorriso')
+        ->and($messages[1]->getTextBody())->toContain('decide as permissões dos outros usuários');
+});

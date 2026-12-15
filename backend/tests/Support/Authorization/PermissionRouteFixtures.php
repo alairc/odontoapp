@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Support\Authorization;
 
+use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
+use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
 
 /**
@@ -23,6 +26,10 @@ final class PermissionRouteFixtures
         return [
             'POST api/v1/users/invitations' => InviteUserFixture::class,
             'GET api/v1/users/{user}/permissions' => UserPermissionsFixture::class,
+            'GET api/v1/users' => EmptyCallFixture::class,
+            'DELETE api/v1/users/{user}' => RemoveUserFixture::class,
+            'DELETE api/v1/users/invitations/{invitation}' => PendingInvitationFixture::class,
+            'POST api/v1/users/invitations/{invitation}/resend' => PendingInvitationFixture::class,
         ];
     }
 }

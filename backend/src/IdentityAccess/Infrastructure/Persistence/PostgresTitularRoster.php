@@ -29,6 +29,8 @@ final readonly class PostgresTitularRoster implements TitularRoster
     {
         $rows = $this->query()
             ->select(['user_id', 'name', 'email', 'kind', 'is_titular'])
+            // A removed user is not a member and never becomes the titular (RN-IAM-036).
+            ->whereNull('deactivated_at')
             ->orderByDesc('is_titular')
             ->orderBy('name')
             ->orderBy('user_id')
@@ -47,6 +49,7 @@ final readonly class PostgresTitularRoster implements TitularRoster
             $updated = $this->query()
                 ->where('user_id', $userId->value)
                 ->where('is_titular', $was)
+                ->whereNull('deactivated_at')
                 ->increment('version', 1, [
                     'is_titular' => $becomes,
                     'updated_at' => Timestamp::of($now),

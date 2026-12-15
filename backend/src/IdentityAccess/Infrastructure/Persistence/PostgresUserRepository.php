@@ -78,6 +78,7 @@ final readonly class PostgresUserRepository implements UserRepository
                 'cro_state' => $user->profile()->cro?->state->value,
                 'password_hash' => $user->passwordHash()->value,
                 'password_changed_at' => Timestamp::of($user->passwordChangedAt()),
+                'deactivated_at' => $user->deactivatedAt() === null ? null : Timestamp::of($user->deactivatedAt()),
                 'version' => $user->version() + 1,
                 'updated_at' => Timestamp::of($user->updatedAt()),
             ]);
@@ -108,6 +109,7 @@ final readonly class PostgresUserRepository implements UserRepository
             Timestamp::parse($row->password_changed_at),
             Timestamp::parse($row->updated_at),
             (int) $row->version,
+            $row->deactivated_at === null ? null : Timestamp::parse($row->deactivated_at),
         );
     }
 

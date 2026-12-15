@@ -99,6 +99,14 @@ final class IdentityInput
     }
 
     /** A collaborator of the account, invited by the titular, who accepted. */
+    /** An invitation of a collaborator, not yet accepted; returns its ID. */
+    public static function pendingInvitationOf(Uuid $clinicId, Uuid $invitedBy, string $email = 'convite.pendente@sorriso.example'): Uuid
+    {
+        self::inviteCollaborator($clinicId, $invitedBy, ['email' => $email]);
+
+        return self::mailer()->last()->invitationId;
+    }
+
     public static function collaboratorOf(Uuid $clinicId, Uuid $titular, string $email = 'joana.recepcao@sorriso.example'): Uuid
     {
         return self::accept(self::inviteCollaborator($clinicId, $titular, ['email' => $email]));

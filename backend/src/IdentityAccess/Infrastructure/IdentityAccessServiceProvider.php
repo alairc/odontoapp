@@ -19,6 +19,7 @@ use OdontoApp\IdentityAccess\Application\Port\CredentialDirectory;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLocator;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
 use OdontoApp\IdentityAccess\Application\Port\LoginThrottle;
+use OdontoApp\IdentityAccess\Application\Port\MemberDirectory;
 use OdontoApp\IdentityAccess\Application\Port\PasswordHasher;
 use OdontoApp\IdentityAccess\Application\Port\PermissionStore;
 use OdontoApp\IdentityAccess\Application\Port\SessionAuthenticator;
@@ -44,6 +45,7 @@ use OdontoApp\IdentityAccess\Infrastructure\Mail\MailTitularChangeMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresCredentialDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationLocator;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationRepository;
+use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresMemberDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPermissionStore;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresTitularRoster;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresUserRepository;
@@ -69,6 +71,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         AccountStatusReader::class => AlwaysActiveAccountStatus::class,
         PermissionStore::class => PostgresPermissionStore::class,
         TitularRoster::class => PostgresTitularRoster::class,
+        MemberDirectory::class => PostgresMemberDirectory::class,
     ];
 
     /** @var array<class-string, class-string> */

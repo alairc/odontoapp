@@ -87,7 +87,7 @@ final class Invitation extends AggregateRoot
         }
 
         if ($this->revokedAt !== null) {
-            throw DomainException::businessRule('INVITATION_REVOKED', 'Este convite foi substituído por um mais recente. Use o link do último e-mail que você recebeu.');
+            throw DomainException::businessRule('INVITATION_REVOKED', 'Este convite não vale mais: foi cancelado ou trocado por um mais recente. Use o link do último e-mail que você recebeu ou peça um novo convite a quem convidou você.');
         }
 
         if ($now >= $this->expiresAt) {

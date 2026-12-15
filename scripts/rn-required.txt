@@ -53,3 +53,7 @@ RN-BKO-025 troca de titular entre usuários da conta, com motivo e 2FA
 CA-BKO-008 o backoffice só usa os Contracts\Accounts de Clinics e IdentityAccess
 T-099 casos de uso do operador (#[RequiresOperator]) no papel odonto_backoffice
 T-100 views entre contas só para odonto_backoffice
+
+# Fase 2, entrega 6
+RN-IAM-015 remover usuário desativa o acesso na hora e mantém o nome
+RN-IAM-036 quem remove e reativa, e-mail reservado, convite cancelado

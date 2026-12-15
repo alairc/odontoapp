@@ -113,7 +113,7 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `INVITATION_NOT_FOUND` | `NotFound` | Convite não encontrado. Confira o link ou peça um novo convite. | Token malformado ou desconhecido. Não diz qual dos dois |
 | `INVITATION_EXPIRED` | `BusinessRule` | Este convite expirou. Peça um novo convite a quem convidou você. | Mais de 72 h, RN-IAM-010 |
 | `INVITATION_ALREADY_USED` | `Conflict` | Este convite já foi usado. Faça login com o seu e-mail e senha. | Link de uso único, RN-IAM-010 |
-| `INVITATION_REVOKED` | `BusinessRule` | Este convite foi substituído por um mais recente. Use o link do último e-mail que você recebeu. | O backoffice reenviou o convite do titular; o anterior deixa de valer (RN-BKO-021) |
+| `INVITATION_REVOKED` | `BusinessRule` | Este convite não vale mais: foi cancelado ou trocado por um mais recente. Use o link do último e-mail que você recebeu ou peça um novo convite a quem convidou você. | O convite foi cancelado ou reenviado, na clínica (RN-IAM-036) ou no backoffice (RN-BKO-021); o link anterior deixa de valer |
 | `EMAIL_IN_USE` | `Conflict` | Este e-mail já tem acesso ao OdontoApp. Use outro e-mail. | RN-IAM-011 e RN-IAM-019: um login por e-mail em toda a plataforma (D-027) |
 | `TITULAR_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um titular. A troca de titular é feita pelo backoffice. | RN-IAM-014. Também no reenvio do convite depois que o titular aceitou (RN-BKO-021) |
 | `USER_NOT_FOUND` | `NotFound` | Usuário não encontrado. | Usuário inexistente ou de outra conta (RN-IAM-001) |
@@ -127,6 +127,10 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `PERMISSION_CHANGE_NOT_ALLOWED` | `NotAllowed` | Ninguém altera as próprias permissões. / As permissões do titular não podem ser alteradas: ele tem todas, sempre. | As próprias permissões ou as do titular (RN-IAM-023, CA-IAM-005) |
 | `PERMISSION_MANAGEMENT_NOT_ALLOWED` | `NotAllowed` | Só o titular e os profissionais alteram permissões de outros usuários. / Só o titular altera as permissões de outro profissional. | Colaborador alterando permissões, ou profissional alterando as de outro profissional (RN-IAM-022, D-031, CA-IAM-004) |
 | `USER_KIND_CHANGE_NOT_ALLOWED` | `NotAllowed` | Só o titular e os profissionais mudam o tipo de um usuário. / Só o titular muda o tipo de um profissional. | Mudança de tipo fora da prerrogativa (RN-IAM-024, D-031) |
+| `USER_REMOVAL_NOT_ALLOWED` | `NotAllowed` | Ninguém remove o próprio usuário. / O titular da conta não pode ser removido. / Só o titular remove um profissional. | Remoção fora da prerrogativa (RN-IAM-036, D-057); além disso, remover exige `users.delete` |
+| `USER_REACTIVATION_NOT_ALLOWED` | `NotAllowed` | Só o titular reativa um usuário removido. | Reativação por quem não é o titular (RN-IAM-036) |
+| `USER_ALREADY_REMOVED` | `Conflict` | Este usuário já foi removido. | Remover de novo (RN-IAM-036) |
+| `USER_NOT_REMOVED` | `Conflict` | Este usuário está ativo. | Reativar um usuário ativo (RN-IAM-036) |
 
 **Login bloqueado.** Após 5 falhas em 1 minuto para o mesmo e-mail e IP, o login responde **429 `TOO_MANY_REQUESTS`** (código da borda HTTP), com `Retry-After` em segundos (RN-IAM-017). O bloqueio vem antes de conferir a senha.
 

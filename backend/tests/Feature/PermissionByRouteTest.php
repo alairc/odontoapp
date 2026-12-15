@@ -29,6 +29,10 @@ test('S-08: the probe finds the routes and the key each one requires', function 
     expect($found)->toEqualCanonicalizing([
         'POST api/v1/users/invitations users.create',
         'GET api/v1/users/{user}/permissions users.view',
+        'GET api/v1/users users.view',
+        'DELETE api/v1/users/{user} users.delete',
+        'DELETE api/v1/users/invitations/{invitation} users.create',
+        'POST api/v1/users/invitations/{invitation}/resend users.create',
     ]);
 });
 

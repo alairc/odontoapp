@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\AcceptInvitationController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\CancelInvitationController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\CaptchaController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ChangePasswordController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ChangeUserKindController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ChangeUserPermissionsController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\InspectInvitationController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\InviteUserController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ListUsersController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\LoginController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\LogoutController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\MeController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\MyPermissionsController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\PermissionCatalogController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ReactivateUserController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\RemoveUserController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ResendInvitationController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\UserPermissionsController;
 use OdontoApp\Shared\Interfaces\Http\Middleware\ResolveTenant;
 
@@ -43,7 +48,12 @@ Route::middleware('auth')->group(function (): void {
     Route::put('me/password', ChangePasswordController::class);
     Route::get('me/permissions', MyPermissionsController::class);
     Route::get('permissions', PermissionCatalogController::class);
+    Route::get('users', ListUsersController::class);
+    Route::delete('users/{user}', RemoveUserController::class);
+    Route::post('users/{user}/reactivation', ReactivateUserController::class);
     Route::post('users/invitations', InviteUserController::class);
+    Route::delete('users/invitations/{invitation}', CancelInvitationController::class);
+    Route::post('users/invitations/{invitation}/resend', ResendInvitationController::class);
     Route::get('users/{user}/permissions', UserPermissionsController::class);
     Route::put('users/{user}/permissions', ChangeUserPermissionsController::class);
     Route::put('users/{user}/kind', ChangeUserKindController::class);

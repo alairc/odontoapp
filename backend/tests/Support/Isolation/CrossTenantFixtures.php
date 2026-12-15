@@ -6,6 +6,9 @@ namespace Tests\Support\Isolation;
 
 use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
+use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
+use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
 
 /**
@@ -25,6 +28,10 @@ final class CrossTenantFixtures
             'GET api/v1/users/{user}/permissions' => UserPermissionsFixture::class,
             'PUT api/v1/users/{user}/permissions' => ChangeUserPermissionsFixture::class,
             'PUT api/v1/users/{user}/kind' => ChangeUserKindFixture::class,
+            'DELETE api/v1/users/{user}' => RemoveUserFixture::class,
+            'POST api/v1/users/{user}/reactivation' => ReactivateUserFixture::class,
+            'DELETE api/v1/users/invitations/{invitation}' => PendingInvitationFixture::class,
+            'POST api/v1/users/invitations/{invitation}/resend' => PendingInvitationFixture::class,
         ];
     }
 }

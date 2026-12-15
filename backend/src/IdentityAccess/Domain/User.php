@@ -9,6 +9,7 @@ use OdontoApp\IdentityAccess\Domain\Event\UserJoined;
 use OdontoApp\IdentityAccess\Domain\ValueObject\MemberProfile;
 use OdontoApp\IdentityAccess\Domain\ValueObject\PasswordHash;
 use OdontoApp\Shared\Domain\Aggregate\AggregateRoot;
+use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\ValueObject\Email;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
@@ -32,12 +33,13 @@ final class User extends AggregateRoot
         private readonly DateTimeImmutable $joinedAt,
         private DateTimeImmutable $passwordChangedAt,
         private DateTimeImmutable $updatedAt,
+        private ?DateTimeImmutable $deactivatedAt = null,
     ) {}
 
     /** The person of an accepted invitation becomes a user (RN-IAM-010). */
     public static function join(Uuid $id, Invitation $invitation, PasswordHash $passwordHash, Uuid $eventId, DateTimeImmutable $now): self
     {
-        $user = new self($id, $invitation->clinicId(), $invitation->email(), $invitation->profile(), $invitation->isForTitular(), $passwordHash, $now, $now, $now);
+        $user = new self($id, $invitation->clinicId(), $invitation->email(), $invitation->profile(), $invitation->isForTitular(), $passwordHash, $now, $now, $now, null);
         $user->recordThat(new UserJoined($eventId, $id, $now));
 
         return $user;
@@ -55,11 +57,54 @@ final class User extends AggregateRoot
         DateTimeImmutable $passwordChangedAt,
         DateTimeImmutable $updatedAt,
         int $version,
+        ?DateTimeImmutable $deactivatedAt = null,
     ): self {
-        $user = new self($id, $clinicId, $email, $profile, $titular, $passwordHash, $joinedAt, $passwordChangedAt, $updatedAt);
+        $user = new self($id, $clinicId, $email, $profile, $titular, $passwordHash, $joinedAt, $passwordChangedAt, $updatedAt, $deactivatedAt);
         $user->restoreVersion($version);
 
         return $user;
+    }
+
+    /**
+     * Removing a user deactivates them (RN-IAM-015, RN-IAM-036): login and
+     * sessions stop at once, the e-mail stays reserved and the name stays on
+     * everything they recorded. Who may do it is UserRemoval's.
+     *
+     * @throws DomainException USER_ALREADY_REMOVED (409)
+     */
+    public function deactivate(DateTimeImmutable $now): void
+    {
+        if ($this->deactivatedAt !== null) {
+            throw DomainException::conflict('USER_ALREADY_REMOVED', 'Este usuário já foi removido.');
+        }
+
+        $this->deactivatedAt = $now;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * Brings a removed user back, with the permissions they had (RN-IAM-036).
+     *
+     * @throws DomainException USER_NOT_REMOVED (409)
+     */
+    public function reactivate(DateTimeImmutable $now): void
+    {
+        if ($this->deactivatedAt === null) {
+            throw DomainException::conflict('USER_NOT_REMOVED', 'Este usuário está ativo.');
+        }
+
+        $this->deactivatedAt = null;
+        $this->updatedAt = $now;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->deactivatedAt === null;
+    }
+
+    public function deactivatedAt(): ?DateTimeImmutable
+    {
+        return $this->deactivatedAt;
     }
 
     /** The other sessions end because their stored hash no longer matches (RN-IAM-018). */

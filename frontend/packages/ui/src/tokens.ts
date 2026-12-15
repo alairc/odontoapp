@@ -1,7 +1,8 @@
 /**
- * Visual tokens of direction A, "Clínico sóbrio" (D-026,
- * docs/design/identidade-visual.md). styles.css repeats them in the Tailwind
- * @theme; tokens.test.ts keeps both in step and checks WCAG AA contrast.
+ * Visual tokens of direction A, "Clínico sóbrio" (D-026), with the modern
+ * style of D-050 (docs/design/identidade-visual.md). styles.css repeats them
+ * in the Tailwind @theme; tokens.test.ts keeps both in step and checks WCAG AA
+ * contrast.
  */
 export const colors = {
   primary: '#0B6E7F',
@@ -14,6 +15,23 @@ export const colors = {
   'border-input': '#B9C6CF',
   surface: '#FFFFFF',
   background: '#F5F8FA',
+  /** D-050: dark end and middle of the gradient (sidebar, public screens). */
+  deep: '#053038',
+  'deep-mid': '#0A5866',
+  /** D-050: highlight only on dark backgrounds (icon, focus, check); never text on light. */
+  accent: '#7FD9CB',
+  /** D-050: small text on the gradient and inactive sidebar items. */
+  'on-dark': '#D5ECF0',
+  /** D-050: table header background. */
+  'table-head': '#F7FAFB',
+} as const;
+
+/** D-050: gradients and shadows. */
+export const effects = {
+  'gradient-dark': 'linear-gradient(160deg, #053038 0%, #0A5866 55%, #0B6E7F 100%)',
+  'gradient-dark-alt': 'linear-gradient(135deg, #053038, #0B6E7F)',
+  'shadow-soft': '0 1px 2px rgba(16,40,48,.04), 0 4px 16px rgba(16,40,48,.06)',
+  'shadow-float': '0 30px 80px rgba(2,24,29,.45)',
 } as const;
 
 /** Appointment status (RN-AGE-030): background, text and mark. The label always names the status. */

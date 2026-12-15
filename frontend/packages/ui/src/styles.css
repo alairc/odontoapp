@@ -1,6 +1,7 @@
 /*
  * Shared styles of app and site: Tailwind with the tokens of direction A
- * (D-026). Values repeat src/tokens.ts; tokens.test.ts keeps them in step.
+ * (D-026) and the modern style (D-050). Values repeat src/tokens.ts;
+ * tokens.test.ts keeps them in step.
  * The font is bundled by the build (no Google Fonts: strict CSP, ADR-0006 §6).
  */
 @import 'tailwindcss';
@@ -24,10 +25,31 @@
   --color-border-input: #B9C6CF;
   --color-surface: #FFFFFF;
   --color-background: #F5F8FA;
+  --color-deep: #053038;
+  --color-deep-mid: #0A5866;
+  --color-accent: #7FD9CB;
+  --color-on-dark: #D5ECF0;
+  --color-table-head: #F7FAFB;
 
-  --radius-control: 6px;
-  --radius-card: 8px;
-  --radius-tag: 4px;
+  /* D-050: corners. */
+  --radius-control-sm: 6px;
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-panel: 20px;
+  --radius-tag: 999px;
+
+  /* D-050: shadows. */
+  --shadow-soft: 0 1px 2px rgba(16,40,48,.04), 0 4px 16px rgba(16,40,48,.06);
+  --shadow-float: 0 30px 80px rgba(2,24,29,.45);
+}
+
+/* D-050: gradients (sidebar, public screens, smaller panels). */
+@utility bg-gradient-dark {
+  background-image: linear-gradient(160deg, #053038 0%, #0A5866 55%, #0B6E7F 100%);
+}
+
+@utility bg-gradient-dark-alt {
+  background-image: linear-gradient(135deg, #053038, #0B6E7F);
 }
 
 @layer base {
@@ -35,7 +57,26 @@
     @apply bg-background font-sans text-[15px] text-text antialiased;
   }
 
+  h1,
+  h2 {
+    letter-spacing: -0.02em;
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-primary;
+  }
+
+  /* D-050: on dark backgrounds the focus uses the accent. */
+  .on-dark :focus-visible {
+    @apply outline-accent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { colors, contrast, statusColors } from './tokens';
+import { colors, contrast, effects, statusColors } from './tokens';
 
 // Vitest hands CSS imports to its CSS pipeline, so `?raw` comes back empty: read the file itself.
 const css = readFileSync(join(import.meta.dirname, 'styles.css'), 'utf8');
@@ -40,6 +40,31 @@ describe('D-026: visual tokens', () => {
 
   it.each(Object.entries(statusColors))('RN-AGE-030: the %s label text has WCAG AA contrast on its background', (_status, tone) => {
     expect(contrast(tone.text, tone.bg)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each([
+    ['surface on primary (lightest point of the gradient)', colors.surface, colors.primary],
+    ['on-dark on primary', colors['on-dark'], colors.primary],
+    ['on-dark on deep', colors['on-dark'], colors.deep],
+    ['surface on deep-mid', colors.surface, colors['deep-mid']],
+    ['accent on deep', colors.accent, colors.deep],
+    ['deep on accent (badge)', colors.deep, colors.accent],
+    ['text on table-head', colors.text, colors['table-head']],
+    ['text-muted on table-head', colors['text-muted'], colors['table-head']],
+  ])('D-050: %s has WCAG AA text contrast', (_pair, foreground, background) => {
+    expect(contrast(foreground, background)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it('D-050: accent is only for icons and focus on the gradient, never text on light backgrounds', () => {
+    expect(contrast(colors.accent, colors.primary)).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    expect(contrast(colors.accent, colors.surface)).toBeLessThan(AA_NON_TEXT);
+  });
+
+  it('D-050: styles.css declares the shadows and gradients of tokens.ts', () => {
+    expect(css).toContain(`--shadow-soft: ${effects['shadow-soft']};`);
+    expect(css).toContain(`--shadow-float: ${effects['shadow-float']};`);
+    expect(css).toContain(`background-image: ${effects['gradient-dark']};`);
+    expect(css).toContain(`background-image: ${effects['gradient-dark-alt']};`);
   });
 
   it('D-026: the focus outline (primary) is visible on surface and background', () => {

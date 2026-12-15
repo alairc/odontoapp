@@ -5,6 +5,8 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 > **Decisões do dono do produto**
 > - **D-002 (2026-12-09):** não existe "admin" na plataforma. Nenhum usuário da aplicação das clínicas tem poder fora da própria conta. A gestão das contas é feita num **backoffice separado** ([PRD-008](PRD-008-backoffice.md)).
 > - **D-004 (2026-12-09):** as permissões existem e são verificadas no servidor, mas **por padrão todo usuário tem todas**. Quem quiser restringir faz isso por usuário: o **titular da conta** e os **dentistas** podem alterar as permissões dos outros usuários.
+> - **D-047 (2026-12-10):** um login vale para uma só clínica e não há filiais na v1. 2FA opcional por usuário. Só o titular altera as permissões e o tipo de um Profissional. Colaborador sem `plans.change_responsible` segue sem criar plano.
+> - **D-055 a D-057 (2026-12-15):** 2FA opcional confirmado na v1 (substitui a D-028), em entrega própria; recuperação de senha por e-mail (RN-IAM-035); detalhes da remoção de usuário (RN-IAM-036).
 > - **D-005 (2026-12-09):** a conta nasce pelo cadastro no site (com escolha de plano de assinatura) ou pelo backoffice, e **só fica ativa após aprovação no backoffice** ([PRD-009](PRD-009-assinaturas.md)).
 
 ## 1. Como funciona hoje (legado)
@@ -37,6 +39,7 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 | RN-IAM-004 | Na **aprovação** da conta são copiados os dados iniciais padrão: tabela "Particular", grupos e procedimentos, modelos de evolução, grupos de exame, modelos de receita. | Nova |
 | RN-IAM-005 | Conta **ativa** (em teste ou paga) permite login normalmente. Conta **inadimplente** permite login, mas só para a tela de inadimplência (RN-ASS-062). Conta pendente, recusada, suspensa ou encerrada não permite login: mostra a situação e como falar com o suporte, sem revelar dados. Os dados são sempre preservados. | Nova (D-008) |
 | RN-IAM-006 | Não existe usuário com acesso a mais de uma conta "por ser admin", nem login "mestre". Operadores do backoffice **não** têm login na aplicação das clínicas. | Nova (D-002) |
+| RN-IAM-007 | Só o **titular** edita os dados da clínica (nome fantasia, endereço comercial, telefone, logotipo, fuso). | Nova (D-044, D-055) |
 
 ### 2.2 Usuários
 
@@ -51,7 +54,13 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 | RN-IAM-016 | Profissional tem cor de agenda (6 opções do legado) e CRO/UF, exigido para emitir receita e atestado. | Mantida + Nova |
 | RN-IAM-017 | Login bloqueado temporariamente após 5 tentativas erradas em 1 minuto por e-mail+IP; captcha após falhas, por desafio servido pela própria aplicação (sem script de terceiros). | Mantida + Corrigida (D-032) |
 | RN-IAM-018 | Sessão expira após 4 horas de inatividade. Troca de senha encerra as outras sessões do usuário. | Mantida + Nova |
-| RN-IAM-019 | Um usuário pertence a uma única conta. | Mantida (D-027) |
+| RN-IAM-019 | Um usuário pertence a uma única conta. Quem atende em duas clínicas tem dois usuários, com e-mails diferentes. Login para várias clínicas fica no roadmap. | Mantida (D-027, D-047) |
+| RN-IAM-031 | Na v1, o usuário não troca o próprio e-mail: em "Minha conta" ele é só leitura. | Nova (D-044, D-055) |
+| RN-IAM-032 | **2FA opcional**: cada usuário pode ativar, em "Minha conta", a verificação em duas etapas por TOTP (app autenticador, código de 6 dígitos, janela de 30 s). A ativação só se conclui com um código válido. Com o 2FA ativo, o login pede o código depois da senha. | Nova (D-047, D-055) |
+| RN-IAM-033 | Ao ativar o 2FA, o usuário recebe **10 códigos de recuperação** de uso único, mostrados uma só vez; o sistema guarda só o hash. No login, um código de recuperação substitui o do aplicativo. | Nova (D-047, D-055) |
+| RN-IAM-034 | Perda do autenticador: o **titular** redefine o 2FA de um usuário da conta, e no próximo login o usuário cadastra um novo autenticador. O 2FA do titular só é redefinido pelo backoffice. Toda redefinição fica na auditoria. | Nova (D-047, D-055) |
+| RN-IAM-035 | **Recuperação de senha por e-mail**: o pedido envia um link de uso único, válido por 60 min (só o hash do token fica no banco). A resposta é a mesma exista ou não o e-mail. Pedidos limitados por e-mail e por IP. Um pedido novo invalida o link anterior. Definir a senha nova encerra **todas** as sessões do usuário. Conta não ativa recebe o link, mas o login continua barrado (RN-IAM-005). | Nova (D-056) |
+| RN-IAM-036 | **Remover usuário** (detalhe da RN-IAM-015): exige `users.delete`; um Profissional só é removido pelo titular; o titular nunca é removido (RN-IAM-014); ninguém remove a si mesmo. Remover é desativar: o e-mail continua reservado (RN-IAM-011) e o titular pode reativar o usuário, que volta com as permissões que tinha. Convite ainda não aceito não se remove: cancela-se, e o link deixa de valer. Remoção, reativação e cancelamento ficam na auditoria. | Nova (D-057) |
 
 ### 2.3 Permissões
 
@@ -90,11 +99,11 @@ O papel `admin` do legado não vira permissão: o titular (RN-IAM-014) cumpre es
 |---|---|---|
 | RN-IAM-020 | Toda ação protegida é autorizada **no servidor, dentro do caso de uso**. Esconder botão na tela é só conforto visual. Sem permissão → erro `FORBIDDEN` (403) informando a permissão que falta. | Corrigida (S-08) |
 | RN-IAM-021 | Todo usuário novo recebe **todas** as permissões do catálogo. Uma permissão criada no futuro também nasce concedida a todos os usuários existentes, a menos que a sua introdução diga o contrário (decisão registrada em ADR). | Nova (D-004) |
-| RN-IAM-022 | Só o **titular** e usuários **Profissional** alteram as permissões de outro usuário (conceder ou retirar). As permissões de outro **Profissional** só o titular altera. | Nova (D-004, D-031) |
+| RN-IAM-022 | As permissões de um **Colaborador** são alteradas pelo **titular** e pelos usuários **Profissional**. As de um **Profissional**, só pelo **titular** (conceder ou retirar). | Nova (D-004, D-031, D-047) |
 | RN-IAM-023 | Ninguém altera as próprias permissões, e ninguém altera as permissões do titular. | Nova |
-| RN-IAM-024 | Só o titular e Profissionais mudam o **tipo** de um usuário (Profissional ↔ Colaborador), já que o tipo dá a prerrogativa de gerir permissões. O tipo de um Profissional só o titular muda. | Nova (D-031) |
+| RN-IAM-024 | Só o titular e Profissionais mudam o **tipo** de um Colaborador para Profissional, já que o tipo dá a prerrogativa de gerir permissões. Mudar um Profissional para Colaborador, só o titular (senão um Profissional rebaixaria outro para restringi-lo, contornando a RN-IAM-022). | Nova (D-031, D-047) |
 | RN-IAM-025 | O **responsável** pelo plano pode editá-lo e excluí-lo/cancelá-lo mesmo sem `plans.edit_any`/`plans.delete_any`, desde que tenha `plans.view`. | Mantida (`canEditPlans`, `canDeletePlan`) |
-| RN-IAM-026 | Quem cria plano sem `plans.change_responsible`: se for Profissional, fica como responsável; se for Colaborador, a criação é recusada. | Mantida + Corrigida (D-030; revisar no módulo TreatmentPlans) |
+| RN-IAM-026 | Quem cria plano sem `plans.change_responsible`: se for Profissional, fica como responsável; se for Colaborador, a criação é recusada. Como todo usuário nasce com todas as permissões (RN-IAM-021), a recepção normalmente tem a permissão e escolhe o responsável. | Mantida + Corrigida (D-030, D-047; revisar no módulo TreatmentPlans) |
 | RN-IAM-027 | Permissões são lidas a cada requisição: a mudança vale na hora, sem novo login. | Corrigida (S-09) |
 | RN-IAM-028 | Toda concessão e remoção de permissão fica na auditoria (quem, para quem, qual permissão, quando). | Nova |
 | RN-IAM-029 | A interface mostra e esconde ações conforme as permissões do usuário, lidas de `GET /me/permissions`. A tela de usuário mostra as permissões agrupadas por área, com "marcar/desmarcar todas" por área. | Nova |
@@ -107,7 +116,7 @@ Toda checagem passa por um único ponto (`Authorizer::check(usuário, permissão
 1. **Perfis reutilizáveis**: conjuntos nomeados de permissões (ex.: "Recepção", "Financeiro") aplicados a vários usuários.
 2. **Escopo**: a mesma permissão valendo para "só o que é meu" ou "tudo da conta" (ex.: ver só os próprios planos).
 3. **Padrão configurável por conta**: a conta escolhe se usuários novos começam com tudo ou com um perfil.
-4. **Unidades/filiais**, fora da v1 (D-029).
+4. **Unidades/filiais**: fora da v1 (D-029, D-047). Na v1, cada conta é uma unidade; filial é outra conta, sem compartilhar pacientes.
 
 ## 3. Critérios de aceite
 
@@ -118,13 +127,17 @@ Toda checagem passa por um único ponto (`Authorizer::check(usuário, permissão
 - CA-IAM-005: a tentativa de alterar as próprias permissões ou as do titular falha com `PERMISSION_CHANGE_NOT_ALLOWED`.
 - CA-IAM-006: em conta pendente ou suspensa, o login responde `ACCOUNT_NOT_ACTIVE` com a situação, para todos os usuários, inclusive o titular.
 - CA-IAM-007: não há rota pública de registro de usuário avulso.
+- CA-IAM-008: um Profissional que tenta alterar as permissões de outro Profissional, ou mudá-lo para Colaborador, recebe `PERMISSION_MANAGEMENT_NOT_ALLOWED`; o titular consegue.
+- CA-IAM-009: com 2FA ativo, senha certa e código errado não abrem sessão; um código de recuperação funciona uma única vez.
 
 ## 4. Questões em aberto
 
-Todas respondidas em 2026-12-11:
+Todas respondidas:
 
-- ~~Q-IAM-02~~: D-027. Um login, uma conta, na v1.
-- ~~Q-IAM-04~~: D-028. Sem 2FA para usuários das clínicas na v1.
-- ~~Q-IAM-05~~: D-029. Sem filiais na v1.
-- ~~Q-IAM-06~~: D-030. Mantida a RN-IAM-026; revisar no módulo TreatmentPlans.
-- ~~Q-IAM-07~~: D-031. Só o titular mexe em outro Profissional.
+- ~~Q-IAM-02~~: D-027 e D-047. Um login, uma conta, na v1 (RN-IAM-019).
+- ~~Q-IAM-04~~: D-047 e D-055. 2FA opcional por usuário na v1 (RN-IAM-032 a 034), numa entrega própria depois das telas da fase 2. A D-055 substitui a D-028 ("sem 2FA").
+- ~~Q-IAM-05~~: D-029 e D-047. Sem filiais na v1 (§2.4).
+- ~~Q-IAM-06~~: D-030 e D-047. Mantida a RN-IAM-026; revisar no módulo TreatmentPlans.
+- ~~Q-IAM-07~~: D-031 e D-047. Só o titular mexe em Profissionais (RN-IAM-022, 024).
+- Recuperação de senha por e-mail (sem questão numerada): D-056, RN-IAM-035.
+- Detalhes da remoção de usuário: D-057, RN-IAM-036.

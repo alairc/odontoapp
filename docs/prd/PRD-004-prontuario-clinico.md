@@ -20,11 +20,11 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 | ID | Regra | Status |
 |---|---|---|
 | RN-PRO-001 | Evolução tem data do atendimento (não futura), texto obrigatório e autor (o usuário logado, profissional). | Mantida + Corrigida (texto obrigatório; data não futura) |
-| RN-PRO-002 | Texto de até 5.000 caracteres. | Corrigida (500 era pouco; textos montados com modelos estouravam) — **Em aberto** (Q-PRO-01) |
+| RN-PRO-002 | Texto de até 5.000 caracteres. Vale também para o adendo. | Corrigida (500 era pouco; textos montados com modelos estouravam) (D-045) |
 | RN-PRO-003 | Modelos de evolução (categoria → frases) são da clínica, editáveis por quem tem `catalog.manage`, e podem ser combinados com texto livre. | Mantida + Nova (CRUD; no legado só via banco) |
 | RN-PRO-004 | Evolução pode ser corrigida **só pelo autor** e **só até 24 h** após o registro; cada correção gera nova versão, e as anteriores continuam consultáveis, com data e motivo da correção. A janela de 24 h é contada pelo `Clock` a partir do registro, não da data do atendimento. | Corrigida (D-022) |
 | RN-PRO-005 | Evolução não é apagada: pode ser **anulada** pelo autor ou pelo titular da conta, com motivo obrigatório; continua visível como "anulada". | Corrigida |
-| RN-PRO-007 | Depois das 24 h, a evolução fica **imutável**; complementar ou corrigir só por **adendo**: texto novo, ligado à evolução original, com data e autor próprios (qualquer usuário com `clinical.write`), mostrado logo abaixo dela. Adendo também não se edita depois de 24 h e pode ser anulado como a evolução (RN-PRO-005). | Nova (D-022) |
+| RN-PRO-007 | Depois das 24 h, a evolução fica **imutável**; complementar ou corrigir só por **adendo**: texto novo, ligado à evolução original, com data e autor próprios (qualquer usuário com `clinical.write`), mostrado logo abaixo dela. O adendo pode ser registrado a qualquer momento, também nas primeiras 24 h e por quem não é o autor da evolução. Adendo também não se edita depois de 24 h e pode ser anulado como a evolução (RN-PRO-005). | Nova (D-022, D-041) |
 | RN-PRO-006 | A evolução pode ser vinculada ao agendamento que a originou (opcional). | Nova |
 
 ## 2. Anamnese
@@ -46,8 +46,8 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 | RN-PRO-011 | Respostas de risco (cardiopatia, diabetes, hemofilia, sangramento prolongado, gravidez, uso de bisfosfonatos, reação a anestésico, alergias) geram **alertas** visíveis no topo da ficha e no agendamento do paciente. | Nova |
 | RN-PRO-012 | Cada preenchimento é uma **nova versão** da anamnese, com data, origem (clínica ou paciente) e quem preencheu; a ficha mostra a mais recente e o histórico. | Corrigida (legado sobrescrevia) |
 | RN-PRO-013 | A anamnese não é criada ao abrir a ficha; o paciente simplesmente aparece como "sem anamnese". | Corrigida |
-| RN-PRO-014 | A anamnese preenchida pelo paciente fica como "aguardando revisão" até um profissional confirmar. | Nova — **Em aberto** (Q-PRO-03) |
-| RN-PRO-015 | O profissional pode registrar a assinatura/aceite do paciente (declaração de veracidade). | Nova — **Em aberto** (Q-PRO-04) |
+| RN-PRO-014 | A anamnese preenchida pelo paciente vale na hora: vira a versão atual e gera os alertas (RN-PRO-011). Ela fica marcada como "não revisada" até um profissional com `clinical.write` confirmar; a revisão registra quem e quando, e não muda as respostas. | Nova (D-045) |
+| RN-PRO-015 | Cada versão da anamnese guarda o **aceite** do paciente (declaração de que as informações são verdadeiras), com data, hora e origem. Pelo link, o próprio paciente marca o aceite, obrigatório para enviar. Na clínica, quem preenche registra que o paciente declarou. Sem assinatura desenhada na v1. | Nova (D-045) |
 | RN-PRO-016 | **Link de anamnese online**: token opaco, aleatório, de **uso único**, ligado a paciente e clínica, válido por 72 horas (padrão configurável), que pode ser revogado. O link mostra só o primeiro nome do paciente. | Corrigida (legado: JWT de 1 h com segredo fixo, reutilizável) |
 | RN-PRO-017 | Ao enviar pelo link, a resposta é salva como nova versão (RN-PRO-012) e o link expira. Link expirado ou usado mostra "Este link expirou" sem revelar dados. | Corrigida (legado não salvava) |
 | RN-PRO-018 | O link pode ser enviado por e-mail ou copiado para WhatsApp. | Nova (legado: só abria em nova aba) |
@@ -67,7 +67,7 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 |---|---|---|
 | RN-PRO-020 | Catálogo de exames da clínica em grupos; exame tem nome (5 a 200) e pode ser inativado (some das novas solicitações, continua nas antigas). | Mantida |
 | RN-PRO-021 | Solicitação de exames tem: profissional solicitante, data, lista de exames (pelo menos 1, com o nome copiado no momento da solicitação) e observação. | Mantida + Corrigida (solicitante e mínimo de 1) |
-| RN-PRO-022 | A solicitação pode ser **impressa** (PDF), com cabeçalho da clínica e dados do profissional (nome, CRO). | Nova — **Em aberto** (Q-PRO-05) |
+| RN-PRO-022 | A solicitação pode ser **impressa** (PDF) para entregar ao paciente, com o mesmo cabeçalho, rodapé e formato (A5 ou A4) da receita (RN-PRO-044, RN-PRO-045). | Nova (D-045) |
 | RN-PRO-023 | Solicitação só é anulada (com motivo), nunca apagada, se já tiver resultado anexado. | Corrigida |
 
 ### 3.3 Arquivos de resultado
@@ -75,7 +75,7 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 | ID | Regra | Status |
 |---|---|---|
 | RN-PRO-030 | Arquivos ficam em armazenamento **privado**; o download é por link assinado e temporário (5 minutos), gerado só para usuários da clínica dona do arquivo que tenham `clinical.view`. | Corrigida (legado: pasta pública) |
-| RN-PRO-031 | Tipos aceitos: JPEG, PNG, HEIC, PDF e DICOM, verificados pelo conteúdo do arquivo (não só pela extensão). Tamanho máximo por arquivo: 50 MB (DICOM costuma ser grande). | Mantida (tipos) + Nova (verificação e limite) — **Em aberto** (Q-PRO-06) |
+| RN-PRO-031 | Tipos aceitos: JPEG, PNG, HEIC, PDF e DICOM, verificados pelo conteúdo do arquivo (não só pela extensão). Tamanho máximo por arquivo: 50 MB (DICOM costuma ser grande). A cota total é um limite de cada plano de assinatura (RN-PRO-034). | Mantida (tipos) + Nova (verificação e limite) (D-045) |
 | RN-PRO-032 | O original é guardado sem perda; a compressão no navegador é opcional e serve só para gerar miniatura/visualização. | Corrigida (legado guardava só a versão com 30% de qualidade, o que pode prejudicar diagnóstico) |
 | RN-PRO-033 | Remover um arquivo é lógico e auditado; o objeto físico só é apagado após o prazo de guarda. | Corrigida |
 | RN-PRO-034 | Cada clínica tem uma cota de armazenamento para exames conforme o plano de assinatura (RN-ASS-004, RN-ASS-009); ao atingi-la, novos uploads são recusados com `PLAN_LIMIT_REACHED`. | Nova (D-006) |
@@ -101,7 +101,7 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 | RN-PRO-044 | Todo documento emitido traz: dados da clínica (nome fantasia, endereço comercial, telefone comercial, logotipo), nome do paciente, data, nome do profissional e **CRO/UF**, e espaço para assinatura. Profissional sem CRO não emite. | Nova |
 | RN-PRO-045 | Impressão em A5 retrato (padrão do legado) ou A4, escolhida pela clínica. | Mantida + Nova |
 | RN-PRO-046 | Documento emitido não é editado: para corrigir, anula-se (com motivo) e emite-se outro. Um rascunho pode ser editado livremente antes de "emitir". | Corrigida (legado: editável sempre) |
-| RN-PRO-047 | Assinatura digital ICP-Brasil e receita de controle especial. | Fora da v1 — **Em aberto** (Q-PRO-07) |
+| RN-PRO-047 | Assinatura digital ICP-Brasil e receita de controle especial. Na v1, os documentos saem para assinar à mão. | Fora da v1; no roadmap, com PRD próprio (D-045) |
 | RN-PRO-048 | **Odontograma** (desenho da arcada com situação de cada dente e face). Na v1, dente e face ficam registrados nos itens do plano de tratamento (RN-PLA-013), já no formato que o odontograma vai usar. | Fora da v1 (D-023) |
 
 ## 5. Critérios de aceite
@@ -115,11 +115,11 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 
 ## 6. Questões em aberto
 
-- **Q-PRO-01**: Limite de tamanho da evolução (5.000 caracteres é suficiente?).
+- ~~Q-PRO-01~~: respondida pela D-045. 5.000 caracteres (RN-PRO-002).
 - ~~Q-PRO-02~~: respondida pela D-022. Correção só pelo autor, por 24 h, com histórico; depois, só adendo (RN-PRO-004, RN-PRO-007).
-- **Q-PRO-03**: Anamnese vinda do paciente precisa de revisão do profissional?
-- **Q-PRO-04**: É preciso colher assinatura do paciente na anamnese (tablet na clínica)?
-- **Q-PRO-05**: Solicitação de exame é impressa/entregue ao paciente? Hoje não há impressão.
-- **Q-PRO-06**: Tamanho máximo de arquivo e cota por clínica.
-- **Q-PRO-07**: Assinatura digital (ICP-Brasil) e receita de controle especial entram em alguma versão?
+- ~~Q-PRO-03~~: respondida pela D-045. Vale na hora, marcada "não revisada" até um profissional confirmar (RN-PRO-014).
+- ~~Q-PRO-04~~: respondida pela D-045. Aceite simples, sem assinatura desenhada (RN-PRO-015).
+- ~~Q-PRO-05~~: respondida pela D-045. Sim, em PDF como a receita (RN-PRO-022).
+- ~~Q-PRO-06~~: respondida pela D-045. 50 MB por arquivo; a cota é limite do plano de assinatura (RN-PRO-031, RN-PRO-034).
+- ~~Q-PRO-07~~: respondida pela D-045. Depois da v1, no roadmap (RN-PRO-047).
 - ~~Q-PRO-08~~: respondida pela D-023. Odontograma fica para depois da v1; dente e face entram estruturados nos itens do plano (RN-PRO-048, RN-PLA-013).

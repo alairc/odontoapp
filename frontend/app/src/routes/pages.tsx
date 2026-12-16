@@ -1,50 +1,55 @@
+import { Card } from '@odontoapp/ui';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 /*
- * Placeholders of phase 1: no business screen yet. Login comes with IdentityAccess
- * (phase 2), the suspended account screen with Subscriptions (RN-ASS-062).
+ * Public placeholders: the login screen comes in step 3 of delivery 6, the
+ * suspended account screen with Subscriptions (RN-ASS-062).
  */
-function Page({ title, children }: { title: string; children: ReactNode }) {
+function PublicPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-card border border-border bg-surface p-8">
-      <h1 className="mb-3 text-[28px] font-bold">{title}</h1>
-      <div className="text-text-muted">{children}</div>
-    </section>
-  );
-}
-
-export function HomePage() {
-  return (
-    <Page title="OdontoApp">
-      <p>Aplicação em construção.</p>
-    </Page>
+    <main className="mx-auto max-w-xl px-6 py-12">
+      <Card className="p-8">
+        <h1 className="mb-3 text-[28px] font-bold">{title}</h1>
+        <div className="text-text-muted">{children}</div>
+      </Card>
+    </main>
   );
 }
 
 export function LoginPage() {
   return (
-    <Page title="Entrar">
-      <p>Sua sessão terminou ou você ainda não entrou. O acesso chega na próxima fase.</p>
-    </Page>
+    <PublicPage title="Entrar">
+      <p>Sua sessão terminou ou você ainda não entrou.</p>
+    </PublicPage>
   );
 }
 
 export function SuspendedAccountPage() {
   return (
-    <Page title="Conta suspensa">
+    <PublicPage title="Conta suspensa">
       <p>O acesso da clínica está suspenso por pendência de pagamento.</p>
-    </Page>
+    </PublicPage>
   );
 }
 
 export function NotFoundPage() {
   return (
-    <Page title="Página não encontrada">
+    <PublicPage title="Página não encontrada">
       <p className="mb-4">O endereço não existe ou você não tem acesso a ele.</p>
       <Link to="/" className="font-medium text-primary underline">
         Voltar ao início
       </Link>
-    </Page>
+    </PublicPage>
+  );
+}
+
+/** Screen of delivery 6 still being built, inside the application shell. */
+export function PendingPage({ title }: { title: string }) {
+  return (
+    <>
+      <h1 className="m-0 text-[30px] font-bold leading-tight">{title}</h1>
+      <Card className="p-6 text-text-muted">Tela em construção.</Card>
+    </>
   );
 }

@@ -6,16 +6,27 @@ test.describe('ADR-0006: application (app)', () => {
     const errors = collectConsoleErrors(page);
     const fontResponse = page.waitForResponse((r) => /\/assets\/ibm-plex-sans-latin-400-normal-[^/]+\.woff2$/.test(r.url()));
 
-    const response = await page.goto('/');
+    // A public screen: it does not call the API, so the console must stay clean.
+    const response = await page.goto('/entrar');
 
     expect(response?.headers()['content-security-policy']).toBe(EXPECTED_CSP);
     expect(response?.headers()['x-content-type-options']).toBe('nosniff');
     expect(response?.headers()['referrer-policy']).toBe('same-origin');
-    await expect(page.getByRole('heading', { level: 1, name: 'OdontoApp' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
     await expect(page.locator('body')).toHaveCSS('font-family', /IBM Plex Sans/);
     expect((await fontResponse).status()).toBe(200);
     expect(await loadedPlexFaces(page)).toContain('400');
     expect(errors).toEqual([]);
+  });
+
+  test('RN-IAM-018: without a session, the application asks GET /me, gets 401 and goes to the login', async ({ page }) => {
+    const me = page.waitForResponse((r) => r.url().endsWith('/api/v1/me'));
+
+    await page.goto('/');
+
+    expect((await me).status()).toBe(401);
+    await expect(page).toHaveURL(/\/entrar$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
   });
 
   test('ADR-0006: any path of the SPA serves the application, which shows its own not found page', async ({ page }) => {

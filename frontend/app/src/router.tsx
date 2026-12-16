@@ -1,15 +1,51 @@
-import { createRootRoute, createRoute, createRouter, type RouterHistory } from '@tanstack/react-router';
-import { Layout } from './routes/Layout';
-import { HomePage, LoginPage, NotFoundPage, SuspendedAccountPage } from './routes/pages';
+import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router';
+import { AppShell, SettingsLayout } from './routes/AppShell';
+import { LoginPage, NotFoundPage, PendingPage, SuspendedAccountPage } from './routes/pages';
 import { LOGIN_PATH, SUSPENDED_PATH } from './session';
 
 /** Typed routes in code (TanStack Router, ADR-0006 §4). */
-const rootRoute = createRootRoute({ component: Layout, notFoundComponent: NotFoundPage });
+const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
+
+/* Public screens: no session needed. */
+const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: LOGIN_PATH, component: LoginPage });
+const suspendedRoute = createRoute({ getParentRoute: () => rootRoute, path: SUSPENDED_PATH, component: SuspendedAccountPage });
+
+/* Signed-in application: the shell asks GET /me, and a 401 leads to the login. */
+const appRoute = createRoute({ getParentRoute: () => rootRoute, id: 'app', component: AppShell });
+
+const homeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/',
+  beforeLoad: () => {
+    // Only Configurações exists in phase 2: it is the start page (T-119).
+    throw redirect({ to: '/configuracoes/usuarios', replace: true });
+  },
+});
+
+const myAccountRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/minha-conta',
+  component: () => <PendingPage title="Minha conta" />,
+});
+
+const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/configuracoes', component: SettingsLayout });
+
+const usersRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/usuarios',
+  component: () => <PendingPage title="Usuários" />,
+});
+
+const clinicRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/clinica',
+  component: () => <PendingPage title="Dados da clínica" />,
+});
 
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: '/', component: HomePage }),
-  createRoute({ getParentRoute: () => rootRoute, path: LOGIN_PATH, component: LoginPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: SUSPENDED_PATH, component: SuspendedAccountPage }),
+  loginRoute,
+  suspendedRoute,
+  appRoute.addChildren([homeRoute, myAccountRoute, settingsRoute.addChildren([usersRoute, clinicRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

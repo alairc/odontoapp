@@ -67,6 +67,34 @@ final readonly class ClinicProfile
     }
 
     /**
+     * The same profile with what the titular edits in the application (RN-IAM-007):
+     * trade name, commercial phone, commercial address and time zone. The fiscal
+     * address and the e-mail of the invoice stay: they belong to the contract.
+     *
+     * @param  AddressInput  $commercialAddress
+     *
+     * @throws DomainException VALIDATION_FAILED with a violation per broken field
+     */
+    public function withShownData(string $tradeName, string $commercialPhone, array $commercialAddress, string $timeZone): self
+    {
+        $violations = new Violations;
+
+        $parts = [
+            $violations->collect('trade_name', static fn (): FreeText => new FreeText($tradeName, self::TRADE_NAME_MAX_LENGTH)),
+            $violations->collect('commercial_phone', static fn (): Phone => new Phone($commercialPhone)),
+            $violations->collect('commercial_address', static fn (): Address => self::address($commercialAddress)),
+            $violations->collect('time_zone', static fn (): DateTimeZone => self::timeZone($timeZone)),
+        ];
+
+        $violations->throwIfAny();
+
+        /** @var array{FreeText, Phone, Address, DateTimeZone} $parts */
+        [$name, $phone, $address, $zone] = $parts;
+
+        return new self($name, $phone, $this->fiscalAddress, $address, $this->invoiceEmail, $zone);
+    }
+
+    /**
      * @param  AddressInput  $input
      */
     private static function address(array $input): Address

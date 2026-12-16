@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OdontoApp\Clinics\Infrastructure;
 
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Clinics\Contracts\Accounts\ClinicAccounts;
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
@@ -26,4 +27,11 @@ final class ClinicsServiceProvider extends ServiceProvider
         // Not a singleton: the use cases behind it take the operator of each request.
         ClinicAccounts::class => PostgresClinicAccounts::class,
     ];
+
+    public function boot(): void
+    {
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('api')->prefix('api/v1')->group(__DIR__.'/../Interfaces/Http/routes.php');
+        }
+    }
 }

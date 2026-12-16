@@ -9,6 +9,7 @@ use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
+use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
 use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
 
 /**
@@ -30,6 +31,7 @@ final class PermissionRouteFixtures
             'DELETE api/v1/users/{user}' => RemoveUserFixture::class,
             'DELETE api/v1/users/invitations/{invitation}' => PendingInvitationFixture::class,
             'POST api/v1/users/invitations/{invitation}/resend' => PendingInvitationFixture::class,
+            'PUT api/v1/users/{user}/profile' => UpdateUserProfileFixture::class,
         ];
     }
 }

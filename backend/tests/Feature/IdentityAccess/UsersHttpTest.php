@@ -11,6 +11,7 @@ use OdontoApp\IdentityAccess\Application\Port\CredentialDirectory;
 use OdontoApp\IdentityAccess\Application\Port\TitularRoster;
 use OdontoApp\IdentityAccess\Application\RemoveUser\ReactivateUser;
 use OdontoApp\IdentityAccess\Application\RemoveUser\RemoveUser;
+use OdontoApp\IdentityAccess\Application\UpdateUserProfile\UpdateUserProfile;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
 use OdontoApp\IdentityAccess\Domain\User;
 use OdontoApp\IdentityAccess\Domain\UserRemoval;
@@ -22,6 +23,7 @@ use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ListUsersController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ReactivateUserController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\RemoveUserController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ResendInvitationController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\UpdateUserProfileController;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\Time\FrozenClock;
@@ -55,6 +57,8 @@ mutates(
     ReactivateUserController::class,
     CancelInvitationController::class,
     ResendInvitationController::class,
+    UpdateUserProfile::class,
+    UpdateUserProfileController::class,
 );
 
 beforeEach(function (): void {
@@ -234,3 +238,46 @@ test('RN-BKO-021: the titular invitation belongs to the backoffice and reads as 
 
     InTenant::run($clinic, fn () => ResendInvitation::memberInvitation(app(InvitationRepository::class), $titularInvitation));
 })->throws(DomainException::class, 'Convite não encontrado.');
+
+test('RN-IAM-016: with users.edit, the name, agenda colour and CRO of a professional change; kind and e-mail stay', function (): void {
+    ($this->as)($this->collaborator)->putJson("/api/v1/users/{$this->professional->value}/profile", [
+        'name' => 'Rui Almeida Costa',
+        'agenda_color' => 'dark_green',
+        'cro_number' => '99887',
+        'cro_state' => 'MG',
+    ])->assertNoContent();
+
+    $rui = collect(($this->as)($this->titular)->getJson('/api/v1/users')->json('data.users'))->firstWhere('user_id', $this->professional->value);
+
+    expect($rui)->toMatchArray([
+        'name' => 'Rui Almeida Costa',
+        'email' => 'rui.dentista@sorriso.example',
+        'kind' => 'professional',
+        'agenda_color' => 'dark_green',
+        'cro_number' => '99887',
+        'cro_state' => 'MG',
+    ])->and(($this->audit)('identity.user_profile_updated'))->toHaveCount(1);
+});
+
+test('RN-IAM-016: a collaborator has only a name; colour and CRO are refused, every field at once', function (): void {
+    $fields = ($this->as)($this->titular)->putJson("/api/v1/users/{$this->collaborator->value}/profile", [
+        'name' => 'J',
+        'agenda_color' => 'red',
+        'cro_number' => '123',
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'VALIDATION_FAILED')
+        ->json('violations.*.code');
+
+    expect($fields)->toContain('PROFESSIONAL_ONLY')->and(count($fields))->toBeGreaterThanOrEqual(3);
+
+    ($this->as)($this->titular)->putJson("/api/v1/users/{$this->collaborator->value}/profile", ['name' => 'Joana Lima Souza'])->assertNoContent();
+    expect(collect(($this->as)($this->titular)->getJson('/api/v1/users')->json('data.users'))->firstWhere('user_id', $this->collaborator->value)['name'])
+        ->toBe('Joana Lima Souza');
+});
+
+test('RN-IAM-016: a professional without a colour answers AGENDA_COLOR_REQUIRED', function (): void {
+    ($this->as)($this->titular)->putJson("/api/v1/users/{$this->professional->value}/profile", ['name' => 'Rui Almeida'])
+        ->assertStatus(422)
+        ->assertJsonPath('violations.0.code', 'AGENDA_COLOR_REQUIRED');
+});

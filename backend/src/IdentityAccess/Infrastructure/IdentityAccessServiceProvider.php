@@ -21,6 +21,8 @@ use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
 use OdontoApp\IdentityAccess\Application\Port\LoginThrottle;
 use OdontoApp\IdentityAccess\Application\Port\MemberDirectory;
 use OdontoApp\IdentityAccess\Application\Port\PasswordHasher;
+use OdontoApp\IdentityAccess\Application\Port\PasswordResetLocator;
+use OdontoApp\IdentityAccess\Application\Port\PasswordResetMailer;
 use OdontoApp\IdentityAccess\Application\Port\PermissionStore;
 use OdontoApp\IdentityAccess\Application\Port\SessionAuthenticator;
 use OdontoApp\IdentityAccess\Application\Port\TitularChangeMailer;
@@ -32,6 +34,7 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
 use OdontoApp\IdentityAccess\Contracts\Authorization\ResourceRules;
 use OdontoApp\IdentityAccess\Contracts\Permissions;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
+use OdontoApp\IdentityAccess\Domain\PasswordResetRepository;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Account\AlwaysActiveAccountStatus;
 use OdontoApp\IdentityAccess\Infrastructure\Accounts\PostgresAccountMembers;
@@ -41,11 +44,14 @@ use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelPasswordHasher;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelSessionAuthenticator;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\SessionCurrentActor;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailInvitationMailer;
+use OdontoApp\IdentityAccess\Infrastructure\Mail\MailPasswordResetMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailTitularChangeMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresCredentialDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationLocator;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresMemberDirectory;
+use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPasswordResetLocator;
+use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPasswordResetRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPermissionStore;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresTitularRoster;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresUserRepository;
@@ -72,6 +78,8 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         PermissionStore::class => PostgresPermissionStore::class,
         TitularRoster::class => PostgresTitularRoster::class,
         MemberDirectory::class => PostgresMemberDirectory::class,
+        PasswordResetRepository::class => PostgresPasswordResetRepository::class,
+        PasswordResetLocator::class => PostgresPasswordResetLocator::class,
     ];
 
     /** @var array<class-string, class-string> */
@@ -113,6 +121,11 @@ final class IdentityAccessServiceProvider extends ServiceProvider
                 $app->make(Clock::class),
             );
         });
+
+        $this->app->bind(PasswordResetMailer::class, static fn (Application $app): MailPasswordResetMailer => new MailPasswordResetMailer(
+            $app->make('mailer'),
+            (string) $app->make('config')->get('app.url'),
+        ));
 
         $this->app->bind(InvitationMailer::class, static fn (Application $app): MailInvitationMailer => new MailInvitationMailer(
             $app->make('mailer'),

@@ -92,6 +92,7 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `TIME_ZONE_INVALID` | `BusinessRule` | Fuso horário inválido. | Fuso que não existe (`ClinicProfile`) |
 | `CLINIC_DOCUMENT_IN_USE` | `Conflict` | Já existe uma conta com este CNPJ/CPF. | RN-ASS-022: o documento já tem conta. Só o backoffice vê este código; o cadastro pelo site (fase 3) responde com a mensagem genérica da regra |
 | `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | Clínica inexistente ou de outra conta (RN-IAM-001) |
+| `CLINIC_DATA_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta altera os dados da clínica. | `PUT /clinic` por quem não é o titular, com qualquer permissão (RN-IAM-007) |
 
 Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.cep`, `commercial_address.state` etc.
 
@@ -131,8 +132,12 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `USER_REACTIVATION_NOT_ALLOWED` | `NotAllowed` | Só o titular reativa um usuário removido. | Reativação por quem não é o titular (RN-IAM-036) |
 | `USER_ALREADY_REMOVED` | `Conflict` | Este usuário já foi removido. | Remover de novo (RN-IAM-036) |
 | `USER_NOT_REMOVED` | `Conflict` | Este usuário está ativo. | Reativar um usuário ativo (RN-IAM-036) |
+| `PASSWORD_RESET_NOT_FOUND` | `NotFound` | Link de recuperação não encontrado. Confira o link ou peça um novo na tela de login. | Token malformado ou desconhecido (RN-IAM-035). Não diz qual dos dois |
+| `PASSWORD_RESET_INVALID` | `BusinessRule` | Este link de recuperação não vale mais. Peça um novo na tela de login. | Link usado, vencido (60 min), trocado por um pedido mais novo, ou de usuário removido (RN-IAM-035, RN-IAM-036) |
 
 **Login bloqueado.** Após 5 falhas em 1 minuto para o mesmo e-mail e IP, o login responde **429 `TOO_MANY_REQUESTS`** (código da borda HTTP), com `Retry-After` em segundos (RN-IAM-017). O bloqueio vem antes de conferir a senha.
+
+**Recuperação de senha limitada.** Mais de 5 pedidos em 1 minuto para o mesmo e-mail e IP, ou para o mesmo IP com qualquer e-mail, respondem **429 `TOO_MANY_REQUESTS`** com `Retry-After` (RN-IAM-035). Fora isso, o pedido responde sempre 202, exista ou não o e-mail.
 
 ### Backoffice (PRD-008, ADR-0016)
 

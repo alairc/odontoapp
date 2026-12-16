@@ -33,6 +33,7 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'DELETE api/v1/users/{user} users.delete',
         'DELETE api/v1/users/invitations/{invitation} users.create',
         'POST api/v1/users/invitations/{invitation}/resend users.create',
+        'PUT api/v1/users/{user}/profile users.edit',
     ]);
 });
 

@@ -30,11 +30,22 @@
   --color-accent: #7FD9CB;
   --color-on-dark: #D5ECF0;
   --color-table-head: #F7FAFB;
+  --color-neutral-soft: #EEF2F6;
+  --color-neutral-strong: #3B4A5A;
+  --color-success-soft: #E4F4EA;
+  --color-success-strong: #1D6B3A;
+  --color-warning-soft: #FFF6E5;
+  --color-warning-strong: #7A3E00;
+  --color-danger-soft: #FDECEA;
+  --color-danger-strong: #8A1C12;
+
+  /* Above 800 px the sidebar is fixed; up to 800 px it is a drawer (D-050). */
+  --breakpoint-wide: 50.0625rem;
 
   /* D-050: corners. */
   --radius-control-sm: 6px;
   --radius-control: 8px;
-  --radius-card: 14px;
+  --radius-card: 16px;
   --radius-panel: 20px;
   --radius-tag: 999px;
 

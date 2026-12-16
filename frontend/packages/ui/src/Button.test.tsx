@@ -33,6 +33,28 @@ describe('D-026: Button', () => {
     expect(danger.className).toMatch(/ w-full$/);
   });
 
+  it('D-050: 44 px tall on the phone and 40 px from 800 px up', () => {
+    render(<Button>Entrar</Button>);
+
+    expect(screen.getByRole('button', { name: 'Entrar' }).className).toMatch(/\bh-11\b.*\bwide:h-10\b/);
+  });
+
+  it('D-050: a busy button is blocked and says so to assistive technology', async () => {
+    const onClick = vi.fn();
+    render(
+      <Button busy onClick={onClick}>
+        Entrando…
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Entrando…' });
+    await userEvent.click(button);
+
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it('D-026: a disabled button does not fire', async () => {
     const onClick = vi.fn();
     render(

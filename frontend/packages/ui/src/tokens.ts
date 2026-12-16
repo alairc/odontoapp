@@ -24,7 +24,41 @@ export const colors = {
   'on-dark': '#D5ECF0',
   /** D-050: table header background. */
   'table-head': '#F7FAFB',
+  /** Soft tones of tags, notices and error boxes (prototypes of delivery 6). */
+  'neutral-soft': '#EEF2F6',
+  'neutral-strong': '#3B4A5A',
+  'success-soft': '#E4F4EA',
+  'success-strong': '#1D6B3A',
+  'warning-soft': '#FFF6E5',
+  'warning-strong': '#7A3E00',
+  'danger-soft': '#FDECEA',
+  'danger-strong': '#8A1C12',
 } as const;
+
+/**
+ * Agenda colors (RN-IAM-016): the six options of the legacy, by the name the
+ * API sends. The hex values reuse colors of the visual identity.
+ */
+export const agendaColors = {
+  dark_green: { label: 'Verde escuro', hex: '#1D6B3A' },
+  gray: { label: 'Cinza', hex: '#7D8FA0' },
+  green: { label: 'Verde', hex: '#2E9455' },
+  blue: { label: 'Azul', hex: '#2F6FB5' },
+  yellow: { label: 'Amarelo', hex: '#D9A441' },
+  red: { label: 'Vermelho', hex: '#B42318' },
+} as const;
+
+export type AgendaColor = keyof typeof agendaColors;
+
+/**
+ * How an avatar shows an agenda color: filled, with white initials, only when
+ * white text reaches WCAG AA on it; otherwise a ring around the light avatar.
+ */
+export function agendaAvatar(color: AgendaColor): { kind: 'fill' | 'ring'; hex: string } {
+  const { hex } = agendaColors[color];
+
+  return { kind: contrast('#FFFFFF', hex) >= 4.5 ? 'fill' : 'ring', hex };
+}
 
 /** D-050: gradients and shadows. */
 export const effects = {

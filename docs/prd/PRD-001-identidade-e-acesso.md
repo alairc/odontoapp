@@ -6,7 +6,8 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 > - **D-002 (2026-12-09):** não existe "admin" na plataforma. Nenhum usuário da aplicação das clínicas tem poder fora da própria conta. A gestão das contas é feita num **backoffice separado** ([PRD-008](PRD-008-backoffice.md)).
 > - **D-004 (2026-12-09):** as permissões existem e são verificadas no servidor, mas **por padrão todo usuário tem todas**. Quem quiser restringir faz isso por usuário: o **titular da conta** e os **dentistas** podem alterar as permissões dos outros usuários.
 > - **D-047 (2026-12-10):** um login vale para uma só clínica e não há filiais na v1. 2FA opcional por usuário. Só o titular altera as permissões e o tipo de um Profissional. Colaborador sem `plans.change_responsible` segue sem criar plano.
-> - **D-055 a D-057 (2026-12-15):** 2FA opcional confirmado na v1 (substitui a D-028), em entrega própria; recuperação de senha por e-mail (RN-IAM-035); detalhes da remoção de usuário (RN-IAM-036).
+> - **D-055 a D-057 (2026-12-15):** recuperação de senha por e-mail (RN-IAM-035); detalhes da remoção de usuário (RN-IAM-036).
+> - **D-059 (2026-12-15):** sem 2FA para usuários das clínicas na v1. Vale a D-028; a parte de 2FA da D-047 e da D-055 sai. As RN-IAM-032 a 034 e o CA-IAM-009 ficam **fora da v1**.
 > - **D-005 (2026-12-09):** a conta nasce pelo cadastro no site (com escolha de plano de assinatura) ou pelo backoffice, e **só fica ativa após aprovação no backoffice** ([PRD-009](PRD-009-assinaturas.md)).
 
 ## 1. Como funciona hoje (legado)
@@ -56,9 +57,9 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 | RN-IAM-018 | Sessão expira após 4 horas de inatividade. Troca de senha encerra as outras sessões do usuário. | Mantida + Nova |
 | RN-IAM-019 | Um usuário pertence a uma única conta. Quem atende em duas clínicas tem dois usuários, com e-mails diferentes. Login para várias clínicas fica no roadmap. | Mantida (D-027, D-047) |
 | RN-IAM-031 | Na v1, o usuário não troca o próprio e-mail: em "Minha conta" ele é só leitura. | Nova (D-044, D-055) |
-| RN-IAM-032 | **2FA opcional**: cada usuário pode ativar, em "Minha conta", a verificação em duas etapas por TOTP (app autenticador, código de 6 dígitos, janela de 30 s). A ativação só se conclui com um código válido. Com o 2FA ativo, o login pede o código depois da senha. | Nova (D-047, D-055) |
-| RN-IAM-033 | Ao ativar o 2FA, o usuário recebe **10 códigos de recuperação** de uso único, mostrados uma só vez; o sistema guarda só o hash. No login, um código de recuperação substitui o do aplicativo. | Nova (D-047, D-055) |
-| RN-IAM-034 | Perda do autenticador: o **titular** redefine o 2FA de um usuário da conta, e no próximo login o usuário cadastra um novo autenticador. O 2FA do titular só é redefinido pelo backoffice. Toda redefinição fica na auditoria. | Nova (D-047, D-055) |
+| RN-IAM-032 | **2FA opcional**: cada usuário pode ativar, em "Minha conta", a verificação em duas etapas por TOTP (app autenticador, código de 6 dígitos, janela de 30 s). A ativação só se conclui com um código válido. Com o 2FA ativo, o login pede o código depois da senha. | **Fora da v1** (D-059) |
+| RN-IAM-033 | Ao ativar o 2FA, o usuário recebe **10 códigos de recuperação** de uso único, mostrados uma só vez; o sistema guarda só o hash. No login, um código de recuperação substitui o do aplicativo. | **Fora da v1** (D-059) |
+| RN-IAM-034 | Perda do autenticador: o **titular** redefine o 2FA de um usuário da conta, e no próximo login o usuário cadastra um novo autenticador. O 2FA do titular só é redefinido pelo backoffice. Toda redefinição fica na auditoria. | **Fora da v1** (D-059) |
 | RN-IAM-035 | **Recuperação de senha por e-mail**: o pedido envia um link de uso único, válido por 60 min (só o hash do token fica no banco). A resposta é a mesma exista ou não o e-mail. Pedidos limitados por e-mail e por IP. Um pedido novo invalida o link anterior. Definir a senha nova encerra **todas** as sessões do usuário. Conta não ativa recebe o link, mas o login continua barrado (RN-IAM-005). | Nova (D-056) |
 | RN-IAM-036 | **Remover usuário** (detalhe da RN-IAM-015): exige `users.delete`; um Profissional só é removido pelo titular; o titular nunca é removido (RN-IAM-014); ninguém remove a si mesmo. Remover é desativar: o e-mail continua reservado (RN-IAM-011) e o titular pode reativar o usuário, que volta com as permissões que tinha. Convite ainda não aceito não se remove: cancela-se, e o link deixa de valer. Remoção, reativação e cancelamento ficam na auditoria. | Nova (D-057) |
 
@@ -128,14 +129,14 @@ Toda checagem passa por um único ponto (`Authorizer::check(usuário, permissão
 - CA-IAM-006: em conta pendente ou suspensa, o login responde `ACCOUNT_NOT_ACTIVE` com a situação, para todos os usuários, inclusive o titular.
 - CA-IAM-007: não há rota pública de registro de usuário avulso.
 - CA-IAM-008: um Profissional que tenta alterar as permissões de outro Profissional, ou mudá-lo para Colaborador, recebe `PERMISSION_MANAGEMENT_NOT_ALLOWED`; o titular consegue.
-- CA-IAM-009: com 2FA ativo, senha certa e código errado não abrem sessão; um código de recuperação funciona uma única vez.
+- CA-IAM-009 (**fora da v1**, D-059): com 2FA ativo, senha certa e código errado não abrem sessão; um código de recuperação funciona uma única vez.
 
 ## 4. Questões em aberto
 
 Todas respondidas:
 
 - ~~Q-IAM-02~~: D-027 e D-047. Um login, uma conta, na v1 (RN-IAM-019).
-- ~~Q-IAM-04~~: D-047 e D-055. 2FA opcional por usuário na v1 (RN-IAM-032 a 034), numa entrega própria depois das telas da fase 2. A D-055 substitui a D-028 ("sem 2FA").
+- ~~Q-IAM-04~~: D-059. Sem 2FA para usuários das clínicas na v1 (vale a D-028). As RN-IAM-032 a 034 ficam para depois da v1, reaproveitando o TOTP do backoffice.
 - ~~Q-IAM-05~~: D-029 e D-047. Sem filiais na v1 (§2.4).
 - ~~Q-IAM-06~~: D-030 e D-047. Mantida a RN-IAM-026; revisar no módulo TreatmentPlans.
 - ~~Q-IAM-07~~: D-031 e D-047. Só o titular mexe em Profissionais (RN-IAM-022, 024).

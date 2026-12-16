@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { colors, contrast, effects, statusColors } from './tokens';
+import { agendaAvatar, agendaColors, colors, contrast, effects, statusColors, type AgendaColor } from './tokens';
 
 // Vitest hands CSS imports to its CSS pipeline, so `?raw` comes back empty: read the file itself.
 const css = readFileSync(join(import.meta.dirname, 'styles.css'), 'utf8');
@@ -53,6 +53,34 @@ describe('D-026: visual tokens', () => {
     ['text-muted on table-head', colors['text-muted'], colors['table-head']],
   ])('D-050: %s has WCAG AA text contrast', (_pair, foreground, background) => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each([
+    ['neutral tag', colors['neutral-strong'], colors['neutral-soft']],
+    ['success tag and notice', colors['success-strong'], colors['success-soft']],
+    ['warning tag', colors['warning-strong'], colors['warning-soft']],
+    ['danger tag and error box', colors['danger-strong'], colors['danger-soft']],
+    ['info notice', colors['primary-strong'], colors['primary-soft']],
+  ])('D-050: %s text has WCAG AA contrast on its soft background', (_pair, foreground, background) => {
+    expect(contrast(foreground, background)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(Object.keys(agendaColors) as AgendaColor[])(
+    'RN-IAM-016: agenda color %s is a filled avatar only when white initials pass AA, otherwise a ring',
+    (color) => {
+      const { kind, hex } = agendaAvatar(color);
+      const whitePasses = contrast('#FFFFFF', hex) >= AA_TEXT;
+
+      expect(kind).toBe(whitePasses ? 'fill' : 'ring');
+      // The ring is a non-text mark: it must still stand out from the white card.
+      expect(contrast(hex, colors.surface)).toBeGreaterThanOrEqual(kind === 'ring' ? 2 : AA_TEXT);
+    },
+  );
+
+  it('RN-IAM-016: the six legacy options exist, and a light one (yellow) becomes a ring', () => {
+    expect(Object.keys(agendaColors)).toEqual(['dark_green', 'gray', 'green', 'blue', 'yellow', 'red']);
+    expect(agendaAvatar('yellow').kind).toBe('ring');
+    expect(agendaAvatar('dark_green').kind).toBe('fill');
   });
 
   it('D-050: accent is only for icons and focus on the gradient, never text on light backgrounds', () => {

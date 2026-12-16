@@ -58,3 +58,4 @@ T-100 views entre contas só para odonto_backoffice
 RN-IAM-015 remover usuário desativa o acesso na hora e mantém o nome
 RN-IAM-036 quem remove e reativa, e-mail reservado, convite cancelado
 RN-IAM-035 recuperação de senha: link de 60 min, uso único, mesma resposta, limites
+RN-IAM-007 só o titular edita os dados da clínica; os demais veem

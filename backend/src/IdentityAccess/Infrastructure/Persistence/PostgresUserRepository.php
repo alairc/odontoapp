@@ -72,6 +72,7 @@ final readonly class PostgresUserRepository implements UserRepository
             ->where('user_id', $user->id()->value)
             ->where('version', $user->version())
             ->update([
+                'name' => $user->profile()->name->value,
                 'kind' => $user->profile()->kind->value,
                 'agenda_color' => $user->profile()->agendaColor?->value,
                 'cro_number' => $user->profile()->cro?->number,

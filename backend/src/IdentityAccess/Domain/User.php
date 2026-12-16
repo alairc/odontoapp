@@ -129,6 +129,20 @@ final class User extends AggregateRoot
         $this->updatedAt = $now;
     }
 
+    /**
+     * Name, agenda colour and CRO (RN-IAM-016), with users.edit; the kind stays
+     * (it changes through changeKind) and so does the e-mail (RN-IAM-031).
+     */
+    public function changeProfile(MemberProfile $profile, DateTimeImmutable $now): void
+    {
+        if ($profile->kind !== $this->profile->kind) {
+            throw new \InvalidArgumentException('A change of data keeps the kind.');
+        }
+
+        $this->profile = $profile;
+        $this->updatedAt = $now;
+    }
+
     public function id(): Uuid
     {
         return $this->id;

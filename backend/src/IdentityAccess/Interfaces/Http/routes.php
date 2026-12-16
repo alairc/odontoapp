@@ -23,6 +23,7 @@ use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ReactivateUserControlle
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\RemoveUserController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ResendInvitationController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ResetPasswordController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\UpdateUserProfileController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\UserPermissionsController;
 use OdontoApp\Shared\Interfaces\Http\Middleware\ResolveTenant;
 
@@ -63,4 +64,5 @@ Route::middleware('auth')->group(function (): void {
     Route::get('users/{user}/permissions', UserPermissionsController::class);
     Route::put('users/{user}/permissions', ChangeUserPermissionsController::class);
     Route::put('users/{user}/kind', ChangeUserKindController::class);
+    Route::put('users/{user}/profile', UpdateUserProfileController::class);
 });

@@ -20,6 +20,7 @@ use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\IdentityAccess\Captcha;
 use Tests\Support\IdentityAccess\FixedAccountStatus;
 use Tests\Support\IdentityAccess\IdentityInput;
+use Tests\Support\IdentityAccess\RecordingPasswordResetMailer;
 
 /*
  * The SPA session over HTTP (ADR-0002 §1): Sanctum makes the "api" group
@@ -206,6 +207,24 @@ test('RN-IAM-018: changing the password keeps the current session and ends the o
     expect(($this->logInBrowser)(IdentityInput::NEW_PASSWORD))->toBeString();
 });
 
+test('RN-IAM-035: a new password set through the reset link ends every open session', function (): void {
+    $resets = RecordingPasswordResetMailer::install();
+    $first = ($this->logInBrowser)();
+    $second = ($this->logInBrowser)();
+    ($this->asBrowser)(null);
+
+    $this->postJson('/api/v1/auth/password/forgot', ['email' => IdentityInput::TITULAR_EMAIL])->assertStatus(202);
+    $this->postJson('/api/v1/auth/password/reset', [
+        'token' => $resets->last()->token,
+        'password' => IdentityInput::NEW_PASSWORD,
+        'password_confirmation' => IdentityInput::NEW_PASSWORD,
+    ])->assertNoContent();
+
+    ($this->me)($first)->assertUnauthorized();
+    ($this->me)($second)->assertUnauthorized();
+    expect(($this->logInBrowser)(IdentityInput::NEW_PASSWORD))->toBeString();
+});
+
 test('RN-IAM-012: a password change with errors lists all of them', function (): void {
     $session = ($this->logInBrowser)();
     ($this->asBrowser)($session);
@@ -263,7 +282,7 @@ test('RN-IAM-001: a session of another clinic sees only its own user in /me', fu
         ->assertJsonPath('data.clinic.id', $other['clinic']->value);
 });
 
-test('RN-IAM-010: there is no public sign-up: the only writes without login are the login, the logout and the invitation link (CA-IAM-007)', function (): void {
+test('RN-IAM-010: there is no public sign-up: the only writes without login are the login, the logout, the password reset link (RN-IAM-035) and the invitation link (CA-IAM-007)', function (): void {
     $open = collect(Route::getRoutes()->getRoutes())
         ->filter(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/')
             && array_diff($route->methods(), ['GET', 'HEAD', 'OPTIONS']) !== []
@@ -273,5 +292,13 @@ test('RN-IAM-010: there is no public sign-up: the only writes without login are 
         ->values()
         ->all();
 
-    expect($open)->toBe(['api/v1/auth/login', 'api/v1/auth/logout', 'api/v1/invitations/accept', 'api/v1/invitations/inspect']);
+    expect($open)->toBe([
+        'api/v1/auth/login',
+        'api/v1/auth/logout',
+        'api/v1/auth/password/forgot',
+        'api/v1/auth/password/inspect',
+        'api/v1/auth/password/reset',
+        'api/v1/invitations/accept',
+        'api/v1/invitations/inspect',
+    ]);
 });

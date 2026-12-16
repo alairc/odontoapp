@@ -9,7 +9,9 @@ use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\CaptchaController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ChangePasswordController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ChangeUserKindController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ChangeUserPermissionsController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ForgotPasswordController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\InspectInvitationController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\InspectPasswordResetController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\InviteUserController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ListUsersController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\LoginController;
@@ -20,6 +22,7 @@ use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\PermissionCatalogContro
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ReactivateUserController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\RemoveUserController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ResendInvitationController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ResetPasswordController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\UserPermissionsController;
 use OdontoApp\Shared\Interfaces\Http\Middleware\ResolveTenant;
 
@@ -39,6 +42,9 @@ Route::post('auth/logout', LogoutController::class);
 
 Route::withoutMiddleware([ResolveTenant::class])->group(function (): void {
     Route::post('auth/login', LoginController::class);
+    Route::post('auth/password/forgot', ForgotPasswordController::class);
+    Route::post('auth/password/inspect', InspectPasswordResetController::class);
+    Route::post('auth/password/reset', ResetPasswordController::class);
     Route::post('invitations/inspect', InspectInvitationController::class);
     Route::post('invitations/accept', AcceptInvitationController::class);
 });

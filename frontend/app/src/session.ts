@@ -3,6 +3,14 @@ import { isApiError } from '@odontoapp/api-client';
 /** Login screen (RN-IAM-018: the session expires on the server; 401 brings the user here). */
 export const LOGIN_PATH = '/entrar' as const;
 
+/** `?sessao=expirada`: the login says the session ended (a 401 after being signed in). */
+export interface LoginSearch {
+  sessao?: 'expirada';
+}
+
+/** Password recovery screen (RN-IAM-035). */
+export const RECOVER_PASSWORD_PATH = '/recuperar-senha' as const;
+
 /** Suspended account screen (RN-ASS-062: 402 from the API). */
 export const SUSPENDED_PATH = '/conta-suspensa' as const;
 

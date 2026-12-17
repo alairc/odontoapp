@@ -30,6 +30,35 @@ export interface CurrentUserResponse {
   meta: { time_zone: string };
 }
 
+/** GET /auth/captcha: proof of work of the login (D-032, RN-IAM-017). */
+export interface CaptchaChallenge {
+  challenge: string;
+  difficulty: number;
+  expires_at: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+  captcha?: { challenge: string; solution: string };
+}
+
+/** POST /invitations/inspect: what the invitation screen shows (RN-IAM-010). */
+export interface InvitationView {
+  name: string;
+  email: string;
+  kind: UserKind;
+  titular: boolean;
+  clinic_name: string;
+  expires_at: string;
+}
+
+export interface AcceptInvitationRequest {
+  token: string;
+  password: string;
+  password_confirmation: string;
+}
+
 type Get<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
 type Send<B, R, P = NoParams> = { parameters: P; requestBody: Body<B>; responses: R };
 type Bare<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
@@ -37,6 +66,10 @@ type Bare<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R 
 export interface ApiPaths {
   '/me': { parameters: NoParams; get: Get<{ 200: Json<CurrentUserResponse> }> };
   '/auth/logout': { parameters: NoParams; post: Bare<{ 204: Empty }> };
+  '/auth/captcha': { parameters: NoParams; get: Get<{ 200: Json<{ data: CaptchaChallenge }> }> };
+  '/auth/login': { parameters: NoParams; post: Send<LoginRequest, { 204: Empty }> };
+  '/invitations/inspect': { parameters: NoParams; post: Send<{ token: string }, { 200: Json<{ data: InvitationView }> }> };
+  '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
 }
 
 /** Helpers kept for the next routes (requests with body and path parameters). */

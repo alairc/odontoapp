@@ -199,3 +199,41 @@ describe('ADR-0006: xsrfToken', () => {
     expect(xsrfToken('')).toBeNull();
   });
 });
+
+describe('ADR-0006: prepareSession', () => {
+  it('ADR-0006: asks /sanctum/csrf-cookie on the same origin, beside /api/v1, with the session cookie', async () => {
+    const { fetch, requests } = recordingFetch(() => new Response(null, { status: 204 }));
+    const client = createApiClient<TestPaths>({ baseUrl: 'http://app.test/api/v1', fetch, readCookies: () => '' });
+
+    await client.prepareSession();
+
+    expect(requests[0]?.url).toBe('http://app.test/sanctum/csrf-cookie');
+    expect(requests[0]?.method).toBe('GET');
+    expect(requests[0]?.credentials).toBe('same-origin');
+  });
+
+  it('ADR-0006: a failure to get the cookie arrives as ApiError', async () => {
+    const { fetch } = recordingFetch(() => problemResponse({ ...problem, status: 503, code: 'UNAVAILABLE', violations: [] }, 503));
+    const client = createApiClient<TestPaths>({ baseUrl: 'http://app.test/api/v1', fetch, readCookies: () => '' });
+
+    await expect(client.prepareSession()).rejects.toMatchObject({ status: 503, code: 'UNAVAILABLE' });
+  });
+});
+
+describe('RN-IAM-017: Retry-After', () => {
+  it('RN-IAM-017: a blocked login (429) tells how many seconds to wait', async () => {
+    const error = await ApiError.fromResponse(
+      problemResponse({ ...problem, status: 429, code: 'TOO_MANY_REQUESTS', violations: [] }, 429, { 'Retry-After': '42' }),
+    );
+
+    expect(error.retryAfter).toBe(42);
+  });
+
+  it('RN-IAM-017: without a Retry-After in seconds, there is no wait to show', async () => {
+    const dated = await ApiError.fromResponse(problemResponse(problem, 429, { 'Retry-After': 'Wed, 16 Dec 2026 12:00:00 GMT' }));
+    const unexpected = await ApiError.fromResponse(new Response('x', { status: 429, headers: { 'Retry-After': '7' } }));
+
+    expect(dated.retryAfter).toBeNull();
+    expect(unexpected.retryAfter).toBe(7);
+  });
+});

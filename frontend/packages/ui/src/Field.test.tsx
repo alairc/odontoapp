@@ -28,7 +28,7 @@ describe('D-050: Field', () => {
 
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('A senha é muito curta. Mínimo de 10 caracteres.');
-    expect(input.className).toContain('border-danger');
+    expect(input.parentElement?.className).toContain('border-danger');
   });
 
   it('D-050: two fields with the same label get different ids', () => {
@@ -41,5 +41,22 @@ describe('D-050: Field', () => {
 
     const [first, second] = screen.getAllByLabelText('Nome');
     expect(first?.id).not.toBe(second?.id);
+  });
+
+  it('D-050: a link beside the label and a button inside the border keep the field named by its label', async () => {
+    render(
+      <Field
+        label="Senha"
+        type="password"
+        labelAside={<a href="/recuperar-senha">Esqueci minha senha</a>}
+        trailing={<button type="button">Mostrar</button>}
+      />,
+    );
+
+    const input = screen.getByLabelText('Senha');
+    expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toBeInTheDocument();
+    expect(input.parentElement).toContainElement(screen.getByRole('button', { name: 'Mostrar' }));
+    await userEvent.type(input, 'abc');
+    expect(input).toHaveValue('abc');
   });
 });

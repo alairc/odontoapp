@@ -40,8 +40,10 @@ export class ApiError extends Error {
   readonly reasons: readonly Reason[];
   readonly violations: readonly Violation[];
   readonly correlationId: string | null;
+  /** Seconds the Retry-After header asks to wait (429 of a blocked login), if any. */
+  readonly retryAfter: number | null;
 
-  constructor(problem: Problem) {
+  constructor(problem: Problem, retryAfter: number | null = null) {
     super(problem.detail ?? problem.title);
     this.name = 'ApiError';
     this.status = problem.status;
@@ -51,6 +53,7 @@ export class ApiError extends Error {
     this.reasons = problem.reasons ?? [];
     this.violations = problem.violations;
     this.correlationId = problem.correlation_id;
+    this.retryAfter = retryAfter;
   }
 
   /** Violations of one field, for the form (React Hook Form maps them by `field`). */
@@ -65,13 +68,14 @@ export class ApiError extends Error {
 
   static async fromResponse(response: Response): Promise<ApiError> {
     const correlationId = response.headers.get('X-Correlation-Id');
+    const retryAfter = /^\d+$/.test(response.headers.get('Retry-After') ?? '') ? Number(response.headers.get('Retry-After')) : null;
     const contentType = response.headers.get('Content-Type') ?? '';
 
     if (contentType.startsWith(PROBLEM_CONTENT_TYPE)) {
       const body: unknown = await response.json().catch(() => null);
 
       if (isProblem(body)) {
-        return new ApiError({ ...body, correlation_id: body.correlation_id ?? correlationId });
+        return new ApiError({ ...body, correlation_id: body.correlation_id ?? correlationId }, retryAfter);
       }
     }
 
@@ -83,7 +87,7 @@ export class ApiError extends Error {
       code: UNEXPECTED_RESPONSE,
       violations: [],
       correlation_id: correlationId,
-    });
+    }, retryAfter);
   }
 }
 

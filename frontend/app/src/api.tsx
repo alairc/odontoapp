@@ -1,7 +1,7 @@
-import { createApiClient, type ApiClient, type ApiPaths } from '@odontoapp/api-client';
+import { createApiClient, type ApiPaths, type SessionClient } from '@odontoapp/api-client';
 import { createContext, useContext, type ReactNode } from 'react';
 
-export type AppApi = ApiClient<ApiPaths>;
+export type AppApi = SessionClient<ApiPaths>;
 
 const ApiContext = createContext<AppApi | null>(null);
 

@@ -3,9 +3,15 @@ import type { AppApi } from './api';
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
+/** Answers every fake API gives unless the test overrides them. */
+const defaults: Record<string, Handler> = {
+  'GET /sanctum/csrf-cookie': () => new Response(null, { status: 204 }),
+};
+
 /**
  * API client for tests: each "METHOD /path" (after /api/v1) answers with its
  * handler; any other request is a 404 problem. Requests are recorded.
+ * GET /sanctum/csrf-cookie answers 204 by default.
  */
 export function fakeApi(handlers: Record<string, Handler>): { api: AppApi; requests: Request[] } {
   const requests: Request[] = [];
@@ -13,7 +19,7 @@ export function fakeApi(handlers: Record<string, Handler>): { api: AppApi; reque
     const request = input instanceof Request ? input : new Request(input, init);
     requests.push(request);
     const path = new URL(request.url).pathname.replace(/^\/api\/v1/, '');
-    const handler = handlers[`${request.method} ${path}`];
+    const handler = handlers[`${request.method} ${path}`] ?? defaults[`${request.method} ${path}`];
 
     return handler ? handler(request) : problem(404, 'NOT_FOUND', 'Recurso não encontrado.');
   };
@@ -24,11 +30,22 @@ export function fakeApi(handlers: Record<string, Handler>): { api: AppApi; reque
   };
 }
 
-export function problem(status: number, code: string, title: string, violations: { field: string; code: string; message: string }[] = []): Response {
+export function problem(
+  status: number,
+  code: string,
+  title: string,
+  violations: { field: string; code: string; message: string }[] = [],
+  headers: Record<string, string> = {},
+): Response {
   return new Response(
-    JSON.stringify({ type: 'about:blank', title, status, detail: null, code, violations, correlation_id: '0193b4c2-7e10-7a3f-9c1d-2e3f4a5b6c7d' }),
-    { status, headers: { 'Content-Type': 'application/problem+json' } },
+    JSON.stringify({ type: 'about:blank', title, status, detail: title, code, violations, correlation_id: '0193b4c2-7e10-7a3f-9c1d-2e3f4a5b6c7d' }),
+    { status, headers: { 'Content-Type': 'application/problem+json', ...headers } },
   );
+}
+
+/** JSON body of a recorded request. */
+export async function bodyOf(request: Request | undefined): Promise<unknown> {
+  return request ? request.clone().json() : undefined;
 }
 
 /** Fictitious users of the prototypes. */

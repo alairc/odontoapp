@@ -53,15 +53,35 @@ export interface ApiClientOptions {
   readCookies?: () => string;
 }
 
+/** Sanctum route that sets the XSRF-TOKEN cookie, beside /api/v1 (ADR-0006 §2). */
+export const CSRF_COOKIE_PATH = '/sanctum/csrf-cookie';
+
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- openapi-fetch's own constraint
-export function createApiClient<Paths extends {}>(options: ApiClientOptions = {}): Client<Paths> {
+export type SessionClient<Paths extends {}> = Client<Paths> & {
+  /** Asks for the XSRF-TOKEN cookie; call it before a login or any first request that changes state. */
+  prepareSession(): Promise<void>;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- openapi-fetch's own constraint
+export function createApiClient<Paths extends {}>(options: ApiClientOptions = {}): SessionClient<Paths> {
+  const baseUrl = options.baseUrl ?? API_BASE_URL;
+  const send = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init));
   const client = createClient<Paths>({
-    baseUrl: options.baseUrl ?? API_BASE_URL,
+    baseUrl,
     credentials: 'same-origin',
     ...(options.fetch ? { fetch: options.fetch } : {}),
   });
 
   client.use(sessionMiddleware(options.readCookies ?? (() => document.cookie)));
 
-  return client;
+  const prepareSession = async (): Promise<void> => {
+    const url = baseUrl.replace(/\/api\/v1\/?$/, '') + CSRF_COOKIE_PATH;
+    const response = await send(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+
+    if (!response.ok) {
+      throw await ApiError.fromResponse(response);
+    }
+  };
+
+  return Object.assign(client, { prepareSession });
 }

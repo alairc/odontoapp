@@ -166,6 +166,8 @@ test('RN-IAM-029: the permissions of a user are read with users.view; the titula
     $mine = InTenant::run($this->clinic, fn () => app(GetMyPermissions::class)->handle($actor));
 
     expect([$own->userId, $own->titular, $own->permissions])->toBe([$this->collaborator->value, false, ['patients.manage', 'users.view']])
+        ->and([$own->mayChangePermissions, $own->mayChangeKind])->toBe([false, false])
+        ->and([$titular->mayChangePermissions, $titular->mayChangeKind])->toBe([false, false])
         ->and([$titular->titular, $titular->permissions])->toBe([true, $this->keys])
         ->and($mine)->toBe(['patients.manage', 'users.view']);
 

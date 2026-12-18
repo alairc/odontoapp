@@ -214,6 +214,7 @@ test('RN-IAM-029: the effective keys are the grants in catalog order, and every 
 
 test('RN-IAM-022: only the titular and Professionals change another user\'s permissions; a Professional\'s only the titular (D-031)', function (Closure $manager, Closure $target, ?string $code): void {
     $work = fn () => PermissionManagement::assertMayChangePermissions($manager(), $target());
+    expect(PermissionManagement::mayChangePermissions($manager(), $target()))->toBe($code === null);
 
     if ($code === null) {
         $work();
@@ -251,6 +252,7 @@ test('RN-IAM-023: nobody changes their own permissions nor the titular\'s, with 
 
 test('RN-IAM-024: only the titular and Professionals change a user\'s kind; a Professional\'s only the titular (D-031)', function (Closure $manager, Closure $target, ?string $code): void {
     $work = fn () => PermissionManagement::assertMayChangeKind($manager(), $target());
+    expect(PermissionManagement::mayChangeKind($manager(), $target()))->toBe($code === null);
 
     if ($code === null) {
         $work();

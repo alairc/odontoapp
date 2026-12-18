@@ -25,6 +25,8 @@ final readonly class UserPermissionsController
             'user_id' => $view->userId,
             'titular' => $view->titular,
             'permissions' => $view->permissions,
+            'may_change_permissions' => $view->mayChangePermissions,
+            'may_change_kind' => $view->mayChangeKind,
         ]], 200, ['Cache-Control' => 'no-store']);
     }
 }

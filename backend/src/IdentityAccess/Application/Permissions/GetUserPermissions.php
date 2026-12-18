@@ -8,6 +8,7 @@ use OdontoApp\IdentityAccess\Application\Authorization\EffectivePermissions;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
 use OdontoApp\IdentityAccess\Contracts\Permissions;
+use OdontoApp\IdentityAccess\Domain\PermissionManagement;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
 use OdontoApp\Shared\Application\Authorization\RequiresPermission;
 use OdontoApp\Shared\Domain\Error\DomainException;
@@ -30,7 +31,14 @@ final readonly class GetUserPermissions
     {
         $this->authorizer->check($actor, Permissions::of(Permissions::USERS_VIEW));
         $user = $this->users->get($userId);
+        $viewer = $this->users->get($actor->userId);
 
-        return new UserPermissionsView($user->id()->value, $user->isTitular(), $this->permissions->of($user->id(), $user->isTitular()));
+        return new UserPermissionsView(
+            $user->id()->value,
+            $user->isTitular(),
+            $this->permissions->of($user->id(), $user->isTitular()),
+            PermissionManagement::mayChangePermissions($viewer, $user),
+            PermissionManagement::mayChangeKind($viewer, $user),
+        );
     }
 }

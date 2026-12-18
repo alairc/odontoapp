@@ -44,6 +44,18 @@ final class PermissionManagement
         }
     }
 
+    /** The answer of assertMayChangePermissions as a yes or no, for the screen to show the switches as read-only. */
+    public static function mayChangePermissions(User $manager, User $target): bool
+    {
+        try {
+            self::assertMayChangePermissions($manager, $target);
+        } catch (DomainException) {
+            return false;
+        }
+
+        return true;
+    }
+
     /**
      * RN-IAM-024, D-031: the titular changes anyone's kind; a Professional only a
      * Collaborator's; a Collaborator nobody's. The kind gives the prerogative
@@ -64,5 +76,17 @@ final class PermissionManagement
         if ($target->profile()->kind === UserKind::Professional) {
             throw DomainException::notAllowed('USER_KIND_CHANGE_NOT_ALLOWED', 'Só o titular muda o tipo de um profissional.');
         }
+    }
+
+    /** The answer of assertMayChangeKind as a yes or no, for the screen. */
+    public static function mayChangeKind(User $manager, User $target): bool
+    {
+        try {
+            self::assertMayChangeKind($manager, $target);
+        } catch (DomainException) {
+            return false;
+        }
+
+        return true;
     }
 }

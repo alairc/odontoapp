@@ -59,6 +59,61 @@ export interface AcceptInvitationRequest {
   password_confirmation: string;
 }
 
+/** GET /permissions: the catalog, by area of the screen (RN-IAM-029). */
+export interface PermissionArea {
+  area: string;
+  permissions: { key: string; description: string }[];
+}
+
+/** GET /users: a member of the clinic (RN-IAM-015, RN-IAM-016). */
+export interface Member {
+  user_id: string;
+  name: string;
+  email: string;
+  kind: UserKind;
+  titular: boolean;
+  agenda_color: AgendaColorName | null;
+  cro_number: string | null;
+  cro_state: string | null;
+  joined_at: string;
+  removed_at: string | null;
+}
+
+export interface PendingInvitation {
+  invitation_id: string;
+  name: string;
+  email: string;
+  kind: UserKind;
+  issued_at: string;
+  expires_at: string;
+  expired: boolean;
+}
+
+/** GET /users/{user}/permissions: the keys and what the viewer may change (RN-IAM-022 to 024). */
+export interface UserPermissions {
+  user_id: string;
+  titular: boolean;
+  permissions: string[];
+  may_change_permissions: boolean;
+  may_change_kind: boolean;
+}
+
+export interface ChangeKindRequest {
+  kind: UserKind;
+  agenda_color?: AgendaColorName | null;
+  cro_number?: string | null;
+  cro_state?: string | null;
+}
+
+export interface UpdateProfileRequest {
+  name: string;
+  agenda_color?: AgendaColorName | null;
+  cro_number?: string | null;
+  cro_state?: string | null;
+}
+
+type UserPath = PathParams<{ user: string }>;
+
 type Get<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
 type Send<B, R, P = NoParams> = { parameters: P; requestBody: Body<B>; responses: R };
 type Bare<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
@@ -69,6 +124,16 @@ export interface ApiPaths {
   '/auth/captcha': { parameters: NoParams; get: Get<{ 200: Json<{ data: CaptchaChallenge }> }> };
   '/auth/login': { parameters: NoParams; post: Send<LoginRequest, { 204: Empty }> };
   '/invitations/inspect': { parameters: NoParams; post: Send<{ token: string }, { 200: Json<{ data: InvitationView }> }> };
+  '/permissions': { parameters: NoParams; get: Get<{ 200: Json<{ data: PermissionArea[] }> }> };
+  '/me/permissions': { parameters: NoParams; get: Get<{ 200: Json<{ data: string[] }> }> };
+  '/users': { parameters: NoParams; get: Get<{ 200: Json<{ data: { users: Member[]; invitations: PendingInvitation[] } }> }> };
+  '/users/{user}/permissions': {
+    parameters: UserPath;
+    get: Get<{ 200: Json<{ data: UserPermissions }> }, UserPath>;
+    put: Send<{ permissions: string[] }, { 204: Empty }, UserPath>;
+  };
+  '/users/{user}/kind': { parameters: UserPath; put: Send<ChangeKindRequest, { 204: Empty }, UserPath> };
+  '/users/{user}/profile': { parameters: UserPath; put: Send<UpdateProfileRequest, { 204: Empty }, UserPath> };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
 }
 

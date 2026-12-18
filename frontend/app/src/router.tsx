@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter, Outlet, redirect, type Rout
 import { AppShell, SettingsLayout } from './routes/AppShell';
 import { InvitationPage, INVITATION_PATH } from './routes/InvitationPage';
 import { LoginPage } from './routes/LoginPage';
+import { UserPermissionsPage, USER_PERMISSIONS_PATH } from './routes/UserPermissionsPage';
 import { NotFoundPage, PendingPage, RecoverPasswordPage, SuspendedAccountPage } from './routes/pages';
 import { LOGIN_PATH, RECOVER_PASSWORD_PATH, SUSPENDED_PATH, type LoginSearch } from './session';
 
@@ -45,6 +46,12 @@ const usersRoute = createRoute({
   component: () => <PendingPage title="Usuários" />,
 });
 
+const userPermissionsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: USER_PERMISSIONS_PATH,
+  component: UserPermissionsPage,
+});
+
 const clinicRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/clinica',
@@ -56,7 +63,7 @@ const routeTree = rootRoute.addChildren([
   invitationRoute,
   recoverRoute,
   suspendedRoute,
-  appRoute.addChildren([homeRoute, myAccountRoute, settingsRoute.addChildren([usersRoute, clinicRoute])]),
+  appRoute.addChildren([homeRoute, myAccountRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, clinicRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

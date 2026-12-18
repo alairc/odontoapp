@@ -71,7 +71,25 @@ test('RN-IAM-028: PUT /users/{user}/permissions sets the keys, which GET /users/
 
     ($this->as)($this->titular)->getJson("/api/v1/users/{$this->collaborator->value}/permissions")
         ->assertOk()
-        ->assertExactJson(['data' => ['user_id' => $this->collaborator->value, 'titular' => false, 'permissions' => ['users.view']]]);
+        ->assertExactJson(['data' => [
+            'user_id' => $this->collaborator->value,
+            'titular' => false,
+            'permissions' => ['users.view'],
+            'may_change_permissions' => true,
+            'may_change_kind' => true,
+        ]]);
+});
+
+test('RN-IAM-022: GET /users/{user}/permissions tells the viewer whether they may change the permissions and the kind', function (): void {
+    $flags = fn ($viewer, $target): array => ($this->as)($viewer)
+        ->getJson("/api/v1/users/{$target->value}/permissions")
+        ->assertOk()
+        ->json('data');
+
+    expect($flags($this->professional, $this->collaborator))->toMatchArray(['may_change_permissions' => true, 'may_change_kind' => true])
+        ->and($flags($this->professional, $this->titular))->toMatchArray(['titular' => true, 'may_change_permissions' => false, 'may_change_kind' => false])
+        ->and($flags($this->collaborator, $this->professional))->toMatchArray(['may_change_permissions' => false, 'may_change_kind' => false])
+        ->and($flags($this->titular, $this->titular))->toMatchArray(['may_change_permissions' => false, 'may_change_kind' => true]);
 });
 
 test('RN-IAM-028: an unknown key fails with PERMISSION_UNKNOWN on its position', function (): void {

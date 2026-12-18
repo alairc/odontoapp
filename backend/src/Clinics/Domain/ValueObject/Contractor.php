@@ -10,6 +10,7 @@ use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\Error\Violations;
 use OdontoApp\Shared\Domain\ValueObject\Cnpj;
 use OdontoApp\Shared\Domain\ValueObject\Cpf;
+use OdontoApp\Shared\Domain\ValueObject\FreeText;
 use OdontoApp\Shared\Domain\ValueObject\PersonName;
 
 /**

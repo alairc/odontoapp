@@ -19,4 +19,16 @@ final readonly class PermissionDefinition
     ) {
         $this->permission = new Permission($key);
     }
+
+    /**
+     * Definitions another module declares as plain data in its Contracts (ADR-0001: a
+     * Contracts layer uses no other module), such as Patients\Contracts\Permissions.
+     *
+     * @param  list<array{key: string, area: string, description: string}>  $definitions
+     * @return list<self>
+     */
+    public static function fromModule(array $definitions): array
+    {
+        return array_map(static fn (array $definition): self => new self($definition['key'], $definition['area'], $definition['description']), $definitions);
+    }
 }

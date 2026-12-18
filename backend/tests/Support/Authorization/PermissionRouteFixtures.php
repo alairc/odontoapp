@@ -6,6 +6,7 @@ namespace Tests\Support\Authorization;
 
 use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
+use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
@@ -32,6 +33,7 @@ final class PermissionRouteFixtures
             'DELETE api/v1/users/invitations/{invitation}' => PendingInvitationFixture::class,
             'POST api/v1/users/invitations/{invitation}/resend' => PendingInvitationFixture::class,
             'PUT api/v1/users/{user}/profile' => UpdateUserProfileFixture::class,
+            'POST api/v1/patients' => RegisterPatientFixture::class,
         ];
     }
 }

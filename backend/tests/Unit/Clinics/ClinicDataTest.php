@@ -6,13 +6,13 @@ use OdontoApp\Clinics\Domain\ContractorType;
 use OdontoApp\Clinics\Domain\ValueObject\Address;
 use OdontoApp\Clinics\Domain\ValueObject\ClinicProfile;
 use OdontoApp\Clinics\Domain\ValueObject\Contractor;
-use OdontoApp\Clinics\Domain\ValueObject\FreeText;
 use OdontoApp\Clinics\Domain\ValueObject\MunicipalRegistration;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\ErrorKind;
 use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\ValueObject\Cnpj;
 use OdontoApp\Shared\Domain\ValueObject\Cpf;
+use OdontoApp\Shared\Domain\ValueObject\FreeText;
 use OdontoApp\Shared\Domain\ValueObject\StateCode;
 use Tests\Support\Clinics\ClinicInput;
 

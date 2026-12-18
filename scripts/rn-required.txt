@@ -59,3 +59,15 @@ RN-IAM-015 remover usuário desativa o acesso na hora e mantém o nome
 RN-IAM-036 quem remove e reativa, e-mail reservado, convite cancelado
 RN-IAM-035 recuperação de senha: link de 60 min, uso único, mesma resposta, limites
 RN-IAM-007 só o titular edita os dados da clínica; os demais veem
+
+# Fase 3, entrega 1 (Patients)
+RN-PAC-001 nome do paciente de 5 a 150 caracteres
+RN-PAC-002 basta o nome para cadastrar
+RN-PAC-003 CPF válido e único por clínica, dizendo quem o usa
+RN-PAC-004 celular e telefone só com dígitos; celular com 11
+RN-PAC-005 CEP só com dígitos
+RN-PAC-006 idade calculada pela data de nascimento; data não futura
+RN-PAC-007 listas de gênero e estado civil
+RN-PAC-009 dentista de referência é profissional ativo da clínica
+RN-PAC-010 limites dos campos de texto
+RN-PAC-011 responsável legal opcional do menor, com aviso

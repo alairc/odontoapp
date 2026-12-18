@@ -8,10 +8,12 @@ use DateTimeImmutable;
 use OdontoApp\IdentityAccess\Application\Authorization\PlannedModulePermissions;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
 use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
+use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionDefinition;
 use OdontoApp\IdentityAccess\Contracts\Permissions;
 use OdontoApp\IdentityAccess\Domain\User;
 use OdontoApp\IdentityAccess\Domain\ValueObject\MemberProfile;
 use OdontoApp\IdentityAccess\Domain\ValueObject\PasswordHash;
+use OdontoApp\Patients\Contracts\Permissions as PatientsPermissions;
 use OdontoApp\Shared\Domain\ValueObject\Email;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
@@ -24,7 +26,7 @@ final class Members
     public static function catalog(): PermissionCatalog
     {
         $catalog = new PermissionCatalog;
-        $catalog->declare(...PlannedModulePermissions::definitions(), ...Permissions::definitions());
+        $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...Permissions::definitions());
 
         return $catalog;
     }

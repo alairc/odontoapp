@@ -9,6 +9,7 @@ use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\Violations;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Email;
+use OdontoApp\Shared\Domain\ValueObject\FreeText;
 use OdontoApp\Shared\Domain\ValueObject\Phone;
 use Throwable;
 

@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OdontoApp\Patients\Domain;
+
+use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\ValueObject\Cpf;
+use OdontoApp\Shared\Domain\ValueObject\Uuid;
+
+/** Patients of the current clinic: RLS hides every other account (ADR-0004). */
+interface PatientRepository
+{
+    /**
+     * @throws DomainException VALIDATION_FAILED with PATIENT_CPF_DUPLICATED when another patient of the clinic has the CPF
+     */
+    public function add(Patient $patient): void;
+
+    /**
+     * @throws DomainException PATIENT_NOT_FOUND
+     */
+    public function get(Uuid $id): Patient;
+
+    /** The patient of the clinic who has this CPF, if any (RN-PAC-003). */
+    public function findByCpf(Cpf $cpf): ?Patient;
+}

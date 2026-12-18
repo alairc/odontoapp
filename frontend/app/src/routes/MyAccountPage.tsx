@@ -1,24 +1,14 @@
 import { isApiError, type CurrentUser } from '@odontoapp/api-client';
-import { agendaAvatar, agendaColors, Button, Card, ErrorBox, Field, Notice, Tag } from '@odontoapp/ui';
+import { agendaColors, Button, Card, ErrorBox, Field, Notice, Tag } from '@odontoapp/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useApi } from '../api';
-import { initials, useCurrentUser } from '../currentUser';
+import { useCurrentUser } from '../currentUser';
 import { fieldErrors, NETWORK_ERROR } from '../forms';
+import { UserAvatar } from './userParts';
 
 export const MY_ACCOUNT_PATH = '/minha-conta' as const;
-
-function Avatar({ user }: { user: CurrentUser }) {
-  const avatar = user.kind === 'professional' && user.agenda_color ? agendaAvatar(user.agenda_color) : null;
-  const style = avatar === null ? undefined : avatar.kind === 'fill' ? { background: avatar.hex, color: '#FFFFFF' } : { border: `3px solid ${avatar.hex}` };
-
-  return (
-    <span aria-hidden="true" style={style} className="flex size-16 shrink-0 items-center justify-center rounded-[18px] bg-primary-soft text-xl font-bold text-primary-strong">
-      {initials(user.name)}
-    </span>
-  );
-}
 
 function SectionHead({ id, title, lead }: { id: string; title: string; lead: string }) {
   return (
@@ -47,7 +37,7 @@ function Identity({ user, canEdit }: { user: CurrentUser; canEdit: boolean }) {
 
   return (
     <Card aria-labelledby="minha-conta-dados" className="flex flex-wrap items-center gap-x-5 gap-y-4 px-6 py-5">
-      <Avatar user={user} />
+      <UserAvatar name={user.name} kind={user.kind} agendaColor={user.agenda_color} className="size-16 rounded-[18px] text-xl" />
       <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="minha-conta-dados" className="m-0 text-[22px] font-bold">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\IdentityAccess\Domain;
 
 use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
 /**
  * Who may remove or bring back a user (RN-IAM-036, D-057), on top of the
@@ -21,17 +22,17 @@ final class UserRemoval
      */
     public static function assertMayRemove(User $manager, User $target): void
     {
-        if ($manager->id()->equals($target->id())) {
-            throw DomainException::notAllowed('USER_REMOVAL_NOT_ALLOWED', 'Ninguém remove o próprio usuário.');
-        }
+        $refusal = self::removalRefusal($manager, $target->id(), $target->isTitular(), $target->profile()->kind);
 
-        if ($target->isTitular()) {
-            throw DomainException::notAllowed('USER_REMOVAL_NOT_ALLOWED', 'O titular da conta não pode ser removido.');
+        if ($refusal !== null) {
+            throw DomainException::notAllowed('USER_REMOVAL_NOT_ALLOWED', $refusal);
         }
+    }
 
-        if ($target->profile()->kind === UserKind::Professional && ! $manager->isTitular()) {
-            throw DomainException::notAllowed('USER_REMOVAL_NOT_ALLOWED', 'Só o titular remove um profissional.');
-        }
+    /** The same rule as assertMayRemove, for the list of users (T-132). */
+    public static function mayRemove(User $manager, Uuid $targetId, bool $targetIsTitular, UserKind $targetKind): bool
+    {
+        return self::removalRefusal($manager, $targetId, $targetIsTitular, $targetKind) === null;
     }
 
     /**
@@ -41,8 +42,31 @@ final class UserRemoval
      */
     public static function assertMayReactivate(User $manager): void
     {
-        if (! $manager->isTitular()) {
+        if (! self::mayReactivate($manager)) {
             throw DomainException::notAllowed('USER_REACTIVATION_NOT_ALLOWED', 'Só o titular reativa um usuário removido.');
         }
+    }
+
+    public static function mayReactivate(User $manager): bool
+    {
+        return $manager->isTitular();
+    }
+
+    /** Why the manager may not remove the target, or null when they may. */
+    private static function removalRefusal(User $manager, Uuid $targetId, bool $targetIsTitular, UserKind $targetKind): ?string
+    {
+        if ($manager->id()->equals($targetId)) {
+            return 'Ninguém remove o próprio usuário.';
+        }
+
+        if ($targetIsTitular) {
+            return 'O titular da conta não pode ser removido.';
+        }
+
+        if ($targetKind === UserKind::Professional && ! $manager->isTitular()) {
+            return 'Só o titular remove um profissional.';
+        }
+
+        return null;
     }
 }

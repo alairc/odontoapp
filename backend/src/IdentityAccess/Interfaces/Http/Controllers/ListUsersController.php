@@ -34,6 +34,8 @@ final readonly class ListUsersController
                 'cro_state' => $member->croState,
                 'joined_at' => Iso8601::utc($member->joinedAt),
                 'removed_at' => $member->removedAt === null ? null : Iso8601::utc($member->removedAt),
+                'may_remove' => $member->mayRemove,
+                'may_reactivate' => $member->mayReactivate,
             ], $list->members),
             'invitations' => array_map(static fn (PendingInvitationView $invitation): array => [
                 'invitation_id' => $invitation->invitationId->value,

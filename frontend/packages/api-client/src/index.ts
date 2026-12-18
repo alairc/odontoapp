@@ -14,6 +14,7 @@ export type {
   CurrentUserResponse,
   InvitationView,
   LoginRequest,
+  InviteUserRequest,
   Member,
   PendingInvitation,
   PermissionArea,

@@ -35,6 +35,8 @@ const MEMBER_MARIA: Member = {
   cro_state: 'SP',
   joined_at: '2026-01-10T13:00:00Z',
   removed_at: null,
+  may_remove: false,
+  may_reactivate: false,
 };
 const MEMBER_JULIANA: Member = {
   user_id: '0193b4c2-0000-7000-8000-000000000003',
@@ -47,6 +49,8 @@ const MEMBER_JULIANA: Member = {
   cro_state: null,
   joined_at: '2026-02-03T13:00:00Z',
   removed_at: null,
+  may_remove: false,
+  may_reactivate: false,
 };
 const MEMBER_RAFAEL: Member = {
   user_id: '0193b4c2-0000-7000-8000-000000000002',
@@ -59,6 +63,8 @@ const MEMBER_RAFAEL: Member = {
   cro_state: 'MG',
   joined_at: '2026-01-14T13:00:00Z',
   removed_at: null,
+  may_remove: false,
+  may_reactivate: false,
 };
 
 type Handlers = Parameters<typeof fakeApi>[0];

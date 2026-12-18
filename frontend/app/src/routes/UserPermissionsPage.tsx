@@ -1,12 +1,12 @@
 import { isApiError, type AgendaColorName, type Member, type PermissionArea, type UserKind, type UserPermissions } from '@odontoapp/api-client';
-import { agendaAvatar, agendaColors, Button, Card, ErrorBox, Field, Notice, SaveBar, Tag, type SaveState } from '@odontoapp/ui';
+import { Button, Card, ErrorBox, Field, Notice, SaveBar, Tag, type SaveState } from '@odontoapp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { useId, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useApi, type AppApi } from '../api';
-import { UF_CODES } from '../brazil';
-import { CURRENT_USER_KEY, initials, roleLabel, useCurrentUser } from '../currentUser';
+import { CURRENT_USER_KEY, roleLabel, useCurrentUser } from '../currentUser';
 import { fieldErrors, NETWORK_ERROR } from '../forms';
+import { AgendaColorField, CroFields, SelectField, UserAvatar } from './userParts';
 
 /** Child path under /configuracoes: the screen of one user (RN-IAM-022 to 024, RN-IAM-016). */
 export const USER_PERMISSIONS_PATH = '/usuarios/$userId' as const;
@@ -148,45 +148,6 @@ function AreaGroup({ area, granted, locked, onSet }: { area: PermissionArea; gra
   );
 }
 
-function Avatar({ member }: { member: Member }) {
-  const avatar = member.kind === 'professional' && member.agenda_color ? agendaAvatar(member.agenda_color) : null;
-  const style = avatar === null ? undefined : avatar.kind === 'fill' ? { background: avatar.hex, color: '#FFFFFF' } : { border: `3px solid ${avatar.hex}` };
-
-  return (
-    <span aria-hidden="true" style={style} className="flex size-14 shrink-0 items-center justify-center rounded-[16px] bg-primary-soft text-lg font-bold text-primary-strong">
-      {initials(member.name)}
-    </span>
-  );
-}
-
-function SelectField({ label, value, onChange, disabled, error, children }: { label: string; value: string; onChange: (value: string) => void; disabled?: boolean; error?: string | undefined; children: ReactNode }) {
-  const id = useId();
-
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-[13px] font-medium text-text">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        onChange={(event) => onChange(event.target.value)}
-        className={`h-11 w-full rounded-control border bg-surface px-2.5 text-[15px] text-text disabled:bg-background disabled:text-text-muted wide:h-10 ${error ? 'border-danger' : 'border-border-input'}`}
-      >
-        {children}
-      </select>
-      {error ? (
-        <span id={`${id}-error`} className="text-[13px] font-medium text-danger">
-          {error}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
 interface FormProps {
   member: Member;
   permissions: UserPermissions;
@@ -268,7 +229,6 @@ function UserForm({ member, permissions, catalog, canEditProfile, justSaved, onS
     saved: 'Alterações salvas. Já valem, sem novo login.',
     idle: 'Nenhuma alteração.',
   }[state];
-  const colorLabel = draft.color ? agendaColors[draft.color].label : 'Nenhuma cor escolhida';
 
   return (
     <>
@@ -332,44 +292,15 @@ function UserForm({ member, permissions, catalog, canEditProfile, justSaved, onS
 
           {draft.kind === 'professional' ? (
             <div className="flex flex-col gap-3.5 border-t border-[#EEF2F5] pt-3.5">
-              <fieldset disabled={!professionalFieldsEditable} className="m-0 flex flex-col gap-2 border-0 p-0">
-                <legend className="mb-2 p-0 text-[13px] font-medium">Cor na agenda</legend>
-                <div className="flex flex-wrap gap-2">
-                  {(Object.keys(agendaColors) as AgendaColorName[]).map((color) => (
-                    <input
-                      key={color}
-                      type="radio"
-                      name="agenda_color"
-                      aria-label={agendaColors[color].label}
-                      checked={draft.color === color}
-                      onChange={() => setDraft({ ...draft, color })}
-                      style={{ background: agendaColors[color].hex }}
-                      className="size-11 cursor-pointer appearance-none rounded-full border-[3px] border-surface shadow-[0_0_0_1px_#D9E1E6] checked:border-text disabled:cursor-default wide:size-10"
-                    />
-                  ))}
-                </div>
-                <span className="text-xs text-text-muted">{colorLabel} · as 6 cores vêm do sistema atual</span>
-                {errors.agenda_color ? <span className="text-[13px] font-medium text-danger">{errors.agenda_color}</span> : null}
-              </fieldset>
-              <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
-                <Field
-                  label="CRO"
-                  inputMode="numeric"
-                  value={draft.croNumber}
-                  readOnly={!professionalFieldsEditable}
-                  onChange={(event) => setDraft({ ...draft, croNumber: event.target.value })}
-                  error={errors.cro_number}
-                />
-                <SelectField label="UF" value={draft.croState} disabled={!professionalFieldsEditable} onChange={(croState) => setDraft({ ...draft, croState })} error={errors.cro_state}>
-                  <option value="">—</option>
-                  {UF_CODES.map((uf) => (
-                    <option key={uf} value={uf}>
-                      {uf}
-                    </option>
-                  ))}
-                </SelectField>
-              </div>
-              <span className="text-xs leading-snug text-text-muted">Sem CRO/UF o profissional não emite receita nem atestado. O número sai impresso nos documentos.</span>
+              <AgendaColorField value={draft.color} onChange={(color) => setDraft({ ...draft, color })} disabled={!professionalFieldsEditable} error={errors.agenda_color} />
+              <CroFields
+                number={draft.croNumber}
+                state={draft.croState}
+                onNumber={(croNumber) => setDraft({ ...draft, croNumber })}
+                onState={(croState) => setDraft({ ...draft, croState })}
+                readOnly={!professionalFieldsEditable}
+                errors={errors}
+              />
             </div>
           ) : null}
         </Card>
@@ -405,7 +336,7 @@ function Header({ member, members, timeZone }: { member: Member; members: Member
 
   return (
     <Card className="flex flex-wrap items-center gap-4 px-6 py-5">
-      <Avatar member={member} />
+      <UserAvatar name={member.name} kind={member.kind} agendaColor={member.agenda_color} className="size-14 rounded-[16px] text-lg" />
       <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="m-0 text-[28px] font-bold leading-tight tracking-[-0.02em]">{member.name}</h1>

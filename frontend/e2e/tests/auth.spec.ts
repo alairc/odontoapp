@@ -81,7 +81,7 @@ test.describe('RN-IAM-017: login flows', () => {
 
     await expect(page).toHaveURL(/\/configuracoes\/usuarios$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible();
-    await expect(page.getByText('Clínica Sorriso Vivo')).toBeVisible();
+    await expect(page.getByText('Clínica Sorriso Vivo', { exact: true })).toBeVisible();
   });
 
   test('RN-IAM-017: when the API asks for the captcha, the browser solves the proof of work and signs in', async ({ page }) => {

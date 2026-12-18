@@ -84,6 +84,10 @@ export interface Member {
   cro_state: string | null;
   joined_at: string;
   removed_at: string | null;
+  /** The viewer may remove this user, keys aside (RN-IAM-036, T-132). */
+  may_remove: boolean;
+  /** The viewer may bring this removed user back (RN-IAM-036, T-132). */
+  may_reactivate: boolean;
 }
 
 export interface PendingInvitation {
@@ -112,6 +116,16 @@ export interface ChangeKindRequest {
   cro_state?: string | null;
 }
 
+/** POST /users/invitations (RN-IAM-010, RN-IAM-016). */
+export interface InviteUserRequest {
+  name: string;
+  email: string;
+  kind: UserKind;
+  agenda_color?: AgendaColorName | null;
+  cro_number?: string | null;
+  cro_state?: string | null;
+}
+
 export interface UpdateProfileRequest {
   name: string;
   agenda_color?: AgendaColorName | null;
@@ -120,6 +134,7 @@ export interface UpdateProfileRequest {
 }
 
 type UserPath = PathParams<{ user: string }>;
+type InvitationPath = PathParams<{ invitation: string }>;
 
 type Get<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
 type Send<B, R, P = NoParams> = { parameters: P; requestBody: Body<B>; responses: R };
@@ -135,6 +150,11 @@ export interface ApiPaths {
   '/me/password': { parameters: NoParams; put: Send<ChangePasswordRequest, { 204: Empty }> };
   '/me/permissions': { parameters: NoParams; get: Get<{ 200: Json<{ data: string[] }> }> };
   '/users': { parameters: NoParams; get: Get<{ 200: Json<{ data: { users: Member[]; invitations: PendingInvitation[] } }> }> };
+  '/users/{user}': { parameters: UserPath; delete: Bare<{ 204: Empty }, UserPath> };
+  '/users/{user}/reactivation': { parameters: UserPath; post: Bare<{ 204: Empty }, UserPath> };
+  '/users/invitations': { parameters: NoParams; post: Send<InviteUserRequest, { 201: Json<{ data: { invitation_id: string } }> }> };
+  '/users/invitations/{invitation}': { parameters: InvitationPath; delete: Bare<{ 204: Empty }, InvitationPath> };
+  '/users/invitations/{invitation}/resend': { parameters: InvitationPath; post: Bare<{ 201: Json<{ data: { invitation_id: string } }> }, InvitationPath> };
   '/users/{user}/permissions': {
     parameters: UserPath;
     get: Get<{ 200: Json<{ data: UserPermissions }> }, UserPath>;

@@ -96,6 +96,31 @@ test('RN-IAM-036: GET /users lists the titular first, then the users by name, an
         ]]);
 });
 
+test('RN-IAM-036: GET /users tells the viewer whom they may remove and bring back (T-132)', function (): void {
+    $flags = fn (Uuid $viewer): array => collect(($this->as)($viewer)->getJson('/api/v1/users')->json('data.users'))
+        ->mapWithKeys(fn (array $user): array => [$user['user_id'] => [$user['may_remove'], $user['may_reactivate']]])
+        ->all();
+
+    expect($flags($this->titular))->toBe([
+        $this->titular->value => [false, false],
+        $this->collaborator->value => [true, false],
+        $this->professional->value => [true, false],
+    ])->and($flags($this->professional))->toBe([
+        $this->titular->value => [false, false],
+        $this->collaborator->value => [true, false],
+        $this->professional->value => [false, false],
+    ])->and($flags($this->collaborator))->toBe([
+        $this->titular->value => [false, false],
+        $this->collaborator->value => [false, false],
+        $this->professional->value => [false, false],
+    ]);
+
+    ($this->as)($this->titular)->deleteJson("/api/v1/users/{$this->collaborator->value}")->assertNoContent();
+
+    expect($flags($this->titular)[$this->collaborator->value])->toBe([false, true])
+        ->and($flags($this->professional)[$this->collaborator->value])->toBe([false, false]);
+});
+
 test('RN-IAM-010: an invitation past its 72 h shows as expired until it is resent or canceled', function (): void {
     IdentityInput::pendingInvitationOf($this->clinic, $this->titular, 'bia.financeiro@sorriso.example');
     $this->clock->advance('PT72H');

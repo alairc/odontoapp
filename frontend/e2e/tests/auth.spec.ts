@@ -29,6 +29,45 @@ async function fakeSession(page: Page) {
   await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204 }));
 }
 
+/*
+ * What Configurações › Usuários asks after the login. Without these, the real
+ * backend answers 401 (there is no real session) and the app goes back to the
+ * login, which made the tests depend on catching the screen before that (T-135).
+ */
+async function fakeUsersScreen(page: Page) {
+  await page.route('**/api/v1/me/permissions', (route) => json(route, 200, { data: ['users.view', 'users.create', 'users.edit', 'users.delete'] }));
+  await page.route('**/api/v1/users', (route) =>
+    json(route, 200, {
+      data: {
+        users: [
+          {
+            user_id: MARIA.id,
+            name: MARIA.name,
+            email: MARIA.email,
+            kind: MARIA.kind,
+            titular: true,
+            agenda_color: MARIA.agenda_color,
+            cro_number: MARIA.cro.number,
+            cro_state: MARIA.cro.state,
+            joined_at: '2026-12-01T12:00:00Z',
+            removed_at: null,
+            may_remove: false,
+            may_reactivate: false,
+          },
+        ],
+        invitations: [],
+      },
+    }),
+  );
+}
+
+/** Signed in, the users screen shows its data and stays: no 401 sent it back to the login. */
+async function expectUsersScreen(page: Page) {
+  await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible();
+  await expect(page.getByText(MARIA.email).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/configuracoes\/usuarios$/);
+}
+
 test.describe('RN-IAM-017: login (real backend)', () => {
   test('RN-IAM-017: wrong credentials reach the API with the XSRF cookie and come back as a clear message', async ({ page }) => {
     const errors = collectConsoleErrors(page);
@@ -59,6 +98,20 @@ test.describe('RN-IAM-017: login (real backend)', () => {
     await page.getByRole('link', { name: 'Já tenho acesso: entrar' }).click();
     await expect(page).toHaveURL(/\/entrar$/);
   });
+
+  test('RN-IAM-035: a recovery link that does not exist offers a new one', async ({ page }) => {
+    const inspect = page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/password/inspect'));
+
+    await page.goto('/redefinir-senha/token-ficticio-que-nao-existe');
+
+    const answer = await inspect;
+    expect(answer.status()).toBe(404);
+    expect((await answer.json()) as { code: string }).toMatchObject({ code: 'PASSWORD_RESET_NOT_FOUND' });
+    await expect(page.getByRole('heading', { level: 1, name: 'Este link não vale mais' })).toBeVisible();
+    await page.getByRole('link', { name: 'Pedir novo link' }).click();
+    await expect(page).toHaveURL(/\/recuperar-senha$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Recuperar senha' })).toBeVisible();
+  });
 });
 
 test.describe('RN-IAM-017: login flows', () => {
@@ -70,6 +123,7 @@ test.describe('RN-IAM-017: login flows', () => {
 
       return route.fulfill({ status: 204 });
     });
+    await fakeUsersScreen(page);
     await page.route('**/api/v1/me', (route) =>
       signedIn ? json(route, 200, { data: MARIA, meta: { time_zone: 'America/Sao_Paulo' } }) : problem(route, 401, 'UNAUTHENTICATED', 'Não autenticado.'),
     );
@@ -79,8 +133,7 @@ test.describe('RN-IAM-017: login flows', () => {
     await page.getByLabel('Senha', { exact: true }).fill('senha-ficticia');
     await page.getByRole('button', { name: 'Entrar' }).click();
 
-    await expect(page).toHaveURL(/\/configuracoes\/usuarios$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible();
+    await expectUsersScreen(page);
     await expect(page.getByText('Clínica Sorriso Vivo', { exact: true })).toBeVisible();
   });
 
@@ -101,6 +154,7 @@ test.describe('RN-IAM-017: login flows', () => {
           ]);
     });
     await page.route('**/api/v1/me', (route) => json(route, 200, { data: MARIA, meta: { time_zone: 'America/Sao_Paulo' } }));
+    await fakeUsersScreen(page);
 
     await page.goto('/entrar');
     expect(await page.evaluate(() => window.isSecureContext && typeof crypto.subtle?.digest === 'function')).toBe(true);
@@ -110,6 +164,7 @@ test.describe('RN-IAM-017: login flows', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Usuários' }).or(page.getByRole('alert'))).toBeVisible();
     expect(await page.getByRole('alert').allTextContents()).toEqual([]);
+    await expectUsersScreen(page);
     expect(bodies).toHaveLength(2);
     const solved = bodies[1]?.captcha;
     expect(solved?.challenge).toBe('desafio-ficticio-e2e');

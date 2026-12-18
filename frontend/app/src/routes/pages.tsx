@@ -1,7 +1,6 @@
 import { Card } from '@odontoapp/ui';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { LOGIN_PATH } from '../session';
 import { PublicCard, PublicShell, PublicTitle } from './PublicShell';
 
 /** Public screen with a title and text, on the gradient (D-050). */
@@ -13,18 +12,6 @@ function PublicPage({ title, children }: { title: string; children: ReactNode })
         <div className="text-sm leading-normal text-text-muted">{children}</div>
       </PublicCard>
     </PublicShell>
-  );
-}
-
-/** Password recovery (RN-IAM-035): screen of a later step of delivery 6. */
-export function RecoverPasswordPage() {
-  return (
-    <PublicPage title="Recuperar senha">
-      <p className="m-0 mb-4">Tela em construção.</p>
-      <Link to={LOGIN_PATH} className="font-medium text-primary underline">
-        Voltar para o login
-      </Link>
-    </PublicPage>
   );
 }
 

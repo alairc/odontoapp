@@ -145,6 +145,9 @@ export interface ApiPaths {
   '/auth/logout': { parameters: NoParams; post: Bare<{ 204: Empty }> };
   '/auth/captcha': { parameters: NoParams; get: Get<{ 200: Json<{ data: CaptchaChallenge }> }> };
   '/auth/login': { parameters: NoParams; post: Send<LoginRequest, { 204: Empty }> };
+  '/auth/password/forgot': { parameters: NoParams; post: Send<{ email: string }, { 202: Empty }> };
+  '/auth/password/inspect': { parameters: NoParams; post: Send<{ token: string }, { 200: Json<{ data: { name: string } }> }> };
+  '/auth/password/reset': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 204: Empty }> };
   '/invitations/inspect': { parameters: NoParams; post: Send<{ token: string }, { 200: Json<{ data: InvitationView }> }> };
   '/permissions': { parameters: NoParams; get: Get<{ 200: Json<{ data: PermissionArea[] }> }> };
   '/me/password': { parameters: NoParams; put: Send<ChangePasswordRequest, { 204: Empty }> };

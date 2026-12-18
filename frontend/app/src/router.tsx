@@ -5,7 +5,8 @@ import { LoginPage } from './routes/LoginPage';
 import { UserPermissionsPage, USER_PERMISSIONS_PATH } from './routes/UserPermissionsPage';
 import { UsersPage } from './routes/UsersPage';
 import { MyAccountPage, MY_ACCOUNT_PATH } from './routes/MyAccountPage';
-import { NotFoundPage, PendingPage, RecoverPasswordPage, SuspendedAccountPage } from './routes/pages';
+import { NotFoundPage, PendingPage, SuspendedAccountPage } from './routes/pages';
+import { RecoverPasswordPage, ResetPasswordPage, RESET_PASSWORD_PATH } from './routes/RecoverPasswordPage';
 import { LOGIN_PATH, RECOVER_PASSWORD_PATH, SUSPENDED_PATH, type LoginSearch } from './session';
 
 /** Typed routes in code (TanStack Router, ADR-0006 §4). */
@@ -20,6 +21,7 @@ const loginRoute = createRoute({
 });
 const invitationRoute = createRoute({ getParentRoute: () => rootRoute, path: INVITATION_PATH, component: InvitationPage });
 const recoverRoute = createRoute({ getParentRoute: () => rootRoute, path: RECOVER_PASSWORD_PATH, component: RecoverPasswordPage });
+const resetRoute = createRoute({ getParentRoute: () => rootRoute, path: RESET_PASSWORD_PATH, component: ResetPasswordPage });
 const suspendedRoute = createRoute({ getParentRoute: () => rootRoute, path: SUSPENDED_PATH, component: SuspendedAccountPage });
 
 /* Signed-in application: the shell asks GET /me, and a 401 leads to the login. */
@@ -64,6 +66,7 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   invitationRoute,
   recoverRoute,
+  resetRoute,
   suspendedRoute,
   appRoute.addChildren([homeRoute, myAccountRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, clinicRoute])]),
 ]);

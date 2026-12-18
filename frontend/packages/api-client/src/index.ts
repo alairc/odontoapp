@@ -10,6 +10,7 @@ export type {
   CaptchaChallenge,
   ChangeKindRequest,
   CurrentUser,
+  ChangePasswordRequest,
   CurrentUserResponse,
   InvitationView,
   LoginRequest,

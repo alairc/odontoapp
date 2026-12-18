@@ -7,7 +7,8 @@
   - **Passo 2 feito:** estrutura do app (`AppShell`): menu lateral no gradiente, gaveta até 800 px (botão no topo; fecha ao escolher, no fundo ou no X), topo com o nome da clínica e o menu do usuário (Minha conta, Sair com `POST auth/logout`), abas de Configurações (Usuários, Dados da clínica). A sessão vem do `GET me`; sem ela, 401 leva a `/entrar` (também no e2e). O cliente da API entra por contexto (`ApiProvider`), e os testes usam `fakeApi` com dados fictícios. Telas ainda provisórias ("Tela em construção"): Usuários, Dados da clínica, Minha conta, Entrar.
   - **Passo 3 feito:** login (`/entrar`) e aceite do convite (`/convite/{token}`), no gradiente. Login com mensagens por `code` (credenciais, bloqueio com o tempo do `Retry-After`, conta não ativa), violações nos campos, mostrar/ocultar senha e captcha *proof-of-work* resolvido no navegador quando a API pede (T-123). Aviso de sessão expirada só quando o 401 vem depois de já ter entrado (T-127). Convite: clínica, papel, nome e e-mail só leitura, senha e confirmação com as violações de uma vez, "Acesso criado", e convite usado, vencido, cancelado ou inexistente com o aviso do protótipo (T-124). `api-client` ganhou `prepareSession()` (cookie XSRF) e `ApiError.retryAfter` (T-125). E2E: dois testes contra o backend real (login errado com o cookie XSRF; convite inexistente) e os fluxos de sucesso com respostas simuladas (T-122, T-126).
   - **Passo 4 feito:** permissões do usuário (`/configuracoes/usuarios/{id}`): cabeçalho com avatar, papel e "Ver outro usuário"; áreas com contagem e "Marcar/Desmarcar todas"; dados (nome com `users.edit`, e-mail só leitura, tipo, cor na agenda e CRO/UF do profissional); barra de salvar com alterações pendentes, Descartar e "Já valem, sem novo login". Salva na ordem tipo → perfil → permissões. Titular, usuário removido e quem o servidor trava aparecem só para consulta (T-129, T-130). Por enquanto a tela só abre pelo endereço: o link sai da lista de Usuários, no próximo passo.
-  - **Próximo passo:** minha conta. Depois: usuários; recuperar senha (hoje `/recuperar-senha` mostra "Tela em construção"); dados da clínica. As rotas da outra frente (`f20f147`, `1fe5dfa`, `7c72e76`) já estão nesta branch.
+  - **Passo 5 feito:** Minha conta (`/minha-conta`): dados só leitura (nome, papel, e-mail, clínica; CRO/UF e cor do profissional), "Editar" para a tela do próprio usuário só com `users.view` e `users.edit`, troca de senha (`PUT me/password`) com todas as violações de uma vez e "Senha trocada" (as outras sessões terminam, RN-IAM-018), e o cartão Segurança (4 h sem uso; 5 senhas erradas em 1 minuto). Sem 2FA (D-059). T-131.
+  - **Próximo passo:** usuários (lista, convidar, remover e reativar, cancelar e reenviar convite). Depois: usuários; recuperar senha (hoje `/recuperar-senha` mostra "Tela em construção"); dados da clínica. As rotas da outra frente (`f20f147`, `1fe5dfa`, `7c72e76`) já estão nesta branch.
   - **Fica fora desta entrega:** "Buscar paciente · Ctrl K" (entra com o módulo Patients, D-058); site de planos e cadastro (fase 3).
 - **Fase atual:** 2 — IdentityAccess, Clinics, Authorizer e backoffice, na branch `feat/fase-2-identidade-clinicas`. Entregas 1 a 5 concluídas; falta a entrega 6 (telas do app). A fase 1 está concluída na `feat/fase-1-fundacao`.
 - **Push (2026-12-14):** todas as branches locais foram para o `origin` a pedido do dono do produto (antes de formatar a máquina). Nenhum PR aberto; a `main` não mudou.
@@ -269,6 +270,7 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
 | T-127 | "Sua sessão expirou. Entre de novo para continuar." só quando o 401 chega depois de `GET me` ter respondido (`/entrar?sessao=expirada`); sem o "4 horas" do protótipo | Sem sessão desde o início não houve expiração; o 401 também vem da troca de senha, que encerra as outras sessões (RN-IAM-018) |
 | T-129 | `GET users/{user}/permissions` devolve `may_change_permissions` e `may_change_kind`, calculados no domínio (`PermissionManagement::mayChange…`) para quem consulta. Feito nesta branch, com aviso à outra frente | Regra 9: o front não decide permissão. Sem as flags, a tela teria de repetir RN-IAM-022/023/024 e D-031 para saber o que travar |
 | T-130 | Na tela de permissões, o titular pode mudar o próprio tipo (o servidor deixa, RN-IAM-024); as chaves dele ficam só para consulta. O protótipo travava tudo | Segue o servidor; se o dono do produto quiser travar o tipo do titular, a mudança é no domínio, não na tela |
+| T-131 | Minha conta: a regra da nova senha é a dica em texto do convite, não a lista com marcas do protótipo; "Mostrar" vale só para as senhas novas | Só o servidor sabe se a senha está em listas de senhas vazadas; a lista com marcas fingiria uma checagem que a tela não faz. A senha atual não precisa ser vista |
 | T-128 | Login sem o link "Conheça os planos"; `Field` ganhou `labelAside` (link ao lado do rótulo) e `trailing` (botão dentro da borda) | O endereço do site por ambiente ainda não está configurado no app |
 
 ## Fases
@@ -309,7 +311,8 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
   - [x] Estrutura do app (D-060)
   - [x] Login e aceite do convite (T-122 a T-128)
   - [x] Permissões do usuário (T-129, T-130)
-  - [ ] Minha conta; usuários; recuperar senha; dados da clínica
+  - [x] Minha conta (T-131)
+  - [ ] Usuários; recuperar senha; dados da clínica
 - [x] ~~Entrega 7: 2FA opcional dos usuários~~: saiu da v1 (D-059)
 
 ### Fase 3 em diante — Um módulo por vez
@@ -400,3 +403,4 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-16 — Entrega 6, passo 2: rotas de back-end da outra frente mescladas; estrutura do app (menu no gradiente, gaveta, menu do usuário, abas de Configurações), D-060 (menu só com o que existe) e T-118 a T-120.
 - 2026-12-16 — Entrega 6, passo 3: login (captcha *proof-of-work* no navegador, bloqueio, sessão expirada) e aceite do convite; `prepareSession()` e `retryAfter` no `api-client`; e2e com backend real e fluxos simulados; T-121 (tempo do `make ci`, a analisar) e T-122 a T-128.
 - 2026-12-17 — Entrega 6, passo 4: tela de permissões do usuário (áreas, dados, tipo, cor e CRO, barra de salvar); flags `may_change_*` no `GET users/{user}/permissions` (T-129); titular muda o próprio tipo como o servidor permite (T-130).
+- 2026-12-17 — Entrega 6, passo 5: Minha conta (dados só leitura, troca de senha, cartão Segurança); T-131.

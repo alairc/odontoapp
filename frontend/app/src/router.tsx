@@ -3,6 +3,7 @@ import { AppShell, SettingsLayout } from './routes/AppShell';
 import { InvitationPage, INVITATION_PATH } from './routes/InvitationPage';
 import { LoginPage } from './routes/LoginPage';
 import { UserPermissionsPage, USER_PERMISSIONS_PATH } from './routes/UserPermissionsPage';
+import { MyAccountPage, MY_ACCOUNT_PATH } from './routes/MyAccountPage';
 import { NotFoundPage, PendingPage, RecoverPasswordPage, SuspendedAccountPage } from './routes/pages';
 import { LOGIN_PATH, RECOVER_PASSWORD_PATH, SUSPENDED_PATH, type LoginSearch } from './session';
 
@@ -34,8 +35,8 @@ const homeRoute = createRoute({
 
 const myAccountRoute = createRoute({
   getParentRoute: () => appRoute,
-  path: '/minha-conta',
-  component: () => <PendingPage title="Minha conta" />,
+  path: MY_ACCOUNT_PATH,
+  component: MyAccountPage,
 });
 
 const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/configuracoes', component: SettingsLayout });

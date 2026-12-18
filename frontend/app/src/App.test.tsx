@@ -27,7 +27,6 @@ describe('ADR-0006: routes of the application', () => {
   it.each([
     ['/configuracoes/usuarios', 'Usuários'],
     ['/configuracoes/clinica', 'Dados da clínica'],
-    ['/minha-conta', 'Minha conta'],
   ])('ADR-0006: %s is a screen of the signed-in application ("%s")', async (path, title) => {
     const requests = renderAt(path);
 

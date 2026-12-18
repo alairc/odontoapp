@@ -25,6 +25,13 @@ export interface CurrentUser {
   clinic: { id: string; name: string };
 }
 
+/** PUT /me/password (RN-IAM-018). */
+export interface ChangePasswordRequest {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}
+
 export interface CurrentUserResponse {
   data: CurrentUser;
   meta: { time_zone: string };
@@ -125,6 +132,7 @@ export interface ApiPaths {
   '/auth/login': { parameters: NoParams; post: Send<LoginRequest, { 204: Empty }> };
   '/invitations/inspect': { parameters: NoParams; post: Send<{ token: string }, { 200: Json<{ data: InvitationView }> }> };
   '/permissions': { parameters: NoParams; get: Get<{ 200: Json<{ data: PermissionArea[] }> }> };
+  '/me/password': { parameters: NoParams; put: Send<ChangePasswordRequest, { 204: Empty }> };
   '/me/permissions': { parameters: NoParams; get: Get<{ 200: Json<{ data: string[] }> }> };
   '/users': { parameters: NoParams; get: Get<{ 200: Json<{ data: { users: Member[]; invitations: PendingInvitation[] } }> }> };
   '/users/{user}/permissions': {

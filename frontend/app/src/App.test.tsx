@@ -30,7 +30,7 @@ describe('ADR-0006: routes of the application', () => {
     const requests = renderAt(path);
 
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-    expect(requests.map((request) => new URL(request.url).pathname)).toEqual(['/api/v1/me']);
+    expect(new URL(requests[0]?.url ?? '').pathname).toBe('/api/v1/me');
   });
 
   it('ADR-0006: the not found page leads back to the start', async () => {

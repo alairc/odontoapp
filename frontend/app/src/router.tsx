@@ -1,11 +1,12 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router';
 import { AppShell, SettingsLayout } from './routes/AppShell';
+import { ClinicDataPage, CLINIC_DATA_PATH } from './routes/ClinicDataPage';
 import { InvitationPage, INVITATION_PATH } from './routes/InvitationPage';
 import { LoginPage } from './routes/LoginPage';
 import { UserPermissionsPage, USER_PERMISSIONS_PATH } from './routes/UserPermissionsPage';
 import { UsersPage } from './routes/UsersPage';
 import { MyAccountPage, MY_ACCOUNT_PATH } from './routes/MyAccountPage';
-import { NotFoundPage, PendingPage, SuspendedAccountPage } from './routes/pages';
+import { NotFoundPage, SuspendedAccountPage } from './routes/pages';
 import { RecoverPasswordPage, ResetPasswordPage, RESET_PASSWORD_PATH } from './routes/RecoverPasswordPage';
 import { LOGIN_PATH, RECOVER_PASSWORD_PATH, SUSPENDED_PATH, type LoginSearch } from './session';
 
@@ -58,8 +59,8 @@ const userPermissionsRoute = createRoute({
 
 const clinicRoute = createRoute({
   getParentRoute: () => settingsRoute,
-  path: '/clinica',
-  component: () => <PendingPage title="Dados da clínica" />,
+  path: CLINIC_DATA_PATH,
+  component: ClinicDataPage,
 });
 
 const routeTree = rootRoute.addChildren([

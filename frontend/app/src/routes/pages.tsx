@@ -1,4 +1,3 @@
-import { Card } from '@odontoapp/ui';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { PublicCard, PublicShell, PublicTitle } from './PublicShell';
@@ -31,15 +30,5 @@ export function NotFoundPage() {
         Voltar ao início
       </Link>
     </PublicPage>
-  );
-}
-
-/** Screen of delivery 6 still being built, inside the application shell. */
-export function PendingPage({ title }: { title: string }) {
-  return (
-    <>
-      <h1 className="m-0 text-[30px] font-bold leading-tight">{title}</h1>
-      <Card className="p-6 text-text-muted">Tela em construção.</Card>
-    </>
   );
 }

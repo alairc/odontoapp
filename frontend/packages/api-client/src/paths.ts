@@ -133,6 +133,46 @@ export interface UpdateProfileRequest {
   cro_state?: string | null;
 }
 
+/** An address of the clinic, as GET /clinic gives it and PUT /clinic takes it (RN-IAM-007). */
+export interface ClinicAddress {
+  cep: string;
+  street: string;
+  number: string;
+  complement: string | null;
+  district: string;
+  city: string;
+  state: string;
+}
+
+export type ContractorType = 'company' | 'individual';
+
+/** GET /clinic: every member reads it; only the titular gets `editable` (RN-IAM-007). */
+export interface ClinicData {
+  trade_name: string;
+  commercial_phone: string;
+  time_zone: string;
+  commercial_address: ClinicAddress;
+  /** The contract of the subscription: read only in the application (backoffice). */
+  contractor: {
+    type: ContractorType;
+    legal_name: string;
+    /** CNPJ or CPF without the mask. */
+    document: string;
+    municipal_registration: string | null;
+    fiscal_address: ClinicAddress;
+    invoice_email: string;
+  };
+  editable: boolean;
+}
+
+/** PUT /clinic (RN-IAM-007): what the titular changes. */
+export interface UpdateClinicDataRequest {
+  trade_name: string;
+  commercial_phone: string;
+  time_zone: string;
+  commercial_address: ClinicAddress;
+}
+
 type UserPath = PathParams<{ user: string }>;
 type InvitationPath = PathParams<{ invitation: string }>;
 
@@ -142,6 +182,7 @@ type Bare<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R 
 
 export interface ApiPaths {
   '/me': { parameters: NoParams; get: Get<{ 200: Json<CurrentUserResponse> }> };
+  '/clinic': { parameters: NoParams; get: Get<{ 200: Json<{ data: ClinicData }> }>; put: Send<UpdateClinicDataRequest, { 204: Empty }> };
   '/auth/logout': { parameters: NoParams; post: Bare<{ 204: Empty }> };
   '/auth/captcha': { parameters: NoParams; get: Get<{ 200: Json<{ data: CaptchaChallenge }> }> };
   '/auth/login': { parameters: NoParams; post: Send<LoginRequest, { 204: Empty }> };

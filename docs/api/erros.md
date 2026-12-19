@@ -110,6 +110,7 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `EMAIL_TOO_LONG` | `BusinessRule` | O e-mail pode ter no máximo 150 caracteres. | RN-PAC-010 |
 | `REFERENCE_DENTIST_INVALID` | `BusinessRule` | Escolha um profissional da clínica. | RN-PAC-009: não é um profissional ativo da clínica |
 | `PATIENT_NOT_FOUND` | `NotFound` | Paciente não encontrado. | Paciente inexistente ou de outra conta (RN-IAM-001) |
+| `CURSOR_INVALID` | `BusinessRule` | A página pedida não existe. Recarregue a lista. | Cursor de paginação que o servidor não deu (ADR-0002 §2) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 

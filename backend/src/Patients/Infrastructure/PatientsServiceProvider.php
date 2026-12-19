@@ -6,7 +6,9 @@ namespace OdontoApp\Patients\Infrastructure;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use OdontoApp\Patients\Application\Port\PatientDirectory;
 use OdontoApp\Patients\Domain\PatientRepository;
+use OdontoApp\Patients\Infrastructure\Persistence\PostgresPatientDirectory;
 use OdontoApp\Patients\Infrastructure\Persistence\PostgresPatientRepository;
 
 /** Wiring of the Patients module (ADR-0001 §8). */
@@ -15,6 +17,7 @@ final class PatientsServiceProvider extends ServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         PatientRepository::class => PostgresPatientRepository::class,
+        PatientDirectory::class => PostgresPatientDirectory::class,
     ];
 
     public function boot(): void

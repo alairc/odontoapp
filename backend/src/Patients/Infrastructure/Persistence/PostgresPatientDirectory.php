@@ -18,7 +18,8 @@ use stdClass;
 
 /**
  * Lists and searches patients.patients on the application connection: RLS
- * keeps the search inside the clinic (RN-PAC-020, ADR-0004).
+ * keeps the search inside the clinic (RN-PAC-020, ADR-0004). A removed patient
+ * is in no list or search (RN-PAC-030).
  *
  * The name is compared without accents or case through the unaccent extension,
  * created in public by the database setup (public is in the search_path). No
@@ -33,6 +34,7 @@ final readonly class PostgresPatientDirectory implements PatientDirectory
     {
         $query = $this->db->connection()->table(PostgresPatientRepository::TABLE)
             ->select(['patient_id', 'name', 'cpf', 'mobile', 'birth_date', 'registered_at'])
+            ->whereNull('removed_at')
             ->orderByDesc('registered_at')
             ->orderByDesc('patient_id')
             ->limit($limit);

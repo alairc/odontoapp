@@ -111,6 +111,7 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `REFERENCE_DENTIST_INVALID` | `BusinessRule` | Escolha um profissional da clínica. | RN-PAC-009: não é um profissional ativo da clínica |
 | `PATIENT_NOT_FOUND` | `NotFound` | Paciente não encontrado. | Paciente inexistente ou de outra conta (RN-IAM-001) |
 | `CURSOR_INVALID` | `BusinessRule` | A página pedida não existe. Recarregue a lista. | Cursor de paginação que o servidor não deu (ADR-0002 §2) |
+| `PATIENT_REMOVED` | `Conflict` | Este paciente foi excluído. | Editar ou excluir de novo um paciente excluído (RN-PAC-030, T-150) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 

@@ -39,6 +39,7 @@ final readonly class PatientController
             'version' => $view->version,
             'registered_at' => Iso8601::utc($view->registeredAt),
             'updated_at' => Iso8601::utc($view->updatedAt),
+            'removed_at' => $view->removedAt === null ? null : Iso8601::utc($view->removedAt),
         ]]);
     }
 }

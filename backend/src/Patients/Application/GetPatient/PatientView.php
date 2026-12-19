@@ -11,6 +11,7 @@ use OdontoApp\Patients\Domain\Patient;
  * The basic data of the patient's record (RN-PAC-023), as the form edits it,
  * plus what is calculated: the age (RN-PAC-006) and the warning of a minor
  * without a legal guardian (RN-PAC-011). The version goes back in the edit.
+ * A removed patient is still shown, with removed_at (T-150).
  *
  * @phpstan-type AddressView array{cep: ?string, street: ?string, number: ?string, complement: ?string, district: ?string, city: ?string, state: ?string}
  * @phpstan-type GuardianView array{name: ?string, cpf: ?string, relationship: ?string}
@@ -42,6 +43,7 @@ final readonly class PatientView
         public int $version,
         public DateTimeImmutable $registeredAt,
         public DateTimeImmutable $updatedAt,
+        public ?DateTimeImmutable $removedAt,
     ) {}
 
     public static function of(Patient $patient, DateTimeImmutable $today): self
@@ -83,6 +85,7 @@ final readonly class PatientView
             $patient->version(),
             $patient->registeredAt(),
             $patient->updatedAt(),
+            $patient->removedAt(),
         );
     }
 }

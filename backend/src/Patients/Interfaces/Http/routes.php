@@ -7,6 +7,7 @@ use OdontoApp\Patients\Interfaces\Http\Controllers\AutocompletePatientsControlle
 use OdontoApp\Patients\Interfaces\Http\Controllers\ListPatientsController;
 use OdontoApp\Patients\Interfaces\Http\Controllers\PatientController;
 use OdontoApp\Patients\Interfaces\Http\Controllers\RegisterPatientController;
+use OdontoApp\Patients\Interfaces\Http\Controllers\RemovePatientController;
 use OdontoApp\Patients\Interfaces\Http\Controllers\UpdatePatientController;
 
 /*
@@ -21,4 +22,5 @@ Route::middleware('auth')->group(function (): void {
     Route::get('patients/autocomplete', AutocompletePatientsController::class);
     Route::get('patients/{patient}', PatientController::class);
     Route::put('patients/{patient}', UpdatePatientController::class);
+    Route::delete('patients/{patient}', RemovePatientController::class);
 });

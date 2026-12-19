@@ -91,6 +91,7 @@ test('RN-PAC-023: the record shows the basic data of the patient, as the form ed
         'version' => 1,
         'registered_at' => '2026-12-18T12:00:00.000Z',
         'updated_at' => '2026-12-18T12:00:00.000Z',
+        'removed_at' => null,
     ]]);
 });
 

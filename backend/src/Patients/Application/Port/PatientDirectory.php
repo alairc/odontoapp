@@ -13,7 +13,7 @@ use OdontoApp\Patients\Application\ListPatients\SearchTerm;
 interface PatientDirectory
 {
     /**
-     * Patients matching the term (all of them when it is empty), the most
+     * Patients not removed (RN-PAC-030) matching the term (all of them when it is empty), the most
      * recently registered first (RN-PAC-022), after the cursor when given.
      *
      * @param  DateTimeImmutable  $today  the clinic's today, for the age

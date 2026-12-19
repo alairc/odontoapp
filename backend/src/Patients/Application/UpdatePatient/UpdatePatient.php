@@ -38,7 +38,7 @@ final readonly class UpdatePatient
     ) {}
 
     /**
-     * @throws DomainException FORBIDDEN, PATIENT_NOT_FOUND, VERSION_CONFLICT, or VALIDATION_FAILED with every broken field
+     * @throws DomainException FORBIDDEN, PATIENT_NOT_FOUND, VERSION_CONFLICT, PATIENT_REMOVED, or VALIDATION_FAILED with every broken field
      */
     public function handle(UpdatePatientCommand $command): void
     {
@@ -47,6 +47,7 @@ final readonly class UpdatePatient
         $this->transactions->transactional(function () use ($command): void {
             $patient = $this->patients->get($command->patientId);
             $patient->assertVersion($command->version);
+            $patient->assertNotRemoved();
 
             $data = $this->rules->validate($command->data, $patient->id());
             $now = $this->clock->now();

@@ -75,3 +75,4 @@ RN-PAC-020 busca por nome sem acento, CPF, celular ou e-mail, só na clínica
 RN-PAC-021 autocomplete a partir de 3 caracteres, até 10, com CPF mascarado
 RN-PAC-022 lista do mais recente para o mais antigo
 RN-PAC-023 ficha com os dados básicos (o resto vem com os outros módulos)
+RN-PAC-030 exclusão lógica: some das listas e buscas, ficha preservada

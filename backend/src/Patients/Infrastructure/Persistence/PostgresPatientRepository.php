@@ -77,6 +77,8 @@ final readonly class PostgresPatientRepository implements PatientRepository
                     ...self::dataColumns($patient->data()),
                     'version' => $patient->version() + 1,
                     'updated_at' => Timestamp::of($patient->updatedAt()),
+                    'removed_at' => Timestamp::ofNullable($patient->removedAt()),
+                    'removed_by' => $patient->removedBy()?->value,
                 ]);
         } catch (UniqueConstraintViolationException $error) {
             throw str_contains($error->getMessage(), self::CPF_UNIQUE) ? self::cpfInUse() : $error;
@@ -102,7 +104,7 @@ final readonly class PostgresPatientRepository implements PatientRepository
 
     public function findByCpf(Cpf $cpf): ?Patient
     {
-        $row = $this->db->connection()->table(self::TABLE)->where('cpf', $cpf->value)->first();
+        $row = $this->db->connection()->table(self::TABLE)->where('cpf', $cpf->value)->whereNull('removed_at')->first();
 
         return $row instanceof stdClass ? $this->restore($row) : null;
     }
@@ -191,6 +193,8 @@ final readonly class PostgresPatientRepository implements PatientRepository
             Timestamp::parse((string) $row->registered_at),
             Timestamp::parse((string) $row->updated_at),
             (int) $row->version,
+            Timestamp::parseNullable($row->removed_at === null ? null : (string) $row->removed_at),
+            $row->removed_by === null ? null : new Uuid((string) $row->removed_by),
         );
     }
 }

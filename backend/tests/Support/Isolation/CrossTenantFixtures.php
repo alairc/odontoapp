@@ -9,6 +9,7 @@ use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
+use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
@@ -38,6 +39,7 @@ final class CrossTenantFixtures
             'POST api/v1/users/invitations/{invitation}/resend' => PendingInvitationFixture::class,
             'GET api/v1/patients/{patient}' => PatientFixture::class,
             'PUT api/v1/patients/{patient}' => UpdatePatientFixture::class,
+            'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
         ];
     }
 }

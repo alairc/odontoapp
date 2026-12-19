@@ -22,10 +22,12 @@ interface PatientRepository
     public function save(Patient $patient): void;
 
     /**
+     * A removed patient is found too: its record stays readable (T-150).
+     *
      * @throws DomainException PATIENT_NOT_FOUND
      */
     public function get(Uuid $id): Patient;
 
-    /** The patient of the clinic who has this CPF, if any (RN-PAC-003). */
+    /** The patient of the clinic who has this CPF, if any (RN-PAC-003); a removed patient frees the CPF (T-149). */
     public function findByCpf(Cpf $cpf): ?Patient;
 }

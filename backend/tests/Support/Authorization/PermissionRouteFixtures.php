@@ -9,6 +9,7 @@ use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
@@ -36,6 +37,7 @@ final class PermissionRouteFixtures
             'PUT api/v1/users/{user}/profile' => UpdateUserProfileFixture::class,
             'POST api/v1/patients' => RegisterPatientFixture::class,
             'PUT api/v1/patients/{patient}' => UpdatePatientFixture::class,
+            'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
         ];
     }
 }

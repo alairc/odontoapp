@@ -35,6 +35,7 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'POST api/v1/users/invitations/{invitation}/resend users.create',
         'PUT api/v1/users/{user}/profile users.edit',
         'POST api/v1/patients patients.manage',
+        'PUT api/v1/patients/{patient} patients.manage',
     ]);
 });
 

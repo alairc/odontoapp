@@ -12,7 +12,7 @@ use OdontoApp\Patients\Domain\ValueObject\PatientData;
  *
  * @phpstan-import-type PatientInput from PatientData
  */
-final class PatientRequest extends FormRequest
+class PatientRequest extends FormRequest
 {
     private const array TEXT_FIELDS = ['cpf', 'birth_date', 'gender', 'marital_status', 'rg', 'profession', 'email', 'mobile', 'phone', 'referral', 'reference_dentist_id'];
 

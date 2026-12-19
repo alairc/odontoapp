@@ -17,6 +17,11 @@ interface PatientRepository
     public function add(Patient $patient): void;
 
     /**
+     * @throws DomainException VALIDATION_FAILED with PATIENT_CPF_DUPLICATED, or VERSION_CONFLICT when another write came first
+     */
+    public function save(Patient $patient): void;
+
+    /**
      * @throws DomainException PATIENT_NOT_FOUND
      */
     public function get(Uuid $id): Patient;

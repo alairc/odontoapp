@@ -6,6 +6,7 @@ namespace OdontoApp\IdentityAccess\Interfaces\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use OdontoApp\IdentityAccess\Application\Captcha\IssueCaptcha;
+use OdontoApp\Shared\Interfaces\Http\Iso8601;
 
 /** GET /api/v1/auth/captcha: a proof-of-work challenge for the login (D-032). */
 final readonly class CaptchaController

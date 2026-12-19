@@ -6,6 +6,7 @@ namespace OdontoApp\Patients\Domain;
 
 use DateTimeImmutable;
 use OdontoApp\Patients\Domain\Event\PatientRegistered;
+use OdontoApp\Patients\Domain\Event\PatientUpdated;
 use OdontoApp\Patients\Domain\ValueObject\PatientData;
 use OdontoApp\Shared\Domain\Aggregate\AggregateRoot;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
@@ -40,6 +41,14 @@ final class Patient extends AggregateRoot
         $patient->restoreVersion($version);
 
         return $patient;
+    }
+
+    /** The record is replaced by what was typed: the form sends the whole patient (PRD-002 §2.1). */
+    public function update(PatientData $data, Uuid $eventId, DateTimeImmutable $updatedAt): void
+    {
+        $this->data = $data;
+        $this->updatedAt = $updatedAt;
+        $this->recordThat(new PatientUpdated($eventId, $this->id, $updatedAt));
     }
 
     public function id(): Uuid

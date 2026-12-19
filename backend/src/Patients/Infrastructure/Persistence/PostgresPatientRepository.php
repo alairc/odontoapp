@@ -67,6 +67,28 @@ final readonly class PostgresPatientRepository implements PatientRepository
         $patient->markPersisted();
     }
 
+    public function save(Patient $patient): void
+    {
+        try {
+            $updated = $this->db->connection()->table(self::TABLE)
+                ->where('patient_id', $patient->id()->value)
+                ->where('version', $patient->version())
+                ->update([
+                    ...self::dataColumns($patient->data()),
+                    'version' => $patient->version() + 1,
+                    'updated_at' => Timestamp::of($patient->updatedAt()),
+                ]);
+        } catch (UniqueConstraintViolationException $error) {
+            throw str_contains($error->getMessage(), self::CPF_UNIQUE) ? self::cpfInUse() : $error;
+        }
+
+        if ($updated !== 1) {
+            throw DomainException::conflict('VERSION_CONFLICT', 'Este registro foi alterado por outra pessoa. Recarregue e tente de novo.');
+        }
+
+        $patient->markPersisted();
+    }
+
     public function get(Uuid $id): Patient
     {
         $row = $this->db->connection()->table(self::TABLE)->where('patient_id', $id->value)->first();

@@ -7,6 +7,7 @@ namespace OdontoApp\IdentityAccess\Interfaces\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use OdontoApp\IdentityAccess\Application\InspectInvitation\InspectInvitation;
 use OdontoApp\IdentityAccess\Interfaces\Http\Requests\InvitationTokenRequest;
+use OdontoApp\Shared\Interfaces\Http\Iso8601;
 
 /** POST /api/v1/invitations/inspect: what the acceptance screen shows (RN-IAM-010). */
 final readonly class InspectInvitationController

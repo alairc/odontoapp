@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OdontoApp\IdentityAccess\Interfaces\Http\Controllers;
+namespace OdontoApp\Shared\Interfaces\Http;
 
 use DateTimeImmutable;
 use DateTimeZone;

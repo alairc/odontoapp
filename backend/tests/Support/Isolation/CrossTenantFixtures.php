@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Isolation;
 
+use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
@@ -14,6 +15,7 @@ use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
+use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
@@ -50,6 +52,9 @@ final class CrossTenantFixtures
             'GET api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,
+            'GET api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
+            'POST api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
+            'DELETE api/v1/agenda-blocks/{block}' => RemoveAgendaBlockFixture::class,
             'GET api/v1/appointments/{appointment}' => AppointmentFixture::class,
             'PUT api/v1/appointments/{appointment}/time' => RescheduleAppointmentFixture::class,
             'PUT api/v1/appointments/{appointment}/status' => AppointmentStatusFixture::class,

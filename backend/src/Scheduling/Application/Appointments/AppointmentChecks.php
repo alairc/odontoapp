@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OdontoApp\Scheduling\Application\Appointments;
 
+use OdontoApp\Scheduling\Domain\AgendaBlockRepository;
 use OdontoApp\Scheduling\Domain\Appointment;
 use OdontoApp\Scheduling\Domain\AppointmentRepository;
 use OdontoApp\Scheduling\Domain\ValueObject\AppointmentTime;
@@ -20,8 +21,8 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * through the same checks (RN-AGE-013).
  *
  * - Refusals, all at once, as reasons[]: outside the hours of the day
- *   (RN-AGE-006), a weekly block (RN-AGE-020) and each active appointment it
- *   overlaps (RN-AGE-010). The code of the error is the code of the first reason.
+ *   (RN-AGE-006), each weekly or one-off block it meets (RN-AGE-020,
+ *   RN-AGE-022) and each active appointment it overlaps (RN-AGE-010). The code of the error is the code of the first reason.
  * - Warnings, only when nothing refuses the time: a time already past
  *   (RN-AGE-014) and the patient booked at the same time on another agenda
  *   (RN-AGE-016). Each one must be named in the confirmations; otherwise the
@@ -48,6 +49,7 @@ final readonly class AppointmentChecks
 
     public function __construct(
         private AppointmentRepository $appointments,
+        private AgendaBlockRepository $blocks,
         private Clock $clock,
     ) {}
 
@@ -59,7 +61,7 @@ final readonly class AppointmentChecks
      */
     public function assertFree(Uuid $professionalId, AppointmentTime $time, WorkingHours $grid, ?Uuid $except = null): void
     {
-        self::refuse([...$grid->refusals($time), ...$this->conflicts($professionalId, $time, $except)]);
+        self::refuse([...$grid->refusals($time), ...$this->blocked($professionalId, $time), ...$this->conflicts($professionalId, $time, $except)]);
     }
 
     /**
@@ -72,6 +74,30 @@ final readonly class AppointmentChecks
     public function assertNoConflict(Uuid $professionalId, AppointmentTime $time, Uuid $except): void
     {
         self::refuse($this->conflicts($professionalId, $time, $except));
+    }
+
+    /**
+     * The one-off blocks the time meets (RN-AGE-020, RN-AGE-022), with their hours and reason.
+     *
+     * @return list<Reason>
+     */
+    private function blocked(Uuid $professionalId, AppointmentTime $time): array
+    {
+        $reasons = [];
+
+        foreach ($this->blocks->onDay($professionalId, $time->date) as $block) {
+            if ($block->covers($time)) {
+                $reasons[] = new Reason(WorkingHours::SLOT_BLOCKED, self::MESSAGES[WorkingHours::SLOT_BLOCKED], array_filter([
+                    'block_id' => $block->id->value,
+                    'date' => $time->date->value,
+                    'start' => $block->start?->value() ?? '00:00',
+                    'end' => $block->end?->value() ?? '23:59',
+                    'reason' => $block->reason?->value,
+                ], static fn (?string $value): bool => $value !== null));
+            }
+        }
+
+        return $reasons;
     }
 
     /**

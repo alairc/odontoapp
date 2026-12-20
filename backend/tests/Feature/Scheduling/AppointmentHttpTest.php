@@ -131,7 +131,7 @@ test('RN-AGE-003: start and end fall on the slots of the grid, and the end comes
     expect(($this->codes)(($this->book)($this->maria, AppointmentInput::commitment(['start' => '09:10', 'end' => '09:45']))->assertUnprocessable()))->toBe([['TIME_OFF_SLOT', 'start'], ['TIME_OFF_SLOT', 'end']])
         ->and(($this->codes)(($this->book)($this->maria, AppointmentInput::commitment(['start' => '10:00', 'end' => '09:00']))->assertUnprocessable()))->toBe([['APPOINTMENT_END_BEFORE_START', 'end']]);
 
-    $this->putJson("/api/v1/agendas/{$this->maria->value}/working-hours", ['effective_from' => '2027-01-04', ...GridInput::of(['slot_minutes' => 15])])->assertNoContent();
+    $this->putJson("/api/v1/agendas/{$this->maria->value}/working-hours", ['effective_from' => '2027-01-04', ...GridInput::of(['slot_minutes' => 15])])->assertOk();
     ($this->book)($this->maria, AppointmentInput::commitment(['start' => '09:15', 'end' => '09:45']))->assertCreated();
 });
 
@@ -205,7 +205,7 @@ test('CA-AGE-004: a cancelled or missed appointment frees its time (RN-AGE-032)'
 
 test('CA-AGE-009: with Saturday 08:00–12:00 in the grid, 09:00 is booked and 13:00 is outside the working hours (RN-AGE-006)', function (): void {
     ($this->as)($this->maria);
-    $this->putJson("/api/v1/agendas/{$this->maria->value}/working-hours", GridInput::of())->assertNoContent();
+    $this->putJson("/api/v1/agendas/{$this->maria->value}/working-hours", GridInput::of())->assertOk();
 
     ($this->book)($this->maria, AppointmentInput::commitment(['date' => '2027-01-09', 'start' => '09:00', 'end' => '09:30']))->assertCreated();
     ($this->book)($this->maria, AppointmentInput::commitment(['date' => '2027-01-09', 'start' => '13:00', 'end' => '13:30']))
@@ -225,7 +225,7 @@ test('CA-AGE-002: with Wednesday 12:00 blocked from a day on, booking 12:00 is r
             'days' => [['weekday' => 3, 'start' => '08:00', 'end' => '19:00']],
             'weekly_blocks' => [['weekday' => 3, 'start' => '12:00'], ['weekday' => 3, 'start' => '12:30']],
         ]),
-    ])->assertNoContent();
+    ])->assertOk();
 
     ($this->book)($this->maria, AppointmentInput::commitment(['date' => '2027-01-06', 'start' => '12:00', 'end' => '12:30']))->assertCreated();
     ($this->book)($this->maria, AppointmentInput::commitment(['date' => '2027-01-13', 'start' => '11:30', 'end' => '13:00']))

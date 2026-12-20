@@ -177,3 +177,31 @@ test('RN-PAC-030: the database keeps removed_at and removed_by together', functi
 test('RN-PAC-030: logged out, the removal answers 401', function (): void {
     ($this->remove)('0193b4c2-0000-7000-8000-00000000dead')->assertUnauthorized();
 });
+
+test('RN-PAC-031: a patient with active appointments ahead is not removed; the answer lists them', function (): void {
+    ($this->as)($this->titular);
+    $id = ($this->register)(['name' => 'Mariana Lopes']);
+    $upcoming = $this->postJson("/api/v1/agendas/{$this->titular->value}/appointments", ['kind' => 'treatment', 'patient_id' => $id, 'date' => '2027-01-04', 'start' => '09:00', 'end' => '10:00'])
+        ->assertCreated()->json('data.id');
+    $cancelled = $this->postJson("/api/v1/agendas/{$this->titular->value}/appointments", ['kind' => 'treatment', 'patient_id' => $id, 'date' => '2027-01-05', 'start' => '09:00', 'end' => '10:00'])
+        ->assertCreated()->json('data.id');
+    $this->putJson("/api/v1/appointments/{$cancelled}/status", ['version' => 1, 'status' => 'cancelled'])->assertOk();
+    $this->postJson("/api/v1/agendas/{$this->titular->value}/appointments", ['kind' => 'treatment', 'patient_id' => $id, 'date' => '2026-12-18', 'start' => '09:00', 'end' => '10:00', 'confirmations' => ['APPOINTMENT_IN_PAST']])
+        ->assertCreated();
+
+    ($this->remove)($id)->assertUnprocessable()
+        ->assertJsonPath('code', 'PATIENT_HAS_UPCOMING_APPOINTMENTS')
+        ->assertJsonPath('reasons', [[
+            'code' => 'PATIENT_HAS_UPCOMING_APPOINTMENTS',
+            'message' => 'O paciente tem agendamentos futuros. Cancele ou remarque antes de excluir.',
+            'appointment_id' => $upcoming,
+            'professional_id' => $this->titular->value,
+            'date' => '2027-01-04',
+            'start' => '09:00',
+            'end' => '10:00',
+        ]]);
+    expect(($this->row)($id)->removed_at)->toBeNull();
+
+    $this->putJson("/api/v1/appointments/{$upcoming}/status", ['version' => 1, 'status' => 'cancelled'])->assertOk();
+    ($this->remove)($id)->assertNoContent();
+});

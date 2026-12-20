@@ -27,6 +27,12 @@ final readonly class LocalTime
         $this->minutes = (int) $parts[1] * 60 + (int) $parts[2];
     }
 
+    /** The time that many minutes after midnight, from 0 (00:00) to 1439 (23:59). */
+    public static function ofMinutes(int $minutes): self
+    {
+        return new self(sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60));
+    }
+
     public function value(): string
     {
         return sprintf('%02d:%02d', intdiv($this->minutes, 60), $this->minutes % 60);

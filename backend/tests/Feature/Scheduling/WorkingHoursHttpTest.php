@@ -76,7 +76,7 @@ test('RN-AGE-002: an agenda nobody changed shows the default grid, with no sched
 test('RN-AGE-006: a grid with Saturday 08:00–12:00 and lunch blocked on Monday rules from today, by default', function (): void {
     ($this->as)($this->maria);
 
-    ($this->change)($this->maria, GridInput::of(['weekly_blocks' => [['weekday' => 1, 'start' => '12:30'], ['weekday' => 1, 'start' => '12:00']]]))->assertNoContent();
+    ($this->change)($this->maria, GridInput::of(['weekly_blocks' => [['weekday' => 1, 'start' => '12:30'], ['weekday' => 1, 'start' => '12:00']]]))->assertOk();
 
     ($this->show)($this->maria)->assertOk()->assertExactJson(['data' => [
         'current' => [
@@ -95,8 +95,8 @@ test('RN-AGE-006: a grid with Saturday 08:00–12:00 and lunch blocked on Monday
 
 test('RN-AGE-007: a change for a future day is scheduled; today keeps the grid in force', function (): void {
     ($this->as)($this->maria);
-    ($this->change)($this->maria, GridInput::of())->assertNoContent();
-    ($this->change)($this->maria, ['effective_from' => '2027-01-04', ...GridInput::of(['slot_minutes' => 60, 'days' => [['weekday' => 5, 'start' => '08:00', 'end' => '12:00']]])])->assertNoContent();
+    ($this->change)($this->maria, GridInput::of())->assertOk();
+    ($this->change)($this->maria, ['effective_from' => '2027-01-04', ...GridInput::of(['slot_minutes' => 60, 'days' => [['weekday' => 5, 'start' => '08:00', 'end' => '12:00']]])])->assertOk();
 
     $response = ($this->show)($this->maria)->assertOk();
     expect($response->json('data.current.effective_from'))->toBe('2026-12-20')
@@ -152,7 +152,7 @@ test('RN-AGE-001: each professional has an agenda of their own', function (): vo
     $rafael = IdentityInput::professionalOf($this->clinic, $this->maria);
     ($this->as)($this->maria);
 
-    ($this->change)($rafael, GridInput::of(['slot_minutes' => 15]))->assertNoContent();
+    ($this->change)($rafael, GridInput::of(['slot_minutes' => 15]))->assertOk();
 
     expect(($this->show)($rafael)->json('data.current.slot_minutes'))->toBe(15)
         ->and(($this->show)($this->maria)->json('data.current.slot_minutes'))->toBe(30)

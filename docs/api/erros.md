@@ -112,6 +112,7 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `PATIENT_NOT_FOUND` | `NotFound` | Paciente não encontrado. | Paciente inexistente ou de outra conta (RN-IAM-001) |
 | `CURSOR_INVALID` | `BusinessRule` | A página pedida não existe. Recarregue a lista. | Cursor de paginação que o servidor não deu (ADR-0002 §2) |
 | `PATIENT_REMOVED` | `Conflict` | Este paciente foi excluído. | Editar ou excluir de novo um paciente excluído (RN-PAC-030, T-150) |
+| `PATIENT_HAS_UPCOMING_APPOINTMENTS` | `BusinessRule` | O paciente tem agendamentos futuros. Cancele ou remarque antes de excluir. | RN-PAC-031; um motivo por agendamento em `reasons[]`, com `appointment_id`, `professional_id`, `date`, `start`, `end` (T-173) |
 
 ### Scheduling
 
@@ -133,7 +134,7 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `PATIENT_REQUIRED` | `BusinessRule` | Escolha o paciente. | Atendimento sem `patient_id` (RN-AGE-011) |
 | `PATIENT_NOT_FOUND` | `BusinessRule` | Escolha um paciente ativo da clínica. | Paciente removido, de outra clínica ou desconhecido, no campo `patient_id` (RN-AGE-011, T-165) |
 | `OUTSIDE_WORKING_HOURS` | `BusinessRule` | Este horário fica fora do expediente do profissional. | RN-AGE-006; em `reasons[]`, com `date`, `start`, `end` (T-163) |
-| `SLOT_BLOCKED` | `BusinessRule` | Este horário está bloqueado na agenda. | RN-AGE-020; um motivo por bloqueio, com o horário dele (T-163) |
+| `SLOT_BLOCKED` | `BusinessRule` | Este horário está bloqueado na agenda. | RN-AGE-020; um motivo por bloqueio, com o horário dele (T-163); o bloqueio pontual traz também `block_id` e `reason` (T-171) |
 | `APPOINTMENT_CONFLICT` | `BusinessRule` | Já existe um agendamento neste horário. | RN-AGE-010; um motivo por agendamento sobreposto, com `appointment_id`. Quem perde a corrida (CA-AGE-003) recebe o código sem motivos |
 | `CONFIRMATION_REQUIRED` | `BusinessRule` | Confirme os avisos para continuar. | Avisos pendentes em `reasons[]`; confirme cada um em `confirmations[]` (T-164) |
 | `APPOINTMENT_IN_PAST` | — (aviso) | Este horário já passou. Confirme para registrar mesmo assim. | RN-AGE-014, dentro de `CONFIRMATION_REQUIRED` |
@@ -145,6 +146,12 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `APPOINTMENT_NOT_STARTED` | `BusinessRule` | Falta e atendimento só podem ser marcados a partir do horário de início. | RN-AGE-033 |
 | `REVERSAL_REASON_REQUIRED` | `BusinessRule` | Informe o motivo para desfazer o atendimento. | Atendido → Confirmado sem motivo, campo `reason` (RN-AGE-036) |
 | `REMINDER_NOT_ALLOWED` | `BusinessRule` | O lembrete só vale para agendamentos agendados ou confirmados. | RN-AGE-031 |
+| `BLOCK_NOT_FOUND` | `NotFound` | Bloqueio não encontrado. | Bloqueio desconhecido ou de outra clínica (ADR-0004) |
+| `BLOCK_HOURS_INCOMPLETE` | `BusinessRule` | Informe o início e o fim do bloqueio, ou nenhum dos dois para o dia inteiro. | RN-AGE-022 |
+| `BLOCK_END_BEFORE_START` | `BusinessRule` | O fim do bloqueio vem depois do início. | RN-AGE-022 |
+| `BLOCK_DATES_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | RN-AGE-022 |
+| `BLOCK_TOO_LONG` | `BusinessRule` | Um bloqueio dura no máximo 366 dias. | T-171 |
+| `BLOCK_IN_PAST` | `BusinessRule` | O bloqueio começa hoje ou numa data futura. | T-171 |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 

@@ -81,6 +81,7 @@ RN-AGE-002 grade com dias, expediente e duração do slot; padrão seg-sex 08-19
 RN-AGE-003 início e fim nos slots da grade; fim depois do início
 RN-AGE-004 horário final exclusivo
 RN-AGE-006 sábado e domingo possíveis, horário próprio por dia
+RN-AGE-007 grade nova não mexe nos agendamentos e lista os que ficaram fora
 RN-AGE-010 sem dois agendamentos ativos sobrepostos na mesma agenda, seguro contra concorrência
 RN-AGE-011 atendimento exige paciente ativo da clínica
 RN-AGE-012 compromisso sem paciente, com descrição até 300
@@ -90,6 +91,8 @@ RN-AGE-015 observação até 300, editável em qualquer status
 RN-AGE-016 paciente em outra agenda no mesmo horário exige confirmação
 RN-AGE-020 horário bloqueado não aceita agendamento
 RN-AGE-021 bloqueio semanal com vigência a partir de uma data, sem afetar o passado
+RN-AGE-022 bloqueio pontual por datas e horário, com motivo opcional
+RN-AGE-023 bloqueio sobre agendamentos é permitido e lista os afetados
 RN-AGE-030 máquina de status do agendamento
 RN-AGE-031 lembrete como marca manual com quem e quando
 RN-AGE-032 cancelar e faltar liberam o horário
@@ -97,3 +100,4 @@ RN-AGE-033 falta e atendimento só a partir do início
 RN-AGE-034 toda mudança de status registra quem e quando e publica evento
 RN-AGE-036 desfazer atendimento só no mesmo dia, com motivo
 RN-AGE-048 todos veem as agendas; schedule.manage e schedule.configure para mexer
+RN-PAC-031 não exclui paciente com agendamento futuro ativo (parte da agenda)

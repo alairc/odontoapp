@@ -39,6 +39,8 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'DELETE api/v1/patients/{patient} patients.delete',
         'PUT api/v1/agendas/{professional}/working-hours schedule.configure',
         'POST api/v1/agendas/{professional}/appointments schedule.manage',
+        'POST api/v1/agendas/{professional}/blocks schedule.configure',
+        'DELETE api/v1/agenda-blocks/{block} schedule.configure',
         'PUT api/v1/appointments/{appointment}/time schedule.manage',
         'PUT api/v1/appointments/{appointment}/status schedule.manage',
         'PUT api/v1/appointments/{appointment}/reminder schedule.manage',

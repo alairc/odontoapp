@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Scheduling;
+
+use DateTimeImmutable;
+use OdontoApp\Scheduling\Domain\Appointment;
+use OdontoApp\Scheduling\Domain\AppointmentRepository;
+use OdontoApp\Shared\Domain\ValueObject\Uuid;
+
+/**
+ * The reading of a request that lost the race (CA-AGE-003): when it looked,
+ * the other booking was not committed yet, so it sees the agenda empty. Saving
+ * goes to the real repository, where the database has the last word (T-156).
+ */
+final readonly class StaleAppointmentRepository implements AppointmentRepository
+{
+    public function __construct(private AppointmentRepository $inner) {}
+
+    public function find(Uuid $id): ?Appointment
+    {
+        return $this->inner->find($id);
+    }
+
+    public function save(Appointment $appointment): void
+    {
+        $this->inner->save($appointment);
+    }
+
+    public function activeOverlapping(Uuid $professionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array
+    {
+        return [];
+    }
+
+    public function patientOverlapping(Uuid $patientId, Uuid $exceptProfessionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array
+    {
+        return [];
+    }
+}

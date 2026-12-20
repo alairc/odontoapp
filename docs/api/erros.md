@@ -128,6 +128,17 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `WORKING_DAY_END_BEFORE_START` | `BusinessRule` | O fim do expediente vem depois do início. | RN-AGE-006 |
 | `BLOCK_OUTSIDE_WORKING_HOURS` | `BusinessRule` | O bloqueio fica dentro do expediente do dia. | Bloqueio semanal em dia sem atendimento ou fora do horário (RN-AGE-021) |
 | `EFFECTIVE_FROM_IN_PAST` | `BusinessRule` | A nova grade vale a partir de hoje ou de uma data futura. | RN-AGE-021: a mudança de grade não afeta o passado |
+| `APPOINTMENT_KIND_INVALID` | `BusinessRule` | Escolha atendimento ou compromisso. | Campo `kind` diferente de `treatment` e `commitment` |
+| `APPOINTMENT_END_BEFORE_START` | `BusinessRule` | O fim do agendamento vem depois do início. | RN-AGE-003; também barra passar da meia-noite (RN-AGE-005) |
+| `PATIENT_REQUIRED` | `BusinessRule` | Escolha o paciente. | Atendimento sem `patient_id` (RN-AGE-011) |
+| `PATIENT_NOT_FOUND` | `BusinessRule` | Escolha um paciente ativo da clínica. | Paciente removido, de outra clínica ou desconhecido, no campo `patient_id` (RN-AGE-011, T-165) |
+| `OUTSIDE_WORKING_HOURS` | `BusinessRule` | Este horário fica fora do expediente do profissional. | RN-AGE-006; em `reasons[]`, com `date`, `start`, `end` (T-163) |
+| `SLOT_BLOCKED` | `BusinessRule` | Este horário está bloqueado na agenda. | RN-AGE-020; um motivo por bloqueio, com o horário dele (T-163) |
+| `APPOINTMENT_CONFLICT` | `BusinessRule` | Já existe um agendamento neste horário. | RN-AGE-010; um motivo por agendamento sobreposto, com `appointment_id`. Quem perde a corrida (CA-AGE-003) recebe o código sem motivos |
+| `CONFIRMATION_REQUIRED` | `BusinessRule` | Confirme os avisos para continuar. | Avisos pendentes em `reasons[]`; confirme cada um em `confirmations[]` (T-164) |
+| `APPOINTMENT_IN_PAST` | — (aviso) | Este horário já passou. Confirme para registrar mesmo assim. | RN-AGE-014, dentro de `CONFIRMATION_REQUIRED` |
+| `PATIENT_DOUBLE_BOOKED` | — (aviso) | O paciente já tem atendimento neste horário em outra agenda. | RN-AGE-016, dentro de `CONFIRMATION_REQUIRED`, com o agendamento existente |
+| `APPOINTMENT_NOT_FOUND` | `NotFound` | Agendamento não encontrado. | Agendamento desconhecido ou de outra clínica (ADR-0004) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 

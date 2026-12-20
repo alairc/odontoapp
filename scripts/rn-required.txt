@@ -78,6 +78,14 @@ RN-PAC-023 ficha com os dados básicos (o resto vem com os outros módulos)
 RN-PAC-030 exclusão lógica: some das listas e buscas, ficha preservada
 RN-AGE-001 cada profissional tem a própria agenda
 RN-AGE-002 grade com dias, expediente e duração do slot; padrão seg-sex 08-19, 30 min
+RN-AGE-003 início e fim nos slots da grade; fim depois do início
+RN-AGE-004 horário final exclusivo
 RN-AGE-006 sábado e domingo possíveis, horário próprio por dia
+RN-AGE-010 sem dois agendamentos ativos sobrepostos na mesma agenda, seguro contra concorrência
+RN-AGE-011 atendimento exige paciente ativo da clínica
+RN-AGE-012 compromisso sem paciente, com descrição até 300
+RN-AGE-014 agendar no passado exige confirmação
+RN-AGE-016 paciente em outra agenda no mesmo horário exige confirmação
+RN-AGE-020 horário bloqueado não aceita agendamento
 RN-AGE-021 bloqueio semanal com vigência a partir de uma data, sem afetar o passado
 RN-AGE-048 todos veem as agendas; schedule.manage e schedule.configure para mexer

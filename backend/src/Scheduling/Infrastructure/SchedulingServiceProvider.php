@@ -7,7 +7,9 @@ namespace OdontoApp\Scheduling\Infrastructure;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Scheduling\Domain\AgendaRepository;
+use OdontoApp\Scheduling\Domain\AppointmentRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaRepository;
+use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAppointmentRepository;
 
 /** Wiring of the Scheduling module (ADR-0001 §8). */
 final class SchedulingServiceProvider extends ServiceProvider
@@ -15,6 +17,7 @@ final class SchedulingServiceProvider extends ServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         AgendaRepository::class => PostgresAgendaRepository::class,
+        AppointmentRepository::class => PostgresAppointmentRepository::class,
     ];
 
     public function boot(): void

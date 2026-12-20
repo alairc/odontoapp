@@ -12,6 +12,7 @@ use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
+use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
 use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
@@ -40,6 +41,7 @@ final class PermissionRouteFixtures
             'PUT api/v1/patients/{patient}' => UpdatePatientFixture::class,
             'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
             'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
+            'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,
         ];
     }
 }

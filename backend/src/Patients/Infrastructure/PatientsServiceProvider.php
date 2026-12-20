@@ -7,7 +7,9 @@ namespace OdontoApp\Patients\Infrastructure;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Patients\Application\Port\PatientDirectory;
+use OdontoApp\Patients\Contracts\ClinicPatients;
 use OdontoApp\Patients\Domain\PatientRepository;
+use OdontoApp\Patients\Infrastructure\Persistence\PostgresClinicPatients;
 use OdontoApp\Patients\Infrastructure\Persistence\PostgresPatientDirectory;
 use OdontoApp\Patients\Infrastructure\Persistence\PostgresPatientRepository;
 
@@ -18,6 +20,7 @@ final class PatientsServiceProvider extends ServiceProvider
     public array $singletons = [
         PatientRepository::class => PostgresPatientRepository::class,
         PatientDirectory::class => PostgresPatientDirectory::class,
+        ClinicPatients::class => PostgresClinicPatients::class,
     ];
 
     public function boot(): void

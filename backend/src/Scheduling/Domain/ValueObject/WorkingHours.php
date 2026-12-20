@@ -6,6 +6,7 @@ namespace OdontoApp\Scheduling\Domain\ValueObject;
 
 use OdontoApp\Scheduling\Domain\Weekday;
 use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\Error\Reason;
 use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\Error\Violations;
 
@@ -24,6 +25,10 @@ use OdontoApp\Shared\Domain\Error\Violations;
  */
 final readonly class WorkingHours
 {
+    public const string OUTSIDE_WORKING_HOURS = 'OUTSIDE_WORKING_HOURS';
+
+    public const string SLOT_BLOCKED = 'SLOT_BLOCKED';
+
     /**
      * @param  array<int, WorkingDay>  $days  by weekday number, in order
      * @param  list<WeeklyBlock>  $weeklyBlocks  in order of weekday and time, without repeats
@@ -83,6 +88,58 @@ final readonly class WorkingHours
     public function weeklyBlocks(): array
     {
         return $this->weeklyBlocks;
+    }
+
+    /**
+     * An appointment starts and ends on the slots of the grid (RN-AGE-003).
+     *
+     * @return list<Violation> TIME_OFF_SLOT on start and on end
+     */
+    public function offSlotViolations(AppointmentTime $time): array
+    {
+        $violations = [];
+
+        foreach (['start' => $time->start, 'end' => $time->end] as $field => $value) {
+            if (! $this->slot->fits($value)) {
+                $violations[] = new Violation('TIME_OFF_SLOT', "O horário cai em múltiplos de {$this->slot->minutes} minutos.", $field);
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * Why the grid does not take an appointment at this time, all at once: the
+     * day is not a day of attendance or the time leaves its hours (RN-AGE-006),
+     * or it covers slots closed every week (RN-AGE-020, RN-AGE-021).
+     *
+     * @return list<Reason> OUTSIDE_WORKING_HOURS, then SLOT_BLOCKED for each block it covers
+     */
+    public function refusals(AppointmentTime $time): array
+    {
+        $refusals = [];
+        $day = $this->day($time->date->weekday());
+
+        if ($day === null || ! $day->covers($time->start, $time->minutes())) {
+            $refusals[] = new Reason(self::OUTSIDE_WORKING_HOURS, 'Este horário fica fora do expediente do profissional.', [
+                'date' => $time->date->value,
+                'start' => $time->start->value(),
+                'end' => $time->end->value(),
+            ]);
+        }
+
+        foreach ($this->weeklyBlocks as $block) {
+            if ($block->weekday === $time->date->weekday() && $time->overlaps($block->start, $this->slot->minutes)) {
+                $end = $block->start->minutes + $this->slot->minutes;
+                $refusals[] = new Reason(self::SLOT_BLOCKED, 'Este horário está bloqueado na agenda.', [
+                    'date' => $time->date->value,
+                    'start' => $block->start->value(),
+                    'end' => sprintf('%02d:%02d', intdiv($end, 60), $end % 60),
+                ]);
+            }
+        }
+
+        return $refusals;
     }
 
     /**

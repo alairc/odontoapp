@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\Scheduling\Domain\ValueObject;
 
 use DateTimeImmutable;
+use OdontoApp\Scheduling\Domain\Weekday;
 use OdontoApp\Shared\Domain\Error\DomainException;
 
 /**
@@ -33,6 +34,11 @@ final readonly class CalendarDate
     public static function of(DateTimeImmutable $instant): self
     {
         return new self($instant->format('Y-m-d'));
+    }
+
+    public function weekday(): Weekday
+    {
+        return Weekday::of(new DateTimeImmutable($this->value));
     }
 
     public function isBefore(self $other): bool

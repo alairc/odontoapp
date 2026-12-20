@@ -42,12 +42,13 @@ interface AppointmentRepository
     public function activeOverlapping(Uuid $professionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt, ?Uuid $except = null): array;
 
     /**
-     * The active appointments of the professional that end after `from` and,
-     * when given, start before `until`, by start.
+     * The active appointments of the professional (or, with null, of every
+     * agenda of the clinic) that end after `from` and, when given, start
+     * before `until`, by start.
      *
      * @return list<Appointment>
      */
-    public function activeBetween(Uuid $professionalId, DateTimeImmutable $from, ?DateTimeImmutable $until = null): array;
+    public function activeBetween(?Uuid $professionalId, DateTimeImmutable $from, ?DateTimeImmutable $until = null): array;
 
     /**
      * The active treatments of the patient, on the agenda of other

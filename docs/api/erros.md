@@ -152,6 +152,13 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `BLOCK_DATES_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | RN-AGE-022 |
 | `BLOCK_TOO_LONG` | `BusinessRule` | Um bloqueio dura no máximo 366 dias. | T-171 |
 | `BLOCK_IN_PAST` | `BusinessRule` | O bloqueio começa hoje ou numa data futura. | T-171 |
+| `HOLIDAY_BLOCKED` | `BusinessRule` | A agenda está fechada neste feriado. | RN-AGE-040; um motivo por feriado da clínica que fecha o dia, com `holiday_id`, `date` e `name` (T-174) |
+| `HOLIDAY_NOT_FOUND` | `NotFound` | Feriado não encontrado. | Feriado desconhecido ou de outra clínica (ADR-0004) |
+| `HOLIDAY_DATES_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | RN-AGE-040 |
+| `HOLIDAY_TOO_LONG` | `BusinessRule` | Um feriado dura no máximo 366 dias. | T-174 |
+| `HOLIDAY_IN_PAST` | `BusinessRule` | O feriado começa hoje ou numa data futura. | T-174 |
+| `PERIOD_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | Consulta por período (T-175) |
+| `PERIOD_TOO_LONG` | `BusinessRule` | Consulte no máximo 366 dias de cada vez. | Consulta por período (T-175) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 

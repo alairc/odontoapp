@@ -142,10 +142,10 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
             ->when($except !== null, static fn (Builder $query): Builder => $query->where('appointment_id', '<>', $except?->value)));
     }
 
-    public function activeBetween(Uuid $professionalId, DateTimeImmutable $from, ?DateTimeImmutable $until = null): array
+    public function activeBetween(?Uuid $professionalId, DateTimeImmutable $from, ?DateTimeImmutable $until = null): array
     {
         return $this->restoreAll($this->db->connection()->table(self::TABLE)
-            ->where('professional_id', $professionalId->value)
+            ->when($professionalId !== null, static fn (Builder $query): Builder => $query->where('professional_id', $professionalId?->value))
             ->whereIn('status', array_map(static fn (AppointmentStatus $status): string => $status->value, AppointmentStatus::active()))
             ->where('ends_at', '>', Timestamp::of($from))
             ->when($until !== null, static fn (Builder $query): Builder => $query->where('starts_at', '<', Timestamp::ofNullable($until)))

@@ -10,9 +10,11 @@ use OdontoApp\Scheduling\Contracts\PatientAppointments;
 use OdontoApp\Scheduling\Domain\AgendaBlockRepository;
 use OdontoApp\Scheduling\Domain\AgendaRepository;
 use OdontoApp\Scheduling\Domain\AppointmentRepository;
+use OdontoApp\Scheduling\Domain\ClinicHolidayRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaBlockRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAppointmentRepository;
+use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresClinicHolidayRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresPatientAppointments;
 
 /** Wiring of the Scheduling module (ADR-0001 §8). */
@@ -23,6 +25,7 @@ final class SchedulingServiceProvider extends ServiceProvider
         AgendaRepository::class => PostgresAgendaRepository::class,
         AgendaBlockRepository::class => PostgresAgendaBlockRepository::class,
         AppointmentRepository::class => PostgresAppointmentRepository::class,
+        ClinicHolidayRepository::class => PostgresClinicHolidayRepository::class,
         PatientAppointments::class => PostgresPatientAppointments::class,
     ];
 

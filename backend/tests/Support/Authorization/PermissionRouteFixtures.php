@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Authorization;
 
+use Tests\Support\Authorization\Fixtures\CreateClinicHolidayFixture;
 use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
@@ -15,6 +16,7 @@ use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
+use Tests\Support\Isolation\Fixtures\RemoveClinicHolidayFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
@@ -50,6 +52,8 @@ final class PermissionRouteFixtures
             'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,
             'POST api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
             'DELETE api/v1/agenda-blocks/{block}' => RemoveAgendaBlockFixture::class,
+            'POST api/v1/clinic-holidays' => CreateClinicHolidayFixture::class,
+            'DELETE api/v1/clinic-holidays/{holiday}' => RemoveClinicHolidayFixture::class,
             'PUT api/v1/appointments/{appointment}/time' => RescheduleAppointmentFixture::class,
             'PUT api/v1/appointments/{appointment}/status' => AppointmentStatusFixture::class,
             'PUT api/v1/appointments/{appointment}/reminder' => AppointmentReminderFixture::class,

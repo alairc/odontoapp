@@ -16,6 +16,7 @@ use Tests\Support\Isolation\Fixtures\PatientFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
+use Tests\Support\Isolation\Fixtures\RemoveClinicHolidayFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
@@ -55,6 +56,7 @@ final class CrossTenantFixtures
             'GET api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
             'POST api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
             'DELETE api/v1/agenda-blocks/{block}' => RemoveAgendaBlockFixture::class,
+            'DELETE api/v1/clinic-holidays/{holiday}' => RemoveClinicHolidayFixture::class,
             'GET api/v1/appointments/{appointment}' => AppointmentFixture::class,
             'PUT api/v1/appointments/{appointment}/time' => RescheduleAppointmentFixture::class,
             'PUT api/v1/appointments/{appointment}/status' => AppointmentStatusFixture::class,

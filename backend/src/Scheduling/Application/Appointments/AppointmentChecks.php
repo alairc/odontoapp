@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace OdontoApp\Scheduling\Application\Appointments;
 
+use OdontoApp\Scheduling\Application\Holidays\HolidayCalendar;
 use OdontoApp\Scheduling\Domain\AgendaBlockRepository;
 use OdontoApp\Scheduling\Domain\Appointment;
 use OdontoApp\Scheduling\Domain\AppointmentRepository;
+use OdontoApp\Scheduling\Domain\ClinicHoliday;
 use OdontoApp\Scheduling\Domain\ValueObject\AppointmentTime;
 use OdontoApp\Scheduling\Domain\ValueObject\WorkingHours;
 use OdontoApp\Shared\Domain\Error\DomainException;
@@ -21,7 +23,8 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * through the same checks (RN-AGE-013).
  *
  * - Refusals, all at once, as reasons[]: outside the hours of the day
- *   (RN-AGE-006), each weekly or one-off block it meets (RN-AGE-020,
+ *   (RN-AGE-006), each holiday of the clinic that blocks the day
+ *   (RN-AGE-040), each weekly or one-off block it meets (RN-AGE-020,
  *   RN-AGE-022) and each active appointment it overlaps (RN-AGE-010). The code of the error is the code of the first reason.
  * - Warnings, only when nothing refuses the time: a time already past
  *   (RN-AGE-014) and the patient booked at the same time on another agenda
@@ -44,12 +47,14 @@ final readonly class AppointmentChecks
     private const array MESSAGES = [
         WorkingHours::OUTSIDE_WORKING_HOURS => 'Este horário fica fora do expediente do profissional.',
         WorkingHours::SLOT_BLOCKED => 'Este horário está bloqueado na agenda.',
+        ClinicHoliday::HOLIDAY_BLOCKED => 'A agenda está fechada neste feriado.',
         self::APPOINTMENT_CONFLICT => 'Já existe um agendamento neste horário.',
     ];
 
     public function __construct(
         private AppointmentRepository $appointments,
         private AgendaBlockRepository $blocks,
+        private HolidayCalendar $holidays,
         private Clock $clock,
     ) {}
 
@@ -57,11 +62,38 @@ final readonly class AppointmentChecks
      * The grid takes the time and no other active appointment holds it; the
      * appointment being moved does not count (RN-AGE-013).
      *
-     * @throws DomainException OUTSIDE_WORKING_HOURS, SLOT_BLOCKED or APPOINTMENT_CONFLICT, with every reason
+     * @throws DomainException OUTSIDE_WORKING_HOURS, HOLIDAY_BLOCKED, SLOT_BLOCKED or APPOINTMENT_CONFLICT, with every reason
      */
     public function assertFree(Uuid $professionalId, AppointmentTime $time, WorkingHours $grid, ?Uuid $except = null): void
     {
-        self::refuse([...$grid->refusals($time), ...$this->blocked($professionalId, $time), ...$this->conflicts($professionalId, $time, $except)]);
+        self::refuse($this->refusals($professionalId, $time, $grid, $except));
+    }
+
+    /**
+     * What refuses the time, without throwing: for the dates a repetition skips (RN-AGE-017).
+     *
+     * @return list<Reason>
+     */
+    public function refusals(Uuid $professionalId, AppointmentTime $time, WorkingHours $grid, ?Uuid $except = null): array
+    {
+        return [...$grid->refusals($time), ...$this->closedByHoliday($time), ...$this->blocked($professionalId, $time), ...$this->conflicts($professionalId, $time, $except)];
+    }
+
+    /**
+     * The clinic's holidays that block the day (RN-AGE-040, D-061).
+     *
+     * @return list<Reason>
+     */
+    private function closedByHoliday(AppointmentTime $time): array
+    {
+        return array_map(
+            static fn (ClinicHoliday $holiday): Reason => new Reason(ClinicHoliday::HOLIDAY_BLOCKED, self::MESSAGES[ClinicHoliday::HOLIDAY_BLOCKED], [
+                'holiday_id' => $holiday->id->value,
+                'date' => $time->date->value,
+                'name' => $holiday->name->value,
+            ]),
+            $this->holidays->blockingOn($time->date),
+        );
     }
 
     /**

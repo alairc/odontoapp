@@ -43,7 +43,7 @@ final readonly class StaleAppointmentRepository implements AppointmentRepository
         return [];
     }
 
-    public function activeBetween(Uuid $professionalId, DateTimeImmutable $from, ?DateTimeImmutable $until = null): array
+    public function activeBetween(?Uuid $professionalId, DateTimeImmutable $from, ?DateTimeImmutable $until = null): array
     {
         return $this->inner->activeBetween($professionalId, $from, $until);
     }

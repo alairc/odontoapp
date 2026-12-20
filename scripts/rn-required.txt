@@ -99,5 +99,6 @@ RN-AGE-032 cancelar e faltar liberam o horário
 RN-AGE-033 falta e atendimento só a partir do início
 RN-AGE-034 toda mudança de status registra quem e quando e publica evento
 RN-AGE-036 desfazer atendimento só no mesmo dia, com motivo
-RN-AGE-048 todos veem as agendas; schedule.manage e schedule.configure para mexer
+RN-AGE-040 feriados nacionais calculados e feriados da clínica, que fecham a agenda ou só avisam
 RN-PAC-031 não exclui paciente com agendamento futuro ativo (parte da agenda)
+RN-AGE-048 todos veem as agendas; schedule.manage e schedule.configure para mexer

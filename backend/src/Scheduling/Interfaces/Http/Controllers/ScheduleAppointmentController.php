@@ -7,7 +7,6 @@ namespace OdontoApp\Scheduling\Interfaces\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
 use OdontoApp\Scheduling\Application\Appointments\ScheduleAppointment;
-use OdontoApp\Scheduling\Application\Appointments\ScheduleAppointmentCommand;
 use OdontoApp\Scheduling\Interfaces\Http\Requests\ScheduleAppointmentRequest;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
@@ -21,18 +20,7 @@ final readonly class ScheduleAppointmentController
 
     public function __invoke(ScheduleAppointmentRequest $request, string $professional): JsonResponse
     {
-        $appointment = $this->scheduleAppointment->handle(new ScheduleAppointmentCommand(
-            $this->actor->get(),
-            new Uuid($professional),
-            $request->optionalText('kind'),
-            $request->optionalText('date'),
-            $request->optionalText('start'),
-            $request->optionalText('end'),
-            $request->optionalText('patient_id'),
-            $request->optionalText('description'),
-            $request->optionalText('note'),
-            $request->confirmations(),
-        ));
+        $appointment = $this->scheduleAppointment->handle($request->command($this->actor->get(), new Uuid($professional)));
 
         return new JsonResponse(['data' => $appointment], 201);
     }

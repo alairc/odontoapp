@@ -13,10 +13,12 @@ use OdontoApp\Scheduling\Interfaces\Http\Controllers\ClinicHolidaysController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\CreateAgendaBlockController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\CreateClinicHolidayController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\HolidaysController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\PreviewAppointmentSeriesController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RemoveAgendaBlockController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RemoveClinicHolidayController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RescheduleAppointmentController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ScheduleAppointmentController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\ScheduleAppointmentSeriesController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\WorkingHoursController;
 
 /*
@@ -35,6 +37,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('clinic-holidays', CreateClinicHolidayController::class);
     Route::delete('clinic-holidays/{holiday}', RemoveClinicHolidayController::class);
     Route::post('agendas/{professional}/appointments', ScheduleAppointmentController::class);
+    Route::post('agendas/{professional}/appointment-series/preview', PreviewAppointmentSeriesController::class);
+    Route::post('agendas/{professional}/appointment-series', ScheduleAppointmentSeriesController::class);
     Route::get('appointments/{appointment}', AppointmentController::class);
     Route::put('appointments/{appointment}/time', RescheduleAppointmentController::class);
     Route::put('appointments/{appointment}/status', AppointmentStatusController::class);

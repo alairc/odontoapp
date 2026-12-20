@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace OdontoApp\Scheduling\Interfaces\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
 use OdontoApp\Scheduling\Application\Appointments\AppointmentChecks;
+use OdontoApp\Scheduling\Application\Appointments\ScheduleAppointmentCommand;
+use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
 /**
  * Shape only: the rules of an appointment (RN-AGE-003 to 016) are checked by
  * the application and the domain, all at once. A commitment carries no patient
  * and a treatment no description (RN-AGE-011, RN-AGE-012).
  */
-final class ScheduleAppointmentRequest extends FormRequest
+class ScheduleAppointmentRequest extends FormRequest
 {
     /**
      * @return array<string, list<string>>
@@ -46,5 +49,21 @@ final class ScheduleAppointmentRequest extends FormRequest
     {
         /** @var list<string> */
         return array_values(array_unique(array_filter((array) $this->input('confirmations', []), 'is_string')));
+    }
+
+    public function command(Actor $actor, Uuid $professionalId): ScheduleAppointmentCommand
+    {
+        return new ScheduleAppointmentCommand(
+            $actor,
+            $professionalId,
+            $this->optionalText('kind'),
+            $this->optionalText('date'),
+            $this->optionalText('start'),
+            $this->optionalText('end'),
+            $this->optionalText('patient_id'),
+            $this->optionalText('description'),
+            $this->optionalText('note'),
+            $this->confirmations(),
+        );
     }
 }

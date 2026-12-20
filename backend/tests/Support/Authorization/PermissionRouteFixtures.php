@@ -13,6 +13,7 @@ use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
@@ -50,6 +51,8 @@ final class PermissionRouteFixtures
             'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
             'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,
+            'POST api/v1/agendas/{professional}/appointment-series/preview' => AppointmentSeriesFixture::class,
+            'POST api/v1/agendas/{professional}/appointment-series' => AppointmentSeriesFixture::class,
             'POST api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
             'DELETE api/v1/agenda-blocks/{block}' => RemoveAgendaBlockFixture::class,
             'POST api/v1/clinic-holidays' => CreateClinicHolidayFixture::class,

@@ -89,6 +89,7 @@ RN-AGE-013 remarcar com as mesmas checagens; cancelado e faltou não remarcam
 RN-AGE-014 agendar no passado exige confirmação
 RN-AGE-015 observação até 300, editável em qualquer status
 RN-AGE-016 paciente em outra agenda no mesmo horário exige confirmação
+RN-AGE-017 atendimento recorrente com prévia; datas recusadas são puladas, cada data livre é independente
 RN-AGE-020 horário bloqueado não aceita agendamento
 RN-AGE-021 bloqueio semanal com vigência a partir de uma data, sem afetar o passado
 RN-AGE-022 bloqueio pontual por datas e horário, com motivo opcional

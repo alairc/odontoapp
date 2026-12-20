@@ -147,8 +147,10 @@ final readonly class AppointmentChecks
 
     /**
      * @param  list<Reason>  $reasons
+     *
+     * @throws DomainException with every reason; the code is the first one's
      */
-    private static function refuse(array $reasons): void
+    public static function refuse(array $reasons): void
     {
         if ($reasons !== []) {
             $code = $reasons[0]->code;
@@ -164,11 +166,23 @@ final readonly class AppointmentChecks
      */
     public function assertConfirmed(Uuid $professionalId, ?Uuid $patientId, AppointmentTime $time, array $confirmations): void
     {
+        self::requireConfirmation(self::unconfirmed($this->warnings($professionalId, $patientId, $time), $confirmations));
+    }
+
+    /**
+     * The warnings of a time the grid takes, without throwing: for the preview
+     * of a repetition (RN-AGE-017). A time already past (RN-AGE-014), then the
+     * patient's appointments at the same time on other agendas (RN-AGE-016).
+     *
+     * @return list<Reason>
+     */
+    public function warnings(Uuid $professionalId, ?Uuid $patientId, AppointmentTime $time): array
+    {
         $timeZone = $this->clock->timeZone();
         $startsAt = $time->startsAt($timeZone);
         $warnings = [];
 
-        if ($startsAt < $this->clock->now() && ! in_array(self::APPOINTMENT_IN_PAST, $confirmations, true)) {
+        if ($startsAt < $this->clock->now()) {
             $warnings[] = new Reason(self::APPOINTMENT_IN_PAST, 'Este horário já passou. Confirme para registrar mesmo assim.', [
                 'date' => $time->date->value,
                 'start' => $time->start->value(),
@@ -176,12 +190,32 @@ final readonly class AppointmentChecks
             ]);
         }
 
-        if ($patientId !== null && ! in_array(self::PATIENT_DOUBLE_BOOKED, $confirmations, true)) {
-            foreach ($this->appointments->patientOverlapping($patientId, $professionalId, $startsAt, $time->endsAt($timeZone)) as $other) {
-                $warnings[] = self::describe(self::PATIENT_DOUBLE_BOOKED, 'O paciente já tem atendimento neste horário em outra agenda.', $other);
-            }
+        foreach ($patientId === null ? [] : $this->appointments->patientOverlapping($patientId, $professionalId, $startsAt, $time->endsAt($timeZone)) as $other) {
+            $warnings[] = self::describe(self::PATIENT_DOUBLE_BOOKED, 'O paciente já tem atendimento neste horário em outra agenda.', $other);
         }
 
+        return $warnings;
+    }
+
+    /**
+     * The warnings whose code the user did not confirm.
+     *
+     * @param  list<Reason>  $warnings
+     * @param  list<string>  $confirmations
+     * @return list<Reason>
+     */
+    public static function unconfirmed(array $warnings, array $confirmations): array
+    {
+        return array_values(array_filter($warnings, static fn (Reason $warning): bool => ! in_array($warning->code, $confirmations, true)));
+    }
+
+    /**
+     * @param  list<Reason>  $warnings
+     *
+     * @throws DomainException CONFIRMATION_REQUIRED with the warnings
+     */
+    public static function requireConfirmation(array $warnings): void
+    {
         if ($warnings !== []) {
             throw new DomainException(ErrorKind::BusinessRule, self::CONFIRMATION_REQUIRED, 'Confirme os avisos para continuar.', [], null, $warnings);
         }

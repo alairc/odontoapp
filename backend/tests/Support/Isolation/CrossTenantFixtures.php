@@ -9,6 +9,7 @@ use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
@@ -53,6 +54,8 @@ final class CrossTenantFixtures
             'GET api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,
+            'POST api/v1/agendas/{professional}/appointment-series/preview' => AppointmentSeriesFixture::class,
+            'POST api/v1/agendas/{professional}/appointment-series' => AppointmentSeriesFixture::class,
             'GET api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
             'POST api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
             'DELETE api/v1/agenda-blocks/{block}' => RemoveAgendaBlockFixture::class,

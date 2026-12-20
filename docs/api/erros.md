@@ -159,6 +159,13 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `HOLIDAY_IN_PAST` | `BusinessRule` | O feriado começa hoje ou numa data futura. | T-174 |
 | `PERIOD_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | Consulta por período (T-175) |
 | `PERIOD_TOO_LONG` | `BusinessRule` | Consulte no máximo 366 dias de cada vez. | Consulta por período (T-175) |
+| `REPEAT_INTERVAL_INVALID` | `BusinessRule` | Escolha toda semana, a cada 2 ou 4 semanas, ou todo mês. | `repeat.every` do atendimento fora de `week`, `2_weeks`, `4_weeks`, `month` (RN-AGE-017) |
+| `REPEAT_TIMES_INVALID` | `BusinessRule` | Repita de 2 a 12 vezes, contando a primeira. | `repeat.times` (RN-AGE-017, D-048) |
+| `REPEAT_UNTIL_NOT_AFTER_DATE` | `BusinessRule` | O último dia vem depois da data do compromisso. | `repeat.until` do compromisso (RN-AGE-012) |
+| `REPEAT_UNTIL_TOO_FAR` | `BusinessRule` | Repita por no máximo um ano. | `repeat.until` mais de 365 dias depois da data (T-176) |
+| `DATE_NOT_IN_MONTH` | — (motivo) | Este mês não tem o dia {n}. | Data pulada da repetição mensal, com `month` (RN-AGE-017, T-177) |
+| `TIME_OFF_SLOT` | — (motivo) | Este horário não cai nos horários da grade deste dia. | Data pulada da repetição, quando a grade daquele dia tem outro slot (T-177) |
+| `SERIES_WITHOUT_FREE_DATE` | `BusinessRule` | Nenhuma das datas está livre. | Repetição sem nenhuma data livre; `reasons[]` traz o motivo de cada data pulada (T-178) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 

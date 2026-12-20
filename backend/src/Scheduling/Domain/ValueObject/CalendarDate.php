@@ -54,6 +54,32 @@ final readonly class CalendarDate
         return new self((new DateTimeImmutable($this->value))->modify("{$days} days")->format('Y-m-d'));
     }
 
+    /**
+     * The same day of the month, some months later; null when that month does
+     * not have it (the 31st in April, RN-AGE-017).
+     */
+    public function sameDayMonthsLater(int $months): ?self
+    {
+        [$year, $month, $day] = array_map('intval', explode('-', $this->value));
+        $index = $year * 12 + ($month - 1) + $months;
+        $year = intdiv($index, 12);
+        $month = $index % 12 + 1;
+
+        return checkdate($month, $day, $year) ? new self(sprintf('%04d-%02d-%02d', $year, $month, $day)) : null;
+    }
+
+    /** The month of the day, "YYYY-MM". */
+    public function month(): string
+    {
+        return substr($this->value, 0, 7);
+    }
+
+    /** The day of the month, 1 to 31. */
+    public function dayOfMonth(): int
+    {
+        return (int) substr($this->value, 8, 2);
+    }
+
     public function weekday(): Weekday
     {
         return Weekday::of(new DateTimeImmutable($this->value));

@@ -7,6 +7,10 @@ import { UserPermissionsPage, USER_PERMISSIONS_PATH } from './routes/UserPermiss
 import { UsersPage } from './routes/UsersPage';
 import { MyAccountPage, MY_ACCOUNT_PATH } from './routes/MyAccountPage';
 import { NotFoundPage, SuspendedAccountPage } from './routes/pages';
+import { EditPatientPage, NewPatientPage } from './routes/PatientFormPage';
+import { PatientRecordPage } from './routes/PatientRecordPage';
+import { PatientsPage } from './routes/PatientsPage';
+import { EDIT_PATIENT_PATH, NEW_PATIENT_PATH, PATIENT_PATH, PATIENTS_PATH } from './patients';
 import { RecoverPasswordPage, ResetPasswordPage, RESET_PASSWORD_PATH } from './routes/RecoverPasswordPage';
 import { LOGIN_PATH, RECOVER_PASSWORD_PATH, SUSPENDED_PATH, type LoginSearch } from './session';
 
@@ -43,6 +47,12 @@ const myAccountRoute = createRoute({
   component: MyAccountPage,
 });
 
+/* Patients (PRD-002). */
+const patientsRoute = createRoute({ getParentRoute: () => appRoute, path: PATIENTS_PATH, component: PatientsPage });
+const newPatientRoute = createRoute({ getParentRoute: () => appRoute, path: NEW_PATIENT_PATH, component: NewPatientPage });
+const patientRoute = createRoute({ getParentRoute: () => appRoute, path: PATIENT_PATH, component: PatientRecordPage });
+const editPatientRoute = createRoute({ getParentRoute: () => appRoute, path: EDIT_PATIENT_PATH, component: EditPatientPage });
+
 const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/configuracoes', component: SettingsLayout });
 
 const usersRoute = createRoute({
@@ -69,7 +79,7 @@ const routeTree = rootRoute.addChildren([
   recoverRoute,
   resetRoute,
   suspendedRoute,
-  appRoute.addChildren([homeRoute, myAccountRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, clinicRoute])]),
+  appRoute.addChildren([homeRoute, myAccountRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, clinicRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

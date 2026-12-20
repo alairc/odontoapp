@@ -30,7 +30,7 @@ test.describe('ADR-0006: application (app)', () => {
   });
 
   test('ADR-0006: any path of the SPA serves the application, which shows its own not found page', async ({ page }) => {
-    const response = await page.goto('/pacientes/qualquer');
+    const response = await page.goto('/caminho/que-nao-existe');
 
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeVisible();

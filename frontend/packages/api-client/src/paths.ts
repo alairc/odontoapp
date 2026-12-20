@@ -6,6 +6,7 @@
 
 type NoParams = { query?: never; header?: never; path?: never; cookie?: never };
 type PathParams<P> = { query?: never; header?: never; path: P; cookie?: never };
+type QueryParams<Q> = { query?: Q; header?: never; path?: never; cookie?: never };
 type Json<T> = { headers: Record<string, unknown>; content: { 'application/json': T } };
 type Empty = { headers: Record<string, unknown>; content?: never };
 type Body<T> = { content: { 'application/json': T } };
@@ -173,6 +174,93 @@ export interface UpdateClinicDataRequest {
   commercial_address: ClinicAddress;
 }
 
+/** Patients (PRD-002) */
+export type Gender = 'female' | 'male' | 'other' | 'not_informed';
+export type MaritalStatus = 'single' | 'married' | 'stable_union' | 'divorced' | 'widowed';
+
+export interface PatientAddress {
+  cep: string | null;
+  street: string | null;
+  number: string | null;
+  complement: string | null;
+  district: string | null;
+  city: string | null;
+  state: string | null;
+}
+
+export interface LegalGuardian {
+  name: string | null;
+  cpf: string | null;
+  relationship: string | null;
+}
+
+/** What the form sends to register or edit a patient; only the name is required (RN-PAC-002). */
+export interface PatientInput {
+  name: string;
+  cpf?: string | null;
+  birth_date?: string | null;
+  gender?: Gender | null;
+  marital_status?: MaritalStatus | null;
+  rg?: string | null;
+  profession?: string | null;
+  email?: string | null;
+  mobile?: string | null;
+  phone?: string | null;
+  referral?: string | null;
+  address?: Partial<PatientAddress>;
+  reference_dentist_id?: string | null;
+  guardian?: Partial<LegalGuardian>;
+}
+
+/** GET /patients/{patient}: the basic record (RN-PAC-023), digits as stored. */
+export interface Patient {
+  patient_id: string;
+  name: string;
+  cpf: string | null;
+  birth_date: string | null;
+  age: number | null;
+  gender: Gender | null;
+  marital_status: MaritalStatus | null;
+  rg: string | null;
+  profession: string | null;
+  email: string | null;
+  mobile: string | null;
+  phone: string | null;
+  referral: string | null;
+  address: PatientAddress;
+  reference_dentist_id: string | null;
+  guardian: LegalGuardian | null;
+  guardian_missing: boolean;
+  version: number;
+  registered_at: string;
+  updated_at: string;
+  removed_at: string | null;
+}
+
+/** A patient of the list or of the autocomplete: never the full CPF (RN-PAC-021). */
+export interface PatientSummary {
+  patient_id: string;
+  name: string;
+  masked_cpf: string | null;
+  mobile: string | null;
+  birth_date: string | null;
+  age: number | null;
+  registered_at: string;
+}
+
+export interface PatientPage {
+  data: PatientSummary[];
+  meta: { next_cursor: string | null; per_page: number };
+}
+
+/** GET /professionals: active professionals of the clinic (T-151). */
+export interface Professional {
+  user_id: string;
+  name: string;
+  agenda_color: AgendaColorName | null;
+}
+
+type PatientPath = PathParams<{ patient: string }>;
 type UserPath = PathParams<{ user: string }>;
 type InvitationPath = PathParams<{ invitation: string }>;
 
@@ -206,8 +294,21 @@ export interface ApiPaths {
   };
   '/users/{user}/kind': { parameters: UserPath; put: Send<ChangeKindRequest, { 204: Empty }, UserPath> };
   '/users/{user}/profile': { parameters: UserPath; put: Send<UpdateProfileRequest, { 204: Empty }, UserPath> };
+  '/professionals': { parameters: NoParams; get: Get<{ 200: Json<{ data: Professional[] }> }> };
+  '/patients': {
+    parameters: QueryParams<{ q?: string; cursor?: string }>;
+    get: Get<{ 200: Json<PatientPage> }, QueryParams<{ q?: string; cursor?: string }>>;
+    post: Send<PatientInput, { 201: Json<{ data: { patient_id: string } }> }>;
+  };
+  '/patients/autocomplete': { parameters: QueryParams<{ q: string }>; get: Get<{ 200: Json<{ data: PatientSummary[] }> }, QueryParams<{ q: string }>> };
+  '/patients/{patient}': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: Patient }> }, PatientPath>;
+    put: Send<PatientInput & { version: number }, { 204: Empty }, PatientPath>;
+    delete: Bare<{ 204: Empty }, PatientPath>;
+  };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
 }
 
 /** Helpers kept for the next routes (requests with body and path parameters). */
-export type { Body, Bare, Empty, Get, Json, NoParams, PathParams, Send };
+export type { Body, Bare, Empty, Get, Json, NoParams, PathParams, QueryParams, Send };

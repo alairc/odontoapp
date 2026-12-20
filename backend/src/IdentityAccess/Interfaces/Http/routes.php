@@ -13,6 +13,7 @@ use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ForgotPasswordControlle
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\InspectInvitationController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\InspectPasswordResetController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\InviteUserController;
+use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ListProfessionalsController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\ListUsersController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\LoginController;
 use OdontoApp\IdentityAccess\Interfaces\Http\Controllers\LogoutController;
@@ -56,6 +57,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('me/permissions', MyPermissionsController::class);
     Route::get('permissions', PermissionCatalogController::class);
     Route::get('users', ListUsersController::class);
+    Route::get('professionals', ListProfessionalsController::class);
     Route::delete('users/{user}', RemoveUserController::class);
     Route::post('users/{user}/reactivation', ReactivateUserController::class);
     Route::post('users/invitations', InviteUserController::class);

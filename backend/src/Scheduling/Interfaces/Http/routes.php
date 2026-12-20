@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendaBlocksController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendaDaysController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendasSideBySideController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentNoteController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentReminderController;
@@ -27,6 +29,8 @@ use OdontoApp\Scheduling\Interfaces\Http\Controllers\WorkingHoursController;
  */
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('agendas', AgendasSideBySideController::class);
+    Route::get('agendas/{professional}/days', AgendaDaysController::class);
     Route::get('agendas/{professional}/working-hours', WorkingHoursController::class);
     Route::put('agendas/{professional}/working-hours', ChangeWorkingHoursController::class);
     Route::get('agendas/{professional}/blocks', AgendaBlocksController::class);

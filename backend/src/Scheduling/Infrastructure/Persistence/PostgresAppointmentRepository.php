@@ -153,6 +153,16 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
             ->orderBy('appointment_id'));
     }
 
+    public function between(Uuid $professionalId, DateTimeImmutable $from, DateTimeImmutable $until): array
+    {
+        return $this->restoreAll($this->db->connection()->table(self::TABLE)
+            ->where('professional_id', $professionalId->value)
+            ->where('starts_at', '<', Timestamp::of($until))
+            ->where('ends_at', '>', Timestamp::of($from))
+            ->orderBy('starts_at')
+            ->orderBy('appointment_id'));
+    }
+
     public function patientOverlapping(Uuid $patientId, Uuid $exceptProfessionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array
     {
         return $this->restoreAll($this->overlapping($startsAt, $endsAt)

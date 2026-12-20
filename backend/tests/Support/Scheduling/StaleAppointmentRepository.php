@@ -48,6 +48,11 @@ final readonly class StaleAppointmentRepository implements AppointmentRepository
         return $this->inner->activeBetween($professionalId, $from, $until);
     }
 
+    public function between(Uuid $professionalId, DateTimeImmutable $from, DateTimeImmutable $until): array
+    {
+        return $this->inner->between($professionalId, $from, $until);
+    }
+
     public function patientOverlapping(Uuid $patientId, Uuid $exceptProfessionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array
     {
         return [];

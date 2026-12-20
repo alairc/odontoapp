@@ -32,4 +32,11 @@ interface AgendaBlockRepository
      * @return list<AgendaBlock>
      */
     public function endingFrom(Uuid $professionalId, CalendarDate $day): array;
+
+    /**
+     * The professional's one-off blocks that touch any day from one date to the other, both included.
+     *
+     * @return list<AgendaBlock>
+     */
+    public function overlapping(Uuid $professionalId, CalendarDate $from, CalendarDate $to): array;
 }

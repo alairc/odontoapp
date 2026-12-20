@@ -165,6 +165,9 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `REPEAT_UNTIL_TOO_FAR` | `BusinessRule` | Repita por no máximo um ano. | `repeat.until` mais de 365 dias depois da data (T-176) |
 | `DATE_NOT_IN_MONTH` | — (motivo) | Este mês não tem o dia {n}. | Data pulada da repetição mensal, com `month` (RN-AGE-017, T-177) |
 | `TIME_OFF_SLOT` | — (motivo) | Este horário não cai nos horários da grade deste dia. | Data pulada da repetição, quando a grade daquele dia tem outro slot (T-177) |
+| `AGENDA_PERIOD_TOO_LONG` | `BusinessRule` | Veja no máximo 31 dias da agenda de cada vez. | `GET agendas/{professional}/days` (T-179) |
+| `PROFESSIONALS_REQUIRED` | `BusinessRule` | Escolha ao menos um profissional. | Visão lado a lado sem profissional (RN-AGE-046) |
+| `PROFESSIONALS_TOO_MANY` | `BusinessRule` | Escolha no máximo 10 profissionais. | Visão lado a lado (T-179) |
 | `SERIES_WITHOUT_FREE_DATE` | `BusinessRule` | Nenhuma das datas está livre. | Repetição sem nenhuma data livre; `reasons[]` traz o motivo de cada data pulada (T-178) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.

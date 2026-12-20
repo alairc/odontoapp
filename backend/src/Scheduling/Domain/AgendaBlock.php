@@ -94,9 +94,15 @@ final readonly class AgendaBlock
     }
 
     /** The block shares some time with the appointment: its day is in the range and the hours meet (RN-AGE-004). */
+    /** The block is in force on the day, from its first to its last date. */
+    public function includes(CalendarDate $date): bool
+    {
+        return ! $date->isBefore($this->from) && ! $this->to->isBefore($date);
+    }
+
     public function covers(AppointmentTime $time): bool
     {
-        if ($time->date->isBefore($this->from) || $this->to->isBefore($time->date)) {
+        if (! $this->includes($time->date)) {
             return false;
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Isolation;
 
 use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
+use Tests\Support\Isolation\Fixtures\AgendaDaysFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
@@ -51,6 +52,7 @@ final class CrossTenantFixtures
             'GET api/v1/patients/{patient}' => PatientFixture::class,
             'PUT api/v1/patients/{patient}' => UpdatePatientFixture::class,
             'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
+            'GET api/v1/agendas/{professional}/days' => AgendaDaysFixture::class,
             'GET api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,

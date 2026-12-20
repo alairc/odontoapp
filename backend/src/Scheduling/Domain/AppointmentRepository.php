@@ -57,4 +57,12 @@ interface AppointmentRepository
      * @return list<Appointment>
      */
     public function patientOverlapping(Uuid $patientId, Uuid $exceptProfessionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array;
+
+    /**
+     * Every appointment of the professional, in any status, that shares some
+     * time with [from, until), by start: what the agenda shows (RN-AGE-041).
+     *
+     * @return list<Appointment>
+     */
+    public function between(Uuid $professionalId, DateTimeImmutable $from, DateTimeImmutable $until): array;
 }

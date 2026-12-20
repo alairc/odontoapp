@@ -160,3 +160,18 @@ test('RN-AGE-041: the week starts on Monday (ISO numbering)', function (): void 
     expect(Weekday::of(new DateTimeImmutable('2026-12-21'))->value)->toBe(1)
         ->and(Weekday::of(new DateTimeImmutable('2026-12-20')))->toBe(Weekday::Sunday);
 });
+
+test('RN-AGE-044: the weekly blocks of a day come as ranges, consecutive slots joined, in order', function (): void {
+    $grid = WorkingHours::fromInput(GridInput::of(['weekly_blocks' => [
+        ['weekday' => 1, 'start' => '17:00'],
+        ['weekday' => 1, 'start' => '12:30'],
+        ['weekday' => 1, 'start' => '12:00'],
+        ['weekday' => 1, 'start' => '13:00'],
+        ['weekday' => 6, 'start' => '09:00'],
+    ]]));
+    $ranges = static fn (Weekday $weekday): array => array_map(static fn (array $range): array => [$range[0]->value(), $range[1]->value()], $grid->weeklyBlockRanges($weekday));
+
+    expect($ranges(Weekday::Monday))->toBe([['12:00', '13:30'], ['17:00', '17:30']])
+        ->and($ranges(Weekday::Saturday))->toBe([['09:00', '09:30']])
+        ->and($ranges(Weekday::Tuesday))->toBe([]);
+});

@@ -91,6 +91,35 @@ final readonly class WorkingHours
     }
 
     /**
+     * The slots closed every week on the day, consecutive ones joined into one
+     * range: 12:00 and 12:30 in a grid of 30 minutes make 12:00–13:00 (RN-AGE-044).
+     *
+     * @return list<array{0: LocalTime, 1: LocalTime}> start and end of each range
+     */
+    public function weeklyBlockRanges(Weekday $weekday): array
+    {
+        $starts = array_map(
+            static fn (WeeklyBlock $block): int => $block->start->minutes,
+            array_values(array_filter($this->weeklyBlocks, static fn (WeeklyBlock $block): bool => $block->weekday === $weekday)),
+        );
+        sort($starts);
+        /** @var list<array{int, int}> $ranges */
+        $ranges = [];
+
+        foreach ($starts as $start) {
+            $last = count($ranges) - 1;
+
+            if ($last >= 0 && $ranges[$last][1] === $start) {
+                $ranges[$last] = [$ranges[$last][0], $start + $this->slot->minutes];
+            } else {
+                $ranges[] = [$start, $start + $this->slot->minutes];
+            }
+        }
+
+        return array_values(array_map(static fn (array $range): array => [LocalTime::ofMinutes($range[0]), LocalTime::ofMinutes($range[1])], $ranges));
+    }
+
+    /**
      * An appointment starts and ends on the slots of the grid (RN-AGE-003).
      *
      * @return list<Violation> TIME_OFF_SLOT on start and on end

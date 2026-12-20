@@ -59,6 +59,14 @@ final readonly class PostgresAgendaBlockRepository implements AgendaBlockReposit
             ->where('end_date', '>=', $day->value));
     }
 
+    public function overlapping(Uuid $professionalId, CalendarDate $from, CalendarDate $to): array
+    {
+        return self::restoreAll($this->db->connection()->table(self::TABLE)
+            ->where('professional_id', $professionalId->value)
+            ->where('start_date', '<=', $to->value)
+            ->where('end_date', '>=', $from->value));
+    }
+
     public function endingFrom(Uuid $professionalId, CalendarDate $day): array
     {
         return self::restoreAll($this->db->connection()->table(self::TABLE)

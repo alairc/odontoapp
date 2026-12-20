@@ -7,6 +7,7 @@ namespace OdontoApp\Patients\Infrastructure\Persistence;
 use Illuminate\Database\DatabaseManager;
 use OdontoApp\Patients\Contracts\ClinicPatients;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use stdClass;
 
 /** patients.patients under RLS: a patient of another clinic is never found (ADR-0004). */
 final readonly class PostgresClinicPatients implements ClinicPatients
@@ -19,5 +20,24 @@ final readonly class PostgresClinicPatients implements ClinicPatients
             ->where('patient_id', $patientId->value)
             ->whereNull('removed_at')
             ->exists();
+    }
+
+    public function activeNames(array $patientIds): array
+    {
+        if ($patientIds === []) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($this->db->connection()->table('patients.patients')
+            ->whereIn('patient_id', array_values(array_unique(array_map(static fn (Uuid $id): string => $id->value, $patientIds))))
+            ->whereNull('removed_at')
+            ->get(['patient_id', 'name']) as $row) {
+            /** @var stdClass $row */
+            $names[(string) $row->patient_id] = (string) $row->name;
+        }
+
+        return $names;
     }
 }

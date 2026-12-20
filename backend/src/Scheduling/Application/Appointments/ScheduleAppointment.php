@@ -125,7 +125,7 @@ final readonly class ScheduleAppointment
                 ],
             ));
 
-            return AppointmentView::of($appointment);
+            return AppointmentView::of($appointment, $timeZone);
         });
     }
 

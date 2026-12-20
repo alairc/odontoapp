@@ -23,6 +23,21 @@ enum AppointmentStatus: string
     }
 
     /**
+     * The transitions of RN-AGE-030. The conditions of some of them (the time is
+     * free, the appointment started, the same day with a reason) are checked by
+     * the aggregate and the use case.
+     */
+    public function canBecome(self $to): bool
+    {
+        return in_array($to, match ($this) {
+            self::Scheduled => [self::Confirmed, self::Cancelled, self::Missed, self::Attended],
+            self::Confirmed => [self::Scheduled, self::Cancelled, self::Missed, self::Attended],
+            self::Cancelled, self::Missed => [self::Scheduled],
+            self::Attended => [self::Confirmed],
+        }, true);
+    }
+
+    /**
      * @return list<self>
      */
     public static function active(): array

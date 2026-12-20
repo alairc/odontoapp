@@ -139,6 +139,12 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `APPOINTMENT_IN_PAST` | — (aviso) | Este horário já passou. Confirme para registrar mesmo assim. | RN-AGE-014, dentro de `CONFIRMATION_REQUIRED` |
 | `PATIENT_DOUBLE_BOOKED` | — (aviso) | O paciente já tem atendimento neste horário em outra agenda. | RN-AGE-016, dentro de `CONFIRMATION_REQUIRED`, com o agendamento existente |
 | `APPOINTMENT_NOT_FOUND` | `NotFound` | Agendamento não encontrado. | Agendamento desconhecido ou de outra clínica (ADR-0004) |
+| `APPOINTMENT_NOT_RESCHEDULABLE` | `BusinessRule` | Agendamento cancelado ou com falta não pode ser remarcado. | RN-AGE-013 |
+| `STATUS_INVALID` | `BusinessRule` | Escolha um status válido. | Campo `status` fora de `scheduled`, `confirmed`, `cancelled`, `missed`, `attended` |
+| `INVALID_STATUS_TRANSITION` | `BusinessRule` | Esta mudança de status não é permitida. | Fora da tabela da RN-AGE-030, ou desfazer atendimento depois do dia dele (RN-AGE-036); `reasons[]` traz `from` e `to` |
+| `APPOINTMENT_NOT_STARTED` | `BusinessRule` | Falta e atendimento só podem ser marcados a partir do horário de início. | RN-AGE-033 |
+| `REVERSAL_REASON_REQUIRED` | `BusinessRule` | Informe o motivo para desfazer o atendimento. | Atendido → Confirmado sem motivo, campo `reason` (RN-AGE-036) |
+| `REMINDER_NOT_ALLOWED` | `BusinessRule` | O lembrete só vale para agendamentos agendados ou confirmados. | RN-AGE-031 |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 

@@ -9,9 +9,13 @@ use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
+use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
@@ -42,6 +46,10 @@ final class PermissionRouteFixtures
             'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
             'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,
+            'PUT api/v1/appointments/{appointment}/time' => RescheduleAppointmentFixture::class,
+            'PUT api/v1/appointments/{appointment}/status' => AppointmentStatusFixture::class,
+            'PUT api/v1/appointments/{appointment}/reminder' => AppointmentReminderFixture::class,
+            'PUT api/v1/appointments/{appointment}/note' => AppointmentNoteFixture::class,
         ];
     }
 }

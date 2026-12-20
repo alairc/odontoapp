@@ -13,6 +13,8 @@ use OdontoApp\Scheduling\Domain\Appointment;
 use OdontoApp\Scheduling\Domain\AppointmentKind;
 use OdontoApp\Scheduling\Domain\AppointmentRepository;
 use OdontoApp\Scheduling\Domain\AppointmentStatus;
+use OdontoApp\Scheduling\Domain\Event\AppointmentStatusChanged;
+use OdontoApp\Scheduling\Domain\ValueObject\StatusChange;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\FreeText;
@@ -29,6 +31,8 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
 {
     public const string TABLE = 'scheduling.appointments';
 
+    public const string STATUS_CHANGES = 'scheduling.appointment_status_changes';
+
     /** SQLSTATE of an exclusion constraint violation. */
     private const string EXCLUSION_VIOLATION = '23P01';
 
@@ -44,6 +48,11 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
         return $row instanceof stdClass ? $this->restore($row) : null;
     }
 
+    public function get(Uuid $id): Appointment
+    {
+        return $this->find($id) ?? throw DomainException::notFound('APPOINTMENT_NOT_FOUND', 'Agendamento não encontrado.');
+    }
+
     public function save(Appointment $appointment): void
     {
         $row = [
@@ -51,6 +60,8 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
             'starts_at' => Timestamp::of($appointment->startsAt()),
             'ends_at' => Timestamp::of($appointment->endsAt()),
             'status' => $appointment->status()->value,
+            'reminder_done_at' => Timestamp::ofNullable($appointment->reminderDoneAt()),
+            'reminder_done_by' => $appointment->reminderDoneBy()?->value,
             'updated_at' => Timestamp::of($appointment->updatedAt()),
         ];
 
@@ -88,13 +99,47 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
             throw $error;
         }
 
+        foreach ($appointment->pendingEvents() as $event) {
+            if ($event instanceof AppointmentStatusChanged) {
+                $this->db->connection()->table(self::STATUS_CHANGES)->insert([
+                    'change_id' => $event->eventId->value,
+                    'appointment_id' => $appointment->id()->value,
+                    'clinic_id' => $appointment->clinicId()->value,
+                    'from_status' => $event->from->value,
+                    'to_status' => $event->to->value,
+                    'reason' => $event->reason?->value,
+                    'changed_by' => $event->changedBy->value,
+                    'changed_at' => Timestamp::of($event->occurredAt),
+                ]);
+            }
+        }
+
         $appointment->markPersisted();
     }
 
-    public function activeOverlapping(Uuid $professionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array
+    public function statusHistory(Uuid $id): array
+    {
+        $changes = [];
+
+        foreach ($this->db->connection()->table(self::STATUS_CHANGES)->where('appointment_id', $id->value)->orderBy('changed_at')->orderBy('change_id')->get() as $row) {
+            /** @var stdClass $row */
+            $changes[] = new StatusChange(
+                AppointmentStatus::from((string) $row->from_status),
+                AppointmentStatus::from((string) $row->to_status),
+                new Uuid((string) $row->changed_by),
+                Timestamp::parse((string) $row->changed_at),
+                FreeText::optional($row->reason === null ? null : (string) $row->reason, Appointment::TEXT_MAX_LENGTH),
+            );
+        }
+
+        return $changes;
+    }
+
+    public function activeOverlapping(Uuid $professionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt, ?Uuid $except = null): array
     {
         return $this->restoreAll($this->overlapping($startsAt, $endsAt)
-            ->where('professional_id', $professionalId->value));
+            ->where('professional_id', $professionalId->value)
+            ->when($except !== null, static fn (Builder $query): Builder => $query->where('appointment_id', '<>', $except?->value)));
     }
 
     public function patientOverlapping(Uuid $patientId, Uuid $exceptProfessionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array
@@ -143,6 +188,8 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
             Timestamp::parse((string) $row->starts_at),
             Timestamp::parse((string) $row->ends_at),
             AppointmentStatus::from((string) $row->status),
+            Timestamp::parseNullable($row->reminder_done_at === null ? null : (string) $row->reminder_done_at),
+            $row->reminder_done_by === null ? null : new Uuid((string) $row->reminder_done_by),
             new Uuid((string) $row->created_by),
             Timestamp::parse((string) $row->created_at),
             Timestamp::parse((string) $row->updated_at),

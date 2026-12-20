@@ -23,12 +23,22 @@ final readonly class StaleAppointmentRepository implements AppointmentRepository
         return $this->inner->find($id);
     }
 
+    public function get(Uuid $id): Appointment
+    {
+        return $this->inner->get($id);
+    }
+
     public function save(Appointment $appointment): void
     {
         $this->inner->save($appointment);
     }
 
-    public function activeOverlapping(Uuid $professionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array
+    public function statusHistory(Uuid $id): array
+    {
+        return $this->inner->statusHistory($id);
+    }
+
+    public function activeOverlapping(Uuid $professionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt, ?Uuid $except = null): array
     {
         return [];
     }

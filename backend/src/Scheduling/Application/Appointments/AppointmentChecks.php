@@ -52,17 +52,46 @@ final readonly class AppointmentChecks
     ) {}
 
     /**
+     * The grid takes the time and no other active appointment holds it; the
+     * appointment being moved does not count (RN-AGE-013).
+     *
      * @throws DomainException OUTSIDE_WORKING_HOURS, SLOT_BLOCKED or APPOINTMENT_CONFLICT, with every reason
      */
-    public function assertFree(Uuid $professionalId, AppointmentTime $time, WorkingHours $grid): void
+    public function assertFree(Uuid $professionalId, AppointmentTime $time, WorkingHours $grid, ?Uuid $except = null): void
     {
-        $reasons = $grid->refusals($time);
+        self::refuse([...$grid->refusals($time), ...$this->conflicts($professionalId, $time, $except)]);
+    }
+
+    /**
+     * No other active appointment holds the time: a cancelled or missed
+     * appointment comes back only to a free time (RN-AGE-030). The grid is not
+     * checked again: a change of grid keeps what was booked (RN-AGE-007).
+     *
+     * @throws DomainException APPOINTMENT_CONFLICT, with every appointment in the way
+     */
+    public function assertNoConflict(Uuid $professionalId, AppointmentTime $time, Uuid $except): void
+    {
+        self::refuse($this->conflicts($professionalId, $time, $except));
+    }
+
+    /**
+     * @return list<Reason>
+     */
+    private function conflicts(Uuid $professionalId, AppointmentTime $time, ?Uuid $except): array
+    {
         $timeZone = $this->clock->timeZone();
 
-        foreach ($this->appointments->activeOverlapping($professionalId, $time->startsAt($timeZone), $time->endsAt($timeZone)) as $taken) {
-            $reasons[] = self::describe(self::APPOINTMENT_CONFLICT, self::MESSAGES[self::APPOINTMENT_CONFLICT], $taken);
-        }
+        return array_map(
+            static fn (Appointment $taken): Reason => self::describe(self::APPOINTMENT_CONFLICT, self::MESSAGES[self::APPOINTMENT_CONFLICT], $taken),
+            $this->appointments->activeOverlapping($professionalId, $time->startsAt($timeZone), $time->endsAt($timeZone), $except),
+        );
+    }
 
+    /**
+     * @param  list<Reason>  $reasons
+     */
+    private static function refuse(array $reasons): void
+    {
         if ($reasons !== []) {
             $code = $reasons[0]->code;
 

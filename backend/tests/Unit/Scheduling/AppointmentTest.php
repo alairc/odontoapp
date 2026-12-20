@@ -5,6 +5,8 @@ declare(strict_types=1);
 use OdontoApp\Scheduling\Domain\Appointment;
 use OdontoApp\Scheduling\Domain\AppointmentKind;
 use OdontoApp\Scheduling\Domain\AppointmentStatus;
+use OdontoApp\Scheduling\Domain\Event\AppointmentRescheduled;
+use OdontoApp\Scheduling\Domain\Event\AppointmentStatusChanged;
 use OdontoApp\Scheduling\Domain\ValueObject\AppointmentTime;
 use OdontoApp\Scheduling\Domain\ValueObject\CalendarDate;
 use OdontoApp\Scheduling\Domain\ValueObject\LocalTime;
@@ -99,7 +101,7 @@ test('RN-AGE-012: a stored row that mixes the kinds is refused', function (): vo
     $restore = fn (AppointmentKind $kind, ?Uuid $patient, ?FreeText $description) => Appointment::restore(
         ($this->id)('01'), ($this->id)('02'), ($this->id)('03'), $kind, $patient, $description, null,
         new DateTimeImmutable('2027-01-04 12:00:00+00:00'), new DateTimeImmutable('2027-01-04 13:00:00+00:00'),
-        AppointmentStatus::Confirmed, ($this->id)('05'), $this->now, $this->now, 3, $this->zone,
+        AppointmentStatus::Confirmed, null, null, ($this->id)('05'), $this->now, $this->now, 3, $this->zone,
     );
 
     expect(fn () => $restore(AppointmentKind::Treatment, null, null))->toThrow(InvalidArgumentException::class, 'A treatment has a patient')
@@ -154,4 +156,126 @@ test('RN-AGE-020: each weekly block the time covers is a refusal, with the block
 test('RN-AGE-041: the weekday of a day of the calendar starts the week on Monday', function (): void {
     expect((new CalendarDate('2027-01-04'))->weekday())->toBe(Weekday::Monday)
         ->and((new CalendarDate('2027-01-10'))->weekday())->toBe(Weekday::Sunday);
+});
+
+test('RN-AGE-030: the transitions of the status table, and only them', function (): void {
+    $allowed = [];
+
+    foreach (AppointmentStatus::cases() as $from) {
+        foreach (AppointmentStatus::cases() as $to) {
+            if ($from->canBecome($to)) {
+                $allowed[] = "{$from->value}>{$to->value}";
+            }
+        }
+    }
+
+    expect($allowed)->toBe([
+        'scheduled>confirmed', 'scheduled>cancelled', 'scheduled>missed', 'scheduled>attended',
+        'confirmed>scheduled', 'confirmed>cancelled', 'confirmed>missed', 'confirmed>attended',
+        'cancelled>scheduled',
+        'missed>scheduled',
+        'attended>confirmed',
+    ]);
+});
+
+test('RN-AGE-034: a status change records who, when, from, to and the reason', function (): void {
+    $appointment = Appointment::scheduleCommitment(($this->id)('01'), ($this->id)('02'), ($this->id)('03'), new FreeText('Congresso', 300), ($this->time)(), null, $this->zone, ($this->id)('05'), $this->now);
+
+    $appointment->changeStatus(AppointmentStatus::Cancelled, new FreeText('Imprevisto', 300), ($this->id)('06'), ($this->id)('07'), $this->now->modify('+1 hour'), new CalendarDate('2026-12-20'));
+    $event = $appointment->releaseEvents()[0];
+
+    expect($appointment->status())->toBe(AppointmentStatus::Cancelled)
+        ->and($appointment->updatedAt())->toEqual($this->now->modify('+1 hour'))
+        ->and($event)->toBeInstanceOf(AppointmentStatusChanged::class)
+        ->and($event->from)->toBe(AppointmentStatus::Scheduled)
+        ->and($event->to)->toBe(AppointmentStatus::Cancelled)
+        ->and($event->changedBy)->toEqual(($this->id)('06'))
+        ->and($event->eventId)->toEqual(($this->id)('07'))
+        ->and($event->reason?->value)->toBe('Imprevisto');
+});
+
+test('RN-AGE-033: missed and attended only from the start of the appointment on', function (): void {
+    $appointment = Appointment::scheduleTreatment(($this->id)('01'), ($this->id)('02'), ($this->id)('03'), ($this->id)('04'), ($this->time)(), null, $this->zone, ($this->id)('05'), $this->now);
+    $today = new CalendarDate('2027-01-04');
+    $before = new DateTimeImmutable('2027-01-04 08:59:59', $this->zone);
+    $start = new DateTimeImmutable('2027-01-04 09:00:00', $this->zone);
+
+    foreach ([AppointmentStatus::Missed, AppointmentStatus::Attended] as $to) {
+        expect(Violated::fields(fn () => $appointment->changeStatus($to, null, ($this->id)('06'), ($this->id)('07'), $before, $today)))->toBe([['APPOINTMENT_NOT_STARTED', null]]);
+    }
+
+    $appointment->changeStatus(AppointmentStatus::Attended, null, ($this->id)('06'), ($this->id)('07'), $start, $today);
+    expect($appointment->status())->toBe(AppointmentStatus::Attended);
+});
+
+test('RN-AGE-036: attended goes back to confirmed only on its day and with a reason', function (): void {
+    $appointment = Appointment::scheduleTreatment(($this->id)('01'), ($this->id)('02'), ($this->id)('03'), ($this->id)('04'), ($this->time)(), null, $this->zone, ($this->id)('05'), $this->now);
+    $at = new DateTimeImmutable('2027-01-04 10:00:00', $this->zone);
+    $appointment->changeStatus(AppointmentStatus::Attended, null, ($this->id)('06'), ($this->id)('07'), $at, new CalendarDate('2027-01-04'));
+
+    expect(Violated::fields(fn () => $appointment->changeStatus(AppointmentStatus::Confirmed, null, ($this->id)('06'), ($this->id)('08'), $at, new CalendarDate('2027-01-04'))))->toBe([['REVERSAL_REASON_REQUIRED', 'reason']])
+        ->and(Violated::error(fn () => $appointment->changeStatus(AppointmentStatus::Confirmed, new FreeText('Engano', 300), ($this->id)('06'), ($this->id)('08'), $at, new CalendarDate('2027-01-05')))->reasons[0]->details)->toBe(['from' => 'attended', 'to' => 'confirmed'])
+        ->and(Violated::fields(fn () => $appointment->changeStatus(AppointmentStatus::Scheduled, new FreeText('Engano', 300), ($this->id)('06'), ($this->id)('08'), $at, new CalendarDate('2027-01-04'))))->toBe([['INVALID_STATUS_TRANSITION', null]]);
+
+    $appointment->changeStatus(AppointmentStatus::Confirmed, new FreeText('Engano', 300), ($this->id)('06'), ($this->id)('08'), $at, new CalendarDate('2027-01-04'));
+    expect($appointment->status())->toBe(AppointmentStatus::Confirmed);
+});
+
+test('RN-AGE-013: rescheduling moves the time and the instants; cancelled and missed are not moved', function (): void {
+    $appointment = Appointment::scheduleCommitment(($this->id)('01'), ($this->id)('02'), ($this->id)('03'), new FreeText('Congresso', 300), ($this->time)(), null, $this->zone, ($this->id)('05'), $this->now);
+    $later = ($this->time)('14:00', '15:30', '2027-01-05');
+
+    $appointment->reschedule($later, $this->zone, ($this->id)('07'), $this->now);
+    $event = $appointment->releaseEvents()[0];
+
+    expect($appointment->time())->toBe($later)
+        ->and($appointment->startsAt())->toEqual(new DateTimeImmutable('2027-01-05 17:00:00+00:00'))
+        ->and($appointment->endsAt())->toEqual(new DateTimeImmutable('2027-01-05 18:30:00+00:00'))
+        ->and($event)->toBeInstanceOf(AppointmentRescheduled::class)
+        ->and($event->from)->toEqual(($this->time)())
+        ->and($event->to)->toBe($later);
+
+    foreach ([AppointmentStatus::Cancelled, AppointmentStatus::Missed] as $status) {
+        $stopped = Appointment::restore(($this->id)('01'), ($this->id)('02'), ($this->id)('03'), AppointmentKind::Commitment, null, new FreeText('Congresso', 300), null, $this->now, $this->now->modify('+30 minutes'), $status, null, null, ($this->id)('05'), $this->now, $this->now, 2, $this->zone);
+        expect(Violated::fields(fn () => $stopped->reschedule($later, $this->zone, ($this->id)('07'), $this->now)))->toBe([['APPOINTMENT_NOT_RESCHEDULABLE', null]]);
+    }
+});
+
+test('RN-AGE-031: the reminder mark keeps the first who and when, clears, and only on scheduled or confirmed', function (): void {
+    $appointment = Appointment::scheduleCommitment(($this->id)('01'), ($this->id)('02'), ($this->id)('03'), new FreeText('Congresso', 300), ($this->time)(), null, $this->zone, ($this->id)('05'), $this->now);
+    $later = $this->now->modify('+1 hour');
+
+    $appointment->markReminder(true, ($this->id)('06'), $this->now);
+    $appointment->markReminder(true, ($this->id)('08'), $later);
+    expect($appointment->reminderDoneBy())->toEqual(($this->id)('06'))
+        ->and($appointment->reminderDoneAt())->toBe($this->now)
+        ->and($appointment->status())->toBe(AppointmentStatus::Scheduled);
+
+    $appointment->markReminder(false, ($this->id)('08'), $later);
+    expect($appointment->reminderDoneAt())->toBeNull()
+        ->and($appointment->reminderDoneBy())->toBeNull()
+        ->and($appointment->updatedAt())->toBe($later);
+
+    $appointment->changeStatus(AppointmentStatus::Confirmed, null, ($this->id)('06'), ($this->id)('07'), $later, new CalendarDate('2026-12-20'));
+    $appointment->markReminder(true, ($this->id)('08'), $later);
+    expect($appointment->reminderDoneBy())->toEqual(($this->id)('08'));
+
+    foreach ([AppointmentStatus::Cancelled, AppointmentStatus::Missed, AppointmentStatus::Attended] as $status) {
+        $closed = Appointment::restore(($this->id)('01'), ($this->id)('02'), ($this->id)('03'), AppointmentKind::Commitment, null, new FreeText('Congresso', 300), null, $this->now, $this->now->modify('+30 minutes'), $status, null, null, ($this->id)('05'), $this->now, $this->now, 2, $this->zone);
+        expect(Violated::fields(fn () => $closed->markReminder(true, ($this->id)('06'), $this->now)))->toBe([['REMINDER_NOT_ALLOWED', null]]);
+    }
+
+    expect(fn () => Appointment::restore(($this->id)('01'), ($this->id)('02'), ($this->id)('03'), AppointmentKind::Commitment, null, new FreeText('Congresso', 300), null, $this->now, $this->now->modify('+30 minutes'), AppointmentStatus::Scheduled, $this->now, null, ($this->id)('05'), $this->now, $this->now, 2, $this->zone))
+        ->toThrow(InvalidArgumentException::class, 'A reminder mark has both who and when');
+});
+
+test('RN-AGE-015: the note changes or clears in any status', function (): void {
+    $appointment = Appointment::restore(($this->id)('01'), ($this->id)('02'), ($this->id)('03'), AppointmentKind::Commitment, null, new FreeText('Congresso', 300), new FreeText('Antiga', 300), $this->now, $this->now->modify('+30 minutes'), AppointmentStatus::Cancelled, null, null, ($this->id)('05'), $this->now, $this->now, 2, $this->zone);
+    $later = $this->now->modify('+1 hour');
+
+    $appointment->changeNote(new FreeText('Nova', 300), $later);
+    expect($appointment->note()?->value)->toBe('Nova')->and($appointment->updatedAt())->toBe($later);
+
+    $appointment->changeNote(null, $later);
+    expect($appointment->note())->toBeNull();
 });

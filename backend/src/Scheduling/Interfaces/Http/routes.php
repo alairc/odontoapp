@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentNoteController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentReminderController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentStatusController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ChangeWorkingHoursController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\RescheduleAppointmentController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ScheduleAppointmentController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\WorkingHoursController;
 
@@ -18,4 +22,8 @@ Route::middleware('auth')->group(function (): void {
     Route::put('agendas/{professional}/working-hours', ChangeWorkingHoursController::class);
     Route::post('agendas/{professional}/appointments', ScheduleAppointmentController::class);
     Route::get('appointments/{appointment}', AppointmentController::class);
+    Route::put('appointments/{appointment}/time', RescheduleAppointmentController::class);
+    Route::put('appointments/{appointment}/status', AppointmentStatusController::class);
+    Route::put('appointments/{appointment}/reminder', AppointmentReminderController::class);
+    Route::put('appointments/{appointment}/note', AppointmentNoteController::class);
 });

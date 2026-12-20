@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\Scheduling\Domain;
 
 use DateTimeImmutable;
+use OdontoApp\Scheduling\Domain\ValueObject\StatusChange;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
@@ -13,17 +14,32 @@ interface AppointmentRepository
     public function find(Uuid $id): ?Appointment;
 
     /**
+     * @throws DomainException APPOINTMENT_NOT_FOUND, also for an appointment of another clinic (ADR-0004)
+     */
+    public function get(Uuid $id): Appointment;
+
+    /**
+     * Saves the appointment and the status changes it recorded (RN-AGE-034).
+     *
      * @throws DomainException APPOINTMENT_CONFLICT when another active appointment took the time first (RN-AGE-010), or VERSION_CONFLICT
      */
     public function save(Appointment $appointment): void;
 
     /**
+     * The status history of the appointment, oldest first.
+     *
+     * @return list<StatusChange>
+     */
+    public function statusHistory(Uuid $id): array;
+
+    /**
      * The active appointments of the professional that share some time with
-     * [startsAt, endsAt) (RN-AGE-004, RN-AGE-010), by start.
+     * [startsAt, endsAt) (RN-AGE-004, RN-AGE-010), by start, leaving out the
+     * one being moved.
      *
      * @return list<Appointment>
      */
-    public function activeOverlapping(Uuid $professionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array;
+    public function activeOverlapping(Uuid $professionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt, ?Uuid $except = null): array;
 
     /**
      * The active treatments of the patient, on the agenda of other

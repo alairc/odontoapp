@@ -10,7 +10,8 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionDefinition;
  * The keys of the v1 catalog whose modules do not exist yet (T-079). Each one
  * moves to the Contracts\Permissions of its module when the module is created,
  * with the same key and text; the catalog keeps the 20 keys (ADR-0015 §1).
- * Patients left the list in phase 3 (Patients\Contracts\Permissions).
+ * Patients left the list in phase 3 (Patients\Contracts\Permissions) and
+ * Scheduling in phase 4 (Scheduling\Contracts\Permissions).
  */
 final class PlannedModulePermissions
 {
@@ -20,8 +21,6 @@ final class PlannedModulePermissions
     public static function definitions(): array
     {
         return [
-            new PermissionDefinition('schedule.manage', 'Agenda', 'Agendar, remarcar, mudar status e observação em qualquer agenda'),
-            new PermissionDefinition('schedule.configure', 'Agenda', 'Grade de horários, bloqueios e feriados da clínica'),
             new PermissionDefinition('clinical.view', 'Prontuário', 'Ver evoluções, anamnese, exames, receitas e atestados'),
             new PermissionDefinition('clinical.write', 'Prontuário', 'Registrar e corrigir evoluções, anamnese e exames'),
             new PermissionDefinition('clinical.documents', 'Prontuário', 'Emitir receitas e atestados (também exige ser Profissional com CRO)'),

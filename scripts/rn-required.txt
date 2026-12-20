@@ -76,3 +76,8 @@ RN-PAC-021 autocomplete a partir de 3 caracteres, até 10, com CPF mascarado
 RN-PAC-022 lista do mais recente para o mais antigo
 RN-PAC-023 ficha com os dados básicos (o resto vem com os outros módulos)
 RN-PAC-030 exclusão lógica: some das listas e buscas, ficha preservada
+RN-AGE-001 cada profissional tem a própria agenda
+RN-AGE-002 grade com dias, expediente e duração do slot; padrão seg-sex 08-19, 30 min
+RN-AGE-006 sábado e domingo possíveis, horário próprio por dia
+RN-AGE-021 bloqueio semanal com vigência a partir de uma data, sem afetar o passado
+RN-AGE-048 todos veem as agendas; schedule.manage e schedule.configure para mexer

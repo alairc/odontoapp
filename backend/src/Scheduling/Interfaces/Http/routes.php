@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Route;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\ChangeWorkingHoursController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\WorkingHoursController;
+
+/*
+ * Routes of Scheduling, under /api/v1 and the "api" group (ADR-0002 §2), loaded
+ * by SchedulingServiceProvider. The clinic is always the one of the logged-in user.
+ */
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('agendas/{professional}/working-hours', WorkingHoursController::class);
+    Route::put('agendas/{professional}/working-hours', ChangeWorkingHoursController::class);
+});

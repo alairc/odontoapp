@@ -113,6 +113,22 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `CURSOR_INVALID` | `BusinessRule` | A página pedida não existe. Recarregue a lista. | Cursor de paginação que o servidor não deu (ADR-0002 §2) |
 | `PATIENT_REMOVED` | `Conflict` | Este paciente foi excluído. | Editar ou excluir de novo um paciente excluído (RN-PAC-030, T-150) |
 
+### Scheduling
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PROFESSIONAL_NOT_FOUND` | `NotFound` | Profissional não encontrado. | A agenda pedida não é de um profissional ativo da clínica: colaborador, profissional removido ou usuário de outra clínica (RN-AGE-001, RN-AGE-047, ADR-0004) |
+| `TIME_INVALID` | `BusinessRule` | Informe um horário no formato HH:MM. | Horário fora de 00:00 a 23:59 |
+| `DATE_INVALID` | `BusinessRule` | Informe uma data válida. | Data que não existe ou fora do formato AAAA-MM-DD |
+| `SLOT_DURATION_INVALID` | `BusinessRule` | A duração do horário é de 15, 30 ou 60 minutos. | RN-AGE-002, T-158 |
+| `TIME_OFF_SLOT` | `BusinessRule` | O horário cai em múltiplos de {n} minutos. | Início ou fim fora dos limites do slot (RN-AGE-003) |
+| `WEEKDAY_INVALID` | `BusinessRule` | Escolha um dia da semana. | Dia fora de 1 (segunda) a 7 (domingo) |
+| `WEEKDAY_DUPLICATED` | `BusinessRule` | Este dia já está na grade. | O mesmo dia duas vezes na grade (RN-AGE-006) |
+| `WORKING_DAYS_REQUIRED` | `BusinessRule` | Escolha ao menos um dia de atendimento. | Grade sem nenhum dia (RN-AGE-006) |
+| `WORKING_DAY_END_BEFORE_START` | `BusinessRule` | O fim do expediente vem depois do início. | RN-AGE-006 |
+| `BLOCK_OUTSIDE_WORKING_HOURS` | `BusinessRule` | O bloqueio fica dentro do expediente do dia. | Bloqueio semanal em dia sem atendimento ou fora do horário (RN-AGE-021) |
+| `EFFECTIVE_FROM_IN_PAST` | `BusinessRule` | A nova grade vale a partir de hoje ou de uma data futura. | RN-AGE-021: a mudança de grade não afeta o passado |
+
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 
 ### IdentityAccess (PRD-001)

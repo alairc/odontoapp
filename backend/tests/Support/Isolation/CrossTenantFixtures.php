@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Isolation;
 
+use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
@@ -40,6 +41,8 @@ final class CrossTenantFixtures
             'GET api/v1/patients/{patient}' => PatientFixture::class,
             'PUT api/v1/patients/{patient}' => UpdatePatientFixture::class,
             'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
+            'GET api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
+            'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
         ];
     }
 }

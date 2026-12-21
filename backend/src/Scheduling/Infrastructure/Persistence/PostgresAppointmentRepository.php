@@ -13,7 +13,9 @@ use OdontoApp\Scheduling\Domain\Appointment;
 use OdontoApp\Scheduling\Domain\AppointmentKind;
 use OdontoApp\Scheduling\Domain\AppointmentRepository;
 use OdontoApp\Scheduling\Domain\AppointmentStatus;
+use OdontoApp\Scheduling\Domain\Event\AppointmentRescheduled;
 use OdontoApp\Scheduling\Domain\Event\AppointmentStatusChanged;
+use OdontoApp\Scheduling\Domain\ValueObject\AppointmentTime;
 use OdontoApp\Scheduling\Domain\ValueObject\StatusChange;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
@@ -32,6 +34,8 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
     public const string TABLE = 'scheduling.appointments';
 
     public const string STATUS_CHANGES = 'scheduling.appointment_status_changes';
+
+    public const string TIME_CHANGES = 'scheduling.appointment_time_changes';
 
     /** SQLSTATE of an exclusion constraint violation. */
     private const string EXCLUSION_VIOLATION = '23P01';
@@ -111,6 +115,17 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
                     'changed_by' => $event->changedBy->value,
                     'changed_at' => Timestamp::of($event->occurredAt),
                 ]);
+            } elseif ($event instanceof AppointmentRescheduled) {
+                $timeZone = $this->clock->timeZone();
+                $this->db->connection()->table(self::TIME_CHANGES)->insert([
+                    'change_id' => $event->eventId->value,
+                    'appointment_id' => $appointment->id()->value,
+                    'clinic_id' => $appointment->clinicId()->value,
+                    'professional_id' => $appointment->professionalId()->value,
+                    'from_starts_at' => Timestamp::of($event->from->startsAt($timeZone)),
+                    'from_ends_at' => Timestamp::of($event->from->endsAt($timeZone)),
+                    'changed_at' => Timestamp::of($event->occurredAt),
+                ]);
             }
         }
 
@@ -176,6 +191,32 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
             ->orderBy('starts_at', $upcoming ? 'asc' : 'desc')
             ->orderBy('appointment_id')
             ->limit($limit));
+    }
+
+    public function releasedBetween(Uuid $professionalId, DateTimeImmutable $from, DateTimeImmutable $until): array
+    {
+        $connection = $this->db->connection();
+        $cancelled = $connection->table(self::TABLE)
+            ->where('professional_id', $professionalId->value)
+            ->where('status', AppointmentStatus::Cancelled->value)
+            ->where('starts_at', '>=', Timestamp::of($from))
+            ->where('starts_at', '<', Timestamp::of($until))
+            ->select(['starts_at', 'ends_at']);
+        $rescheduled = $connection->table(self::TIME_CHANGES)
+            ->where('professional_id', $professionalId->value)
+            ->where('from_starts_at', '>=', Timestamp::of($from))
+            ->where('from_starts_at', '<', Timestamp::of($until))
+            ->select(['from_starts_at as starts_at', 'from_ends_at as ends_at']);
+
+        $timeZone = $this->clock->timeZone();
+        $times = [];
+
+        foreach ($cancelled->union($rescheduled)->orderBy('starts_at')->orderBy('ends_at')->get() as $row) {
+            /** @var stdClass $row */
+            $times[] = AppointmentTime::between(Timestamp::parse((string) $row->starts_at), Timestamp::parse((string) $row->ends_at), $timeZone);
+        }
+
+        return $times;
     }
 
     public function patientOverlapping(Uuid $patientId, Uuid $exceptProfessionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array

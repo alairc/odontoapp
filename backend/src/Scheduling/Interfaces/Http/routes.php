@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\AddWaitlistRequestController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendaBlocksController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendaDaysController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendaPreferencesController;
@@ -13,8 +14,10 @@ use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentReminderControll
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentStatusController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ChangeWorkingHoursController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ClinicHolidaysController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\CloseWaitlistRequestController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\CreateAgendaBlockController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\CreateClinicHolidayController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\EditWaitlistRequestController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\HolidaysController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\PreviewAppointmentSeriesController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RemoveAgendaBlockController;
@@ -24,6 +27,8 @@ use OdontoApp\Scheduling\Interfaces\Http\Controllers\SaveAgendaPreferencesContro
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ScheduleAppointmentController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ScheduleAppointmentSeriesController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\SearchAgendaController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\WaitlistController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\WaitlistMatchesController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\WorkingHoursController;
 
 /*
@@ -54,4 +59,9 @@ Route::middleware('auth')->group(function (): void {
     Route::put('appointments/{appointment}/status', AppointmentStatusController::class);
     Route::put('appointments/{appointment}/reminder', AppointmentReminderController::class);
     Route::put('appointments/{appointment}/note', AppointmentNoteController::class);
+    Route::get('waitlist', WaitlistController::class);
+    Route::post('waitlist', AddWaitlistRequestController::class);
+    Route::put('waitlist/{waitlistRequest}', EditWaitlistRequestController::class);
+    Route::post('waitlist/{waitlistRequest}/close', CloseWaitlistRequestController::class);
+    Route::get('agendas/{professional}/waitlist-matches', WaitlistMatchesController::class);
 });

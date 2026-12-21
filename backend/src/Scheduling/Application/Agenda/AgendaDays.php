@@ -6,11 +6,14 @@ namespace OdontoApp\Scheduling\Application\Agenda;
 
 use OdontoApp\Patients\Contracts\ClinicPatients;
 use OdontoApp\Scheduling\Application\Holidays\HolidayCalendar;
+use OdontoApp\Scheduling\Application\Waitlist\WaitlistBoard;
+use OdontoApp\Scheduling\Application\Waitlist\WaitlistSnapshot;
 use OdontoApp\Scheduling\Domain\AgendaBlock;
 use OdontoApp\Scheduling\Domain\AgendaBlockRepository;
 use OdontoApp\Scheduling\Domain\AgendaRepository;
 use OdontoApp\Scheduling\Domain\Appointment;
 use OdontoApp\Scheduling\Domain\AppointmentRepository;
+use OdontoApp\Scheduling\Domain\ValueObject\AppointmentTime;
 use OdontoApp\Scheduling\Domain\ValueObject\CalendarDate;
 use OdontoApp\Scheduling\Domain\ValueObject\Holiday;
 use OdontoApp\Scheduling\Domain\ValueObject\WorkingHours;
@@ -29,7 +32,9 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * - every appointment, in any status: a cancelled or missed one still shows,
  *   struck through, and counts in the cards of the prototype; a treatment
  *   shows the patient's name and the status, a commitment its description
- *   (RN-AGE-044). A removed patient's appointments are left out (RN-AGE-043).
+ *   (RN-AGE-044). A removed patient's appointments are left out (RN-AGE-043);
+ * - the times freed by a cancellation or a rescheduling that are still ahead
+ *   and still free, each with how many waiting-list requests suit it (RN-AGE-051).
  *
  * @phpstan-import-type AgendaAppointmentData from AgendaAppointmentView
  *
@@ -44,6 +49,7 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  *     weekly_blocks: list<array{start: string, end: string}>,
  *     blocks: list<array{id: string, start: string|null, end: string|null, reason: string|null}>,
  *     appointments: list<AgendaAppointmentData>,
+ *     released: list<array{start: string, end: string, waitlist: int}>,
  * }
  */
 final readonly class AgendaDays
@@ -54,6 +60,7 @@ final readonly class AgendaDays
         private AgendaBlockRepository $blocks,
         private HolidayCalendar $holidays,
         private ClinicPatients $patients,
+        private WaitlistBoard $waitlist,
         private Clock $clock,
     ) {}
 
@@ -73,22 +80,37 @@ final readonly class AgendaDays
         );
         $names = $this->patients->activeNames(self::patientIds(array_merge([], ...$appointments)));
 
+        $now = $this->clock->now();
+        $fromInstant = max($from->midnight($timeZone), $now);
+        $untilInstant = $to->addDays(1)->midnight($timeZone);
+        $snapshot = null;
         $agendas = [];
 
         foreach ($professionalIds as $index => $professionalId) {
             $agenda = $this->agendas->findByProfessional($professionalId);
             $blocks = $this->blocks->overlapping($professionalId, $from, $to);
+            $released = $fromInstant < $untilInstant ? $this->appointments->releasedBetween($professionalId, $fromInstant, $untilInstant) : [];
             $days = [];
 
+            if ($released !== [] && $snapshot === null) {
+                $snapshot = $this->waitlist->load();
+            }
+
             for ($date = $from; ! $to->isBefore($date); $date = $date->addDays(1)) {
-                $days[] = self::day(
-                    $date,
-                    $agenda?->workingHoursOn($date) ?? WorkingHours::defaults(),
-                    array_values(array_filter($holidays, static fn (Holiday $holiday): bool => $holiday->date->equals($date))),
-                    array_values(array_filter($blocks, static fn (AgendaBlock $block): bool => $block->includes($date))),
-                    array_values(array_filter($appointments[$index], static fn (Appointment $appointment): bool => $appointment->time()->date->equals($date))),
-                    $names,
-                );
+                $grid = $agenda?->workingHoursOn($date) ?? WorkingHours::defaults();
+                $dayHolidays = array_values(array_filter($holidays, static fn (Holiday $holiday): bool => $holiday->date->equals($date)));
+                $dayBlocks = array_values(array_filter($blocks, static fn (AgendaBlock $block): bool => $block->includes($date)));
+                $dayAppointments = array_values(array_filter($appointments[$index], static fn (Appointment $appointment): bool => $appointment->time()->date->equals($date)));
+
+                $days[] = self::day($date, $grid, $dayHolidays, $dayBlocks, $dayAppointments, $names, self::released(
+                    $professionalId,
+                    array_values(array_filter($released, static fn (AppointmentTime $time): bool => $time->date->equals($date))),
+                    $grid,
+                    $dayHolidays,
+                    $dayBlocks,
+                    $dayAppointments,
+                    $snapshot,
+                ));
             }
 
             $agendas[] = $days;
@@ -98,13 +120,52 @@ final readonly class AgendaDays
     }
 
     /**
+     * The freed times of the day that nothing took since: no active
+     * appointment, no block, inside the grid, not on a closing holiday; with
+     * the count of waiting-list requests that suit each (RN-AGE-051).
+     *
+     * @param  list<AppointmentTime>  $released
+     * @param  list<Holiday>  $holidays
+     * @param  list<AgendaBlock>  $blocks
+     * @param  list<Appointment>  $appointments
+     * @return list<array{start: string, end: string, waitlist: int}>
+     */
+    private static function released(Uuid $professionalId, array $released, WorkingHours $grid, array $holidays, array $blocks, array $appointments, ?WaitlistSnapshot $snapshot): array
+    {
+        if ($released === [] || array_filter($holidays, static fn (Holiday $holiday): bool => $holiday->blocksAgenda) !== []) {
+            return [];
+        }
+
+        $free = [];
+
+        foreach ($released as $time) {
+            $taken = array_filter(
+                $appointments,
+                static fn (Appointment $appointment): bool => $appointment->status()->isActive() && $time->overlaps($appointment->time()->start, $appointment->time()->minutes()),
+            ) !== [];
+            $blocked = array_filter($blocks, static fn (AgendaBlock $block): bool => $block->covers($time)) !== [];
+
+            if (! $taken && ! $blocked && $grid->refusals($time) === []) {
+                $free[] = [
+                    'start' => $time->start->value(),
+                    'end' => $time->end->value(),
+                    'waitlist' => $snapshot === null ? 0 : count(WaitlistBoard::matching($snapshot, $professionalId, $time)),
+                ];
+            }
+        }
+
+        return $free;
+    }
+
+    /**
      * @param  list<Holiday>  $holidays
      * @param  list<AgendaBlock>  $blocks
      * @param  list<Appointment>  $appointments
      * @param  array<string, string>  $names
+     * @param  list<array{start: string, end: string, waitlist: int}>  $released
      * @return AgendaDayData
      */
-    private static function day(CalendarDate $date, WorkingHours $grid, array $holidays, array $blocks, array $appointments, array $names): array
+    private static function day(CalendarDate $date, WorkingHours $grid, array $holidays, array $blocks, array $appointments, array $names, array $released): array
     {
         $weekday = $date->weekday();
         $hours = $grid->day($weekday);
@@ -136,6 +197,7 @@ final readonly class AgendaDays
                 'reason' => $block->reason?->value,
             ], $blocks),
             'appointments' => array_map(static fn (Appointment $appointment): array => AgendaAppointmentView::of($appointment, $names), $shown),
+            'released' => $released,
         ];
     }
 

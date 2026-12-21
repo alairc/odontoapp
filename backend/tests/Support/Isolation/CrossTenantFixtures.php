@@ -14,6 +14,8 @@ use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
+use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
@@ -27,6 +29,7 @@ use Tests\Support\Isolation\Fixtures\SearchAgendaFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
 use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
+use Tests\Support\Isolation\Fixtures\WaitlistMatchesFixture;
 
 /**
  * The fixture of every API route with a resource parameter, keyed by
@@ -55,6 +58,9 @@ final class CrossTenantFixtures
             'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
             'GET api/v1/agendas/{professional}/days' => AgendaDaysFixture::class,
             'GET api/v1/agendas/{professional}/appointments' => SearchAgendaFixture::class,
+            'PUT api/v1/waitlist/{waitlistRequest}' => EditWaitlistRequestFixture::class,
+            'POST api/v1/waitlist/{waitlistRequest}/close' => CloseWaitlistRequestFixture::class,
+            'GET api/v1/agendas/{professional}/waitlist-matches' => WaitlistMatchesFixture::class,
             'GET api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,

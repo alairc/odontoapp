@@ -30,6 +30,7 @@ class ScheduleAppointmentRequest extends FormRequest
             'patient_id' => ['nullable', 'string', 'max:64', 'prohibited_if:kind,commitment'],
             'description' => ['nullable', 'string', 'max:2000', 'prohibited_if:kind,treatment'],
             'note' => ['nullable', 'string', 'max:2000'],
+            'waitlist_request_id' => ['nullable', 'string', 'max:64', 'prohibited_if:kind,commitment'],
             'confirmations' => ['sometimes', 'array', 'max:'.count(AppointmentChecks::CONFIRMABLE)],
             'confirmations.*' => ['string', 'in:'.implode(',', AppointmentChecks::CONFIRMABLE)],
         ];
@@ -64,6 +65,7 @@ class ScheduleAppointmentRequest extends FormRequest
             $this->optionalText('description'),
             $this->optionalText('note'),
             $this->confirmations(),
+            $this->optionalText('waitlist_request_id'),
         );
     }
 }

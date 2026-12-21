@@ -25,6 +25,7 @@ final class AppointmentSeriesRequest extends ScheduleAppointmentRequest
         return [
             ...parent::rules(),
             'repeat' => ['required', 'array'],
+            'waitlist_request_id' => ['prohibited'],
             'repeat.every' => ['nullable', 'string', 'max:20', 'prohibited_if:kind,commitment'],
             'repeat.times' => ['nullable', 'integer', 'prohibited_if:kind,commitment'],
             'repeat.until' => ['nullable', 'string', 'max:30', 'prohibited_if:kind,treatment'],

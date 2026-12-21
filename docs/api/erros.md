@@ -170,6 +170,11 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `PROFESSIONALS_TOO_MANY` | `BusinessRule` | Escolha no máximo 10 profissionais. | Visão lado a lado (T-179) |
 | `AGENDA_SEARCH_LENGTH` | `BusinessRule` | Busque com 3 a 100 caracteres. | `q` da busca na agenda, depois de juntar os espaços (RN-AGE-045, T-181) |
 | `AGENDA_VIEW_INVALID` | `BusinessRule` | Escolha semana, dia ou lado a lado. | `view` das preferências da agenda fora de `week`, `day`, `side_by_side` (T-182) |
+| `WAITLIST_SHIFT_INVALID` | `BusinessRule` | Escolha qualquer horário, manhã ou tarde. | `shift` do pedido fora de `any`, `morning`, `afternoon` (RN-AGE-050) |
+| `WAITLIST_UNTIL_IN_PAST` | `BusinessRule` | A data limite é hoje ou uma data futura. | `until` do pedido (RN-AGE-050) |
+| `WAITLIST_REQUEST_NOT_FOUND` | `NotFound` | Pedido da lista de espera não encontrado. | Pedido inexistente ou de outra clínica: 404 nas rotas `waitlist/{waitlistRequest}`; no agendamento, violação em `waitlist_request_id` (T-185) |
+| `WAITLIST_REQUEST_CLOSED` | `BusinessRule` | Este pedido já saiu da lista de espera. | Editar, encerrar ou encaixar um pedido encaixado, encerrado ou vencido (RN-AGE-052) |
+| `WAITLIST_PATIENT_MISMATCH` | `BusinessRule` | O pedido da lista de espera é de outro paciente. | Agendamento com `waitlist_request_id` de outro paciente (T-185) |
 | `SERIES_WITHOUT_FREE_DATE` | `BusinessRule` | Nenhuma das datas está livre. | Repetição sem nenhuma data livre; `reasons[]` traz o motivo de cada data pulada (T-178) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.

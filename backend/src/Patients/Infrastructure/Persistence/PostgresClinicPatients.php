@@ -41,6 +41,26 @@ final readonly class PostgresClinicPatients implements ClinicPatients
         return $names;
     }
 
+    public function activeContacts(array $patientIds): array
+    {
+        if ($patientIds === []) {
+            return [];
+        }
+
+        $contacts = [];
+
+        foreach ($this->db->connection()->table('patients.patients')
+            ->whereIn('patient_id', array_values(array_unique(array_map(static fn (Uuid $id): string => $id->value, $patientIds))))
+            ->whereNull('removed_at')
+            ->get(['patient_id', 'name', 'mobile', 'phone']) as $row) {
+            /** @var stdClass $row */
+            $phone = $row->mobile ?? $row->phone;
+            $contacts[(string) $row->patient_id] = ['name' => (string) $row->name, 'phone' => $phone === null ? null : (string) $phone];
+        }
+
+        return $contacts;
+    }
+
     public function withNameContaining(string $text, int $limit): array
     {
         $contains = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $text).'%';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\Scheduling\Domain;
 
 use DateTimeImmutable;
+use OdontoApp\Scheduling\Domain\ValueObject\AppointmentTime;
 use OdontoApp\Scheduling\Domain\ValueObject\StatusChange;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
@@ -65,6 +66,15 @@ interface AppointmentRepository
      * @return list<Appointment>
      */
     public function between(Uuid $professionalId, DateTimeImmutable $from, DateTimeImmutable $until): array;
+
+    /**
+     * The times freed on the agenda that start in [from, until) (RN-AGE-051):
+     * those of cancelled appointments and the old times of rescheduled ones,
+     * by start, without repeats. Whether each is still free is the caller's check.
+     *
+     * @return list<AppointmentTime>
+     */
+    public function releasedBetween(Uuid $professionalId, DateTimeImmutable $from, DateTimeImmutable $until): array;
 
     /**
      * The professional's appointments of the given patients, in any status

@@ -168,6 +168,20 @@ final readonly class PostgresAppointmentRepository implements AppointmentReposit
             ->orderBy('appointment_id'));
     }
 
+    public function professionalsWithActiveFrom(DateTimeImmutable $from): array
+    {
+        return array_values(array_map(
+            static fn (mixed $id): Uuid => new Uuid((string) $id),
+            $this->db->connection()->table(self::TABLE)
+                ->whereIn('status', array_map(static fn (AppointmentStatus $status): string => $status->value, AppointmentStatus::active()))
+                ->where('ends_at', '>', Timestamp::of($from))
+                ->distinct()
+                ->orderBy('professional_id')
+                ->pluck('professional_id')
+                ->all(),
+        ));
+    }
+
     public function between(Uuid $professionalId, DateTimeImmutable $from, DateTimeImmutable $until): array
     {
         return $this->restoreAll($this->db->connection()->table(self::TABLE)

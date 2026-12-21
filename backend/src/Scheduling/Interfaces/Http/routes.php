@@ -22,6 +22,7 @@ use OdontoApp\Scheduling\Interfaces\Http\Controllers\HolidaysController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\PreviewAppointmentSeriesController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RemoveAgendaBlockController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RemoveClinicHolidayController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\RemovedProfessionalAppointmentsController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RescheduleAppointmentController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\SaveAgendaPreferencesController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ScheduleAppointmentController;
@@ -40,6 +41,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('agendas', AgendasSideBySideController::class);
     Route::get('agendas/{professional}/days', AgendaDaysController::class);
     Route::get('agendas/{professional}/appointments', SearchAgendaController::class);
+    Route::get('removed-professional-appointments', RemovedProfessionalAppointmentsController::class);
     Route::get('agenda-preferences', AgendaPreferencesController::class);
     Route::put('agenda-preferences', SaveAgendaPreferencesController::class);
     Route::get('agendas/{professional}/working-hours', WorkingHoursController::class);

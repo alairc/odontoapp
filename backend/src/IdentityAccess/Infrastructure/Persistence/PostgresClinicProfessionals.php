@@ -21,4 +21,19 @@ final readonly class PostgresClinicProfessionals implements ClinicProfessionals
             ->whereNull('deactivated_at')
             ->exists();
     }
+
+    public function names(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        /** @var array<string, string> $names */
+        $names = $this->db->connection()->table('identity.users')
+            ->whereIn('user_id', array_map(static fn (Uuid $id): string => $id->value, $userIds))
+            ->pluck('name', 'user_id')
+            ->all();
+
+        return $names;
+    }
 }

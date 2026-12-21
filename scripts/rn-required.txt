@@ -108,6 +108,7 @@ RN-AGE-044 grade mostra paciente e status, descrição do compromisso, bloqueio 
 RN-AGE-045 busca na agenda por nome do paciente, só do profissional e da clínica
 RN-AGE-046 dia com vários profissionais lado a lado, cada um com a própria grade
 RN-PAC-031 não exclui paciente com agendamento futuro ativo (parte da agenda)
+RN-AGE-047 profissional removido: agendamentos futuros ativos num aviso, nada cancelado sozinho
 RN-AGE-048 todos veem as agendas; schedule.manage e schedule.configure para mexer
 RN-AGE-050 lista de espera: paciente ativo, profissional ou qualquer, dias, turno, data limite, observação
 RN-AGE-051 horário liberado mostra quantos pedidos da lista combinam, do mais antigo ao mais novo

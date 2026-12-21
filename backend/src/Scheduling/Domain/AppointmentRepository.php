@@ -52,6 +52,14 @@ interface AppointmentRepository
     public function activeBetween(?Uuid $professionalId, DateTimeImmutable $from, ?DateTimeImmutable $until = null): array;
 
     /**
+     * The professionals with an active appointment that ends after `from`,
+     * whether they still have an agenda or not (RN-AGE-047).
+     *
+     * @return list<Uuid>
+     */
+    public function professionalsWithActiveFrom(DateTimeImmutable $from): array;
+
+    /**
      * The active treatments of the patient, on the agenda of other
      * professionals, that share some time with [startsAt, endsAt) (RN-AGE-016), by start.
      *

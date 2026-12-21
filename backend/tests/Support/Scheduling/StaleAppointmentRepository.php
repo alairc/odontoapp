@@ -58,6 +58,11 @@ final readonly class StaleAppointmentRepository implements AppointmentRepository
         return $this->inner->ofPatients($professionalId, $patientIds, $now, $upcoming, $limit);
     }
 
+    public function professionalsWithActiveFrom(DateTimeImmutable $from): array
+    {
+        return $this->inner->professionalsWithActiveFrom($from);
+    }
+
     public function releasedBetween(Uuid $professionalId, DateTimeImmutable $from, DateTimeImmutable $until): array
     {
         return $this->inner->releasedBetween($professionalId, $from, $until);

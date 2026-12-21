@@ -168,6 +168,8 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `AGENDA_PERIOD_TOO_LONG` | `BusinessRule` | Veja no máximo 31 dias da agenda de cada vez. | `GET agendas/{professional}/days` (T-179) |
 | `PROFESSIONALS_REQUIRED` | `BusinessRule` | Escolha ao menos um profissional. | Visão lado a lado sem profissional (RN-AGE-046) |
 | `PROFESSIONALS_TOO_MANY` | `BusinessRule` | Escolha no máximo 10 profissionais. | Visão lado a lado (T-179) |
+| `AGENDA_SEARCH_LENGTH` | `BusinessRule` | Busque com 3 a 100 caracteres. | `q` da busca na agenda, depois de juntar os espaços (RN-AGE-045, T-181) |
+| `AGENDA_VIEW_INVALID` | `BusinessRule` | Escolha semana, dia ou lado a lado. | `view` das preferências da agenda fora de `week`, `day`, `side_by_side` (T-182) |
 | `SERIES_WITHOUT_FREE_DATE` | `BusinessRule` | Nenhuma das datas está livre. | Repetição sem nenhuma data livre; `reasons[]` traz o motivo de cada data pulada (T-178) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.

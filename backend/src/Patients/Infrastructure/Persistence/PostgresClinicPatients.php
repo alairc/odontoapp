@@ -40,4 +40,23 @@ final readonly class PostgresClinicPatients implements ClinicPatients
 
         return $names;
     }
+
+    public function withNameContaining(string $text, int $limit): array
+    {
+        $contains = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $text).'%';
+        $names = [];
+
+        foreach ($this->db->connection()->table('patients.patients')
+            ->whereNull('removed_at')
+            ->whereRaw('unaccent(lower(name)) LIKE unaccent(lower(?))', [$contains])
+            ->orderBy('name')
+            ->orderBy('patient_id')
+            ->limit($limit)
+            ->get(['patient_id', 'name']) as $row) {
+            /** @var stdClass $row */
+            $names[(string) $row->patient_id] = (string) $row->name;
+        }
+
+        return $names;
+    }
 }

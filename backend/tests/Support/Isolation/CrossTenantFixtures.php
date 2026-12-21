@@ -23,6 +23,7 @@ use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
+use Tests\Support\Isolation\Fixtures\SearchAgendaFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
 use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
@@ -53,6 +54,7 @@ final class CrossTenantFixtures
             'PUT api/v1/patients/{patient}' => UpdatePatientFixture::class,
             'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
             'GET api/v1/agendas/{professional}/days' => AgendaDaysFixture::class,
+            'GET api/v1/agendas/{professional}/appointments' => SearchAgendaFixture::class,
             'GET api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
             'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,

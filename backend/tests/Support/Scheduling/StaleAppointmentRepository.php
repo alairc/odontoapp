@@ -53,6 +53,11 @@ final readonly class StaleAppointmentRepository implements AppointmentRepository
         return $this->inner->between($professionalId, $from, $until);
     }
 
+    public function ofPatients(Uuid $professionalId, array $patientIds, DateTimeImmutable $now, bool $upcoming, int $limit): array
+    {
+        return $this->inner->ofPatients($professionalId, $patientIds, $now, $upcoming, $limit);
+    }
+
     public function patientOverlapping(Uuid $patientId, Uuid $exceptProfessionalId, DateTimeImmutable $startsAt, DateTimeImmutable $endsAt): array
     {
         return [];

@@ -10,7 +10,7 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * The patients of the current clinic, for other modules (rule 1, T-155): an
  * appointment needs an active patient of the clinic (RN-AGE-011), and the
  * agenda shows the patient's name (RN-AGE-044) but not a removed patient's
- * appointments (RN-AGE-043).
+ * appointments (RN-AGE-043), and searches its appointments by name (RN-AGE-045).
  */
 interface ClinicPatients
 {
@@ -25,4 +25,13 @@ interface ClinicPatients
      * @return array<string, string> patient id => name
      */
     public function activeNames(array $patientIds): array;
+
+    /**
+     * The active patients of the current clinic whose name contains the text,
+     * without accents or case, as the search of patients (RN-PAC-020), by name;
+     * at most `limit` of them.
+     *
+     * @return array<string, string> patient id => name
+     */
+    public function withNameContaining(string $text, int $limit): array;
 }

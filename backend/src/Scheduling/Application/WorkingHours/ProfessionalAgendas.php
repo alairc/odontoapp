@@ -18,12 +18,18 @@ final readonly class ProfessionalAgendas
 {
     public function __construct(private ClinicProfessionals $professionals) {}
 
+    /** An active professional of the clinic: a collaborator, a removed one or one of another clinic has no agenda (RN-AGE-047). */
+    public function hasAgenda(Uuid $professionalId): bool
+    {
+        return $this->professionals->isActiveProfessional($professionalId);
+    }
+
     /**
      * @throws DomainException PROFESSIONAL_NOT_FOUND
      */
     public function assertHasAgenda(Uuid $professionalId): void
     {
-        if (! $this->professionals->isActiveProfessional($professionalId)) {
+        if (! $this->hasAgenda($professionalId)) {
             throw DomainException::notFound('PROFESSIONAL_NOT_FOUND', 'Profissional não encontrado.');
         }
     }

@@ -31,7 +31,8 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  *   shows the patient's name and the status, a commitment its description
  *   (RN-AGE-044). A removed patient's appointments are left out (RN-AGE-043).
  *
- * @phpstan-type AgendaAppointmentData array{id: string, kind: string, status: string, start: string, end: string, patient_id: string|null, patient_name: string|null, description: string|null, reminder_done: bool, version: int}
+ * @phpstan-import-type AgendaAppointmentData from AgendaAppointmentView
+ *
  * @phpstan-type AgendaDayData array{
  *     date: string,
  *     weekday: int,
@@ -134,30 +135,7 @@ final readonly class AgendaDays
                 'end' => $block->end?->value(),
                 'reason' => $block->reason?->value,
             ], $blocks),
-            'appointments' => array_map(static fn (Appointment $appointment): array => self::appointment($appointment, $names), $shown),
-        ];
-    }
-
-    /**
-     * @param  array<string, string>  $names
-     * @return AgendaAppointmentData
-     */
-    private static function appointment(Appointment $appointment, array $names): array
-    {
-        $time = $appointment->time();
-        $patientId = $appointment->patientId()?->value;
-
-        return [
-            'id' => $appointment->id()->value,
-            'kind' => $appointment->kind()->value,
-            'status' => $appointment->status()->value,
-            'start' => $time->start->value(),
-            'end' => $time->end->value(),
-            'patient_id' => $patientId,
-            'patient_name' => $patientId === null ? null : $names[$patientId],
-            'description' => $appointment->description()?->value,
-            'reminder_done' => $appointment->reminderDoneAt() !== null,
-            'version' => $appointment->version(),
+            'appointments' => array_map(static fn (Appointment $appointment): array => AgendaAppointmentView::of($appointment, $names), $shown),
         ];
     }
 
@@ -165,7 +143,7 @@ final readonly class AgendaDays
      * @param  list<Appointment>  $appointments
      * @return list<Uuid>
      */
-    private static function patientIds(array $appointments): array
+    public static function patientIds(array $appointments): array
     {
         $ids = [];
 

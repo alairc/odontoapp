@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendaBlocksController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendaDaysController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendaPreferencesController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AgendasSideBySideController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\AppointmentNoteController;
@@ -19,8 +20,10 @@ use OdontoApp\Scheduling\Interfaces\Http\Controllers\PreviewAppointmentSeriesCon
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RemoveAgendaBlockController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RemoveClinicHolidayController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\RescheduleAppointmentController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\SaveAgendaPreferencesController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ScheduleAppointmentController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\ScheduleAppointmentSeriesController;
+use OdontoApp\Scheduling\Interfaces\Http\Controllers\SearchAgendaController;
 use OdontoApp\Scheduling\Interfaces\Http\Controllers\WorkingHoursController;
 
 /*
@@ -31,6 +34,9 @@ use OdontoApp\Scheduling\Interfaces\Http\Controllers\WorkingHoursController;
 Route::middleware('auth')->group(function (): void {
     Route::get('agendas', AgendasSideBySideController::class);
     Route::get('agendas/{professional}/days', AgendaDaysController::class);
+    Route::get('agendas/{professional}/appointments', SearchAgendaController::class);
+    Route::get('agenda-preferences', AgendaPreferencesController::class);
+    Route::put('agenda-preferences', SaveAgendaPreferencesController::class);
     Route::get('agendas/{professional}/working-hours', WorkingHoursController::class);
     Route::put('agendas/{professional}/working-hours', ChangeWorkingHoursController::class);
     Route::get('agendas/{professional}/blocks', AgendaBlocksController::class);

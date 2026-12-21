@@ -8,10 +8,12 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Scheduling\Contracts\PatientAppointments;
 use OdontoApp\Scheduling\Domain\AgendaBlockRepository;
+use OdontoApp\Scheduling\Domain\AgendaPreferencesRepository;
 use OdontoApp\Scheduling\Domain\AgendaRepository;
 use OdontoApp\Scheduling\Domain\AppointmentRepository;
 use OdontoApp\Scheduling\Domain\ClinicHolidayRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaBlockRepository;
+use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaPreferencesRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAppointmentRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresClinicHolidayRepository;
@@ -24,6 +26,7 @@ final class SchedulingServiceProvider extends ServiceProvider
     public array $singletons = [
         AgendaRepository::class => PostgresAgendaRepository::class,
         AgendaBlockRepository::class => PostgresAgendaBlockRepository::class,
+        AgendaPreferencesRepository::class => PostgresAgendaPreferencesRepository::class,
         AppointmentRepository::class => PostgresAppointmentRepository::class,
         ClinicHolidayRepository::class => PostgresClinicHolidayRepository::class,
         PatientAppointments::class => PostgresPatientAppointments::class,

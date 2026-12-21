@@ -65,4 +65,14 @@ interface AppointmentRepository
      * @return list<Appointment>
      */
     public function between(Uuid $professionalId, DateTimeImmutable $from, DateTimeImmutable $until): array;
+
+    /**
+     * The professional's appointments of the given patients, in any status
+     * (RN-AGE-045): upcoming (ending after `now`, the soonest first) or past
+     * (the latest first), at most `limit`.
+     *
+     * @param  list<Uuid>  $patientIds
+     * @return list<Appointment>
+     */
+    public function ofPatients(Uuid $professionalId, array $patientIds, DateTimeImmutable $now, bool $upcoming, int $limit): array;
 }

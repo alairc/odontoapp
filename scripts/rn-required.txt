@@ -102,8 +102,10 @@ RN-AGE-034 toda mudança de status registra quem e quando e publica evento
 RN-AGE-036 desfazer atendimento só no mesmo dia, com motivo
 RN-AGE-040 feriados nacionais calculados e feriados da clínica, que fecham a agenda ou só avisam
 RN-AGE-041 semana a partir da segunda com os dias de atendimento, e visão diária
+RN-AGE-042 view, dia e profissional escolhidos guardados no servidor para o usuário
 RN-AGE-043 agendamentos de pacientes excluídos não aparecem na agenda
 RN-AGE-044 grade mostra paciente e status, descrição do compromisso, bloqueio com motivo
+RN-AGE-045 busca na agenda por nome do paciente, só do profissional e da clínica
 RN-AGE-046 dia com vários profissionais lado a lado, cada um com a própria grade
 RN-PAC-031 não exclui paciente com agendamento futuro ativo (parte da agenda)
 RN-AGE-048 todos veem as agendas; schedule.manage e schedule.configure para mexer

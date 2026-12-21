@@ -76,7 +76,10 @@ test('RN-AGE-046: the professionals side by side are kept in the order chosen, a
         ->and($this->getJson('/api/v1/agenda-preferences')->json('data.side_by_side'))->toBe([$this->rafael->value, $this->maria->value]);
 
     $eleven = array_map(static fn (int $n): string => '0193b4c2-0000-7000-8000-'.sprintf('%012d', $n), range(1, 11));
-    expect(($this->codes)(($this->save)(['view' => 'side_by_side', 'side_by_side' => $eleven])->assertUnprocessable()))->toBe([['PROFESSIONALS_TOO_MANY', 'side_by_side']]);
+    expect(($this->codes)(($this->save)(['view' => 'side_by_side', 'side_by_side' => $eleven])->assertUnprocessable()))->toBe([['PROFESSIONALS_TOO_MANY', 'side_by_side']])
+        ->and(($this->save)(['view' => 'side_by_side', 'side_by_side' => [...$eleven, $eleven[0]]])->json('violations.0.message'))->toBe('Escolha no máximo 10 profissionais.');
+
+    expect(array_column(($this->codes)(($this->save)(['view' => 'side_by_side', 'side_by_side' => array_slice($eleven, 0, 10)])), 0))->not->toContain('PROFESSIONALS_TOO_MANY');
 });
 
 test('RN-AGE-042: every broken field comes back at once; a collaborator, a professional of another clinic or an unknown one has no agenda', function (): void {

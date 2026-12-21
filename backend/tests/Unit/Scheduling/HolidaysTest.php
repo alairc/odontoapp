@@ -52,6 +52,11 @@ test('RN-AGE-040: Good Friday is two days before Easter; on Tiradentes the fixed
         ->and(NationalHolidays::goodFriday(1943))->toEqual(new CalendarDate('1943-04-23'))
         ->and(NationalHolidays::goodFriday(2038))->toEqual(new CalendarDate('2038-04-23'))
         ->and(NationalHolidays::goodFriday(2100))->toEqual(new CalendarDate('2100-03-26'))
+        ->and(array_map(static fn (int $year): string => NationalHolidays::goodFriday($year)->value, [1583, 1600, 1700, 1734, 1800, 1818, 1900, 1954, 1981, 2049, 2076, 2200, 2285, 2400, 2500, 2600, 2700, 2900, 3000, 3400, 4099]))->toBe([
+            '1583-04-08', '1600-03-31', '1700-04-09', '1734-04-23', '1800-04-11', '1818-03-20', '1900-04-13',
+            '1954-04-16', '1981-04-17', '2049-04-16', '2076-04-17', '2200-04-04', '2285-03-20', '2400-04-14',
+            '2500-04-16', '2600-03-21', '2700-03-30', '2900-04-09', '3000-04-11', '3400-04-04', '4099-04-17',
+        ])
         ->and(($this->national)('2027-03-26'))->toBe('Sexta-feira Santa')
         ->and(($this->national)('2027-03-25'))->toBeNull()
         ->and(($this->national)('2000-04-21'))->toBe('Tiradentes');
@@ -83,6 +88,8 @@ test('RN-AGE-040: the rules of a clinic holiday, all at once', function (): void
     ])
         ->and(Violated::fields(fn () => ($this->create)(['to' => '2027-13-01', 'name' => str_repeat('n', 81)])))->toBe([['DATE_INVALID', 'from'], ['DATE_INVALID', 'to'], ['TEXT_TOO_LONG', 'name']])
         ->and(Violated::fields(fn () => ($this->create)(['from' => '2027-01-04', 'to' => '2028-01-05', 'name' => 'Recesso'])))->toBe([['HOLIDAY_TOO_LONG', 'to']])
+        ->and(Violated::error(fn () => ($this->create)(['from' => '2027-01-04', 'to' => '2028-01-05', 'name' => 'Recesso']))->violations[0]->message)->toBe('Um feriado dura no máximo 366 dias.')
+        ->and(Violated::fields(fn () => ($this->create)(['from' => '04/01/2027', 'to' => '2027-01-05', 'name' => 'Recesso'])))->toBe([['DATE_INVALID', 'from']])
         ->and(($this->create)(['from' => '2027-01-04', 'to' => '2028-01-04', 'name' => str_repeat('n', 80)])->to)->toEqual(new CalendarDate('2028-01-04'))
         ->and(($this->create)(['from' => '2026-12-20', 'name' => 'Hoje'])->from)->toEqual(new CalendarDate('2026-12-20'));
 });

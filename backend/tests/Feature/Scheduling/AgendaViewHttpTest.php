@@ -160,7 +160,9 @@ test('RN-AGE-046: from 1 to 10 professionals, each with an agenda of this clinic
 
     expect(($this->codes)(($this->side)('date=2027-01-04')->assertUnprocessable()))->toBe([['PROFESSIONALS_REQUIRED', 'professionals']])
         ->and(($this->codes)(($this->side)("professionals[]=abc&professionals[]={$this->maria->value}")->assertUnprocessable()))->toBe([['DATE_INVALID', 'date'], ['UUID_INVALID', 'professionals.0']])
-        ->and(($this->codes)(($this->side)("date=2027-01-04&{$many}")->assertUnprocessable()))->toBe([['PROFESSIONALS_TOO_MANY', 'professionals']]);
+        ->and(($this->codes)(($this->side)("date=2027-01-04&{$many}")->assertUnprocessable()))->toBe([['PROFESSIONALS_TOO_MANY', 'professionals']])
+        ->and(($this->side)("date=2027-01-04&{$many}")->json('violations.0.message'))->toBe('Escolha no máximo 10 profissionais.')
+        ->and(($this->side)('date=2027-01-04&'.implode('&', array_slice(explode('&', $many), 0, 10)))->assertNotFound()->json('code'))->toBe('PROFESSIONAL_NOT_FOUND');
 
     foreach ([$joana, $stranger['user']] as $notAnAgenda) {
         ($this->side)("date=2027-01-04&professionals[]={$this->maria->value}&professionals[]={$notAnAgenda->value}")->assertNotFound()->assertJsonPath('code', 'PROFESSIONAL_NOT_FOUND');

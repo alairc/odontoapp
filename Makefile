@@ -78,7 +78,7 @@ seed-demo: ## Dados fictícios de demonstração (nunca dados do legado)
 	$(call pending,primeiro módulo de negócio)
 
 ##@ Qualidade
-.PHONY: test test-unit test-integration test-feature test-contract test-arch test-concurrency coverage mutate lint format stan qa rn-coverage images-check
+.PHONY: test test-unit test-integration test-feature test-contract test-arch test-concurrency coverage mutate mutate-quick lint format stan qa rn-coverage images-check
 test: ## Todas as suítes de testes; f="tests/… --filter=…" roda só uma parte
 	$(PEST) $(f)
 
@@ -107,6 +107,10 @@ coverage: ## Todas as suítes com cobertura: global >= 80%, Domain + Application
 
 mutate: ## Mutation testing nas classes críticas (covers()/mutates()), score >= 80%
 	$(PEST) --mutate --min=80
+
+mutate-quick: ## Mutation só das classes que os testes dados declaram (mutates()); f="tests/… tests/…"; mostra o que sobreviveu, sem nota mínima
+	@test -n "$(f)" || { echo 'Informe os testes: make mutate-quick f="tests/…"'; exit 2; }
+	$(PEST) --mutate $(f)
 
 lint: ## Pint em modo verificação (não altera arquivos)
 	$(RUN) vendor/bin/pint --test

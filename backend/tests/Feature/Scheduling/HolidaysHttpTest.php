@@ -74,7 +74,9 @@ test('RN-AGE-040: a period to list holidays has valid dates, in order, of at mos
 
     expect($codes($this->getJson('/api/v1/holidays')->assertUnprocessable()))->toBe([['DATE_INVALID', 'from'], ['DATE_INVALID', 'to']])
         ->and($codes($this->getJson('/api/v1/holidays?from=2027-01-02&to=2027-01-01')->assertUnprocessable()))->toBe([['PERIOD_INVERTED', 'to']])
-        ->and($codes($this->getJson('/api/v1/holidays?from=2027-01-01&to=2028-01-02')->assertUnprocessable()))->toBe([['PERIOD_TOO_LONG', 'to']]);
+        ->and($codes($this->getJson('/api/v1/holidays?from=02/01/2027&to=2027-01-05')->assertUnprocessable()))->toBe([['DATE_INVALID', 'from']])
+        ->and($codes($this->getJson('/api/v1/holidays?from=2027-01-01&to=2028-01-02')->assertUnprocessable()))->toBe([['PERIOD_TOO_LONG', 'to']])
+        ->and($this->getJson('/api/v1/holidays?from=2027-01-01&to=2028-01-02')->json('violations.0.message'))->toBe('Consulte no máximo 366 dias de cada vez.');
 
     $this->getJson('/api/v1/holidays?from=2027-01-01&to=2028-01-01')->assertOk()->assertJsonCount(11, 'data');
     $this->getJson('/api/v1/holidays?from=2027-01-04&to=2027-01-04')->assertOk()->assertExactJson(['data' => []]);

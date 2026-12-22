@@ -7,6 +7,7 @@ use Illuminate\Testing\TestResponse;
 use OdontoApp\Scheduling\Application\Appointments\AppointmentEvents;
 use OdontoApp\Scheduling\Application\Appointments\ChangeAppointmentNote;
 use OdontoApp\Scheduling\Application\Appointments\ChangeAppointmentStatus;
+use OdontoApp\Scheduling\Application\Appointments\GetAppointment;
 use OdontoApp\Scheduling\Application\Appointments\MarkAppointmentReminder;
 use OdontoApp\Scheduling\Application\Appointments\RescheduleAppointment;
 use OdontoApp\Scheduling\Contracts\Events\V1\AppointmentEvent;
@@ -35,6 +36,7 @@ mutates(
     ChangeAppointmentStatus::class,
     MarkAppointmentReminder::class,
     ChangeAppointmentNote::class,
+    GetAppointment::class,
     AppointmentEvents::class,
     AppointmentEvent::class,
     RescheduleAppointmentController::class,
@@ -260,4 +262,18 @@ test('RN-AGE-048: changing an appointment requires schedule.manage', function ()
 test('ADR-0004: changing an unknown appointment is not found (404)', function (): void {
     $this->putJson('/api/v1/appointments/0193b4c2-0000-7000-8000-00000000dead/status', ['version' => 1, 'status' => 'confirmed'])
         ->assertNotFound()->assertJsonPath('code', 'APPOINTMENT_NOT_FOUND');
+});
+
+test('RN-AGE-034: the appointment names who changed the status and marked the reminder, a removed user too (T-188)', function (): void {
+    $joana = IdentityInput::collaboratorOf($this->clinic, $this->maria);
+    $id = ($this->book)(AppointmentInput::treatment($this->mariana));
+    $this->actingAs(CrossTenantProbe::sessionUser($joana));
+    ($this->status)($id, 'confirmed')->assertOk();
+    $this->actingAs(CrossTenantProbe::sessionUser($this->maria));
+    $this->putJson("/api/v1/appointments/{$id}/reminder", ['version' => ($this->version)($id), 'done' => true])->assertOk();
+    $this->deleteJson("/api/v1/users/{$joana->value}")->assertNoContent();
+
+    $people = $this->getJson("/api/v1/appointments/{$id}")->assertOk()->json('data.people');
+
+    expect($people)->toHaveCount(2)->toMatchArray([$joana->value => 'Joana Lima', $this->maria->value => 'Maria Teles']);
 });

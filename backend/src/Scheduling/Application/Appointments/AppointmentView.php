@@ -28,6 +28,24 @@ use OdontoApp\Scheduling\Domain\ValueObject\StatusChange;
  *     status_history: list<array{from: string, to: string, changed_by: string, changed_at: string, reason: string|null}>,
  *     version: int,
  * }
+ *
+ * One appointment read alone also names who changed it (T-188):
+ * @phpstan-type AppointmentDetailData array{
+ *     id: string,
+ *     professional_id: string,
+ *     kind: string,
+ *     patient_id: string|null,
+ *     description: string|null,
+ *     note: string|null,
+ *     date: string,
+ *     start: string,
+ *     end: string,
+ *     status: string,
+ *     reminder: array{done_at: string, done_by: string}|null,
+ *     status_history: list<array{from: string, to: string, changed_by: string, changed_at: string, reason: string|null}>,
+ *     version: int,
+ *     people: array<string, string>,
+ * }
  */
 final readonly class AppointmentView
 {

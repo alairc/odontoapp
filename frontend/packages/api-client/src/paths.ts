@@ -260,9 +260,79 @@ export interface Professional {
   agenda_color: AgendaColorName | null;
 }
 
+/** Scheduling (PRD-003) */
+export type AppointmentStatus = 'scheduled' | 'confirmed' | 'cancelled' | 'missed' | 'attended';
+export type AppointmentKind = 'treatment' | 'commitment';
+export type AgendaView = 'week' | 'day' | 'side_by_side';
+
+/** An appointment as the grid draws it (RN-AGE-044). */
+export interface AgendaAppointment {
+  id: string;
+  kind: AppointmentKind;
+  status: AppointmentStatus;
+  start: string;
+  end: string;
+  patient_id: string | null;
+  patient_name: string | null;
+  description: string | null;
+  reminder_done: boolean;
+  version: number;
+}
+
+/** One day of one agenda (RN-AGE-041, T-179): grid, blocks, holidays, appointments, released times. */
+export interface AgendaDay {
+  date: string;
+  /** ISO weekday: 1 is Monday, 7 is Sunday. */
+  weekday: number;
+  working: boolean;
+  hours: { start: string; end: string } | null;
+  slot_minutes: number;
+  closed: boolean;
+  holidays: { name: string; source: string; blocks_agenda: boolean }[];
+  weekly_blocks: { start: string; end: string }[];
+  blocks: { id: string; start: string | null; end: string | null; reason: string | null }[];
+  appointments: AgendaAppointment[];
+  released: { start: string; end: string; waitlist: number }[];
+}
+
+export interface AgendaDays {
+  today: string;
+  professional_id: string;
+  days: AgendaDay[];
+}
+
+/** GET /appointments/{appointment}: the appointment with its history (RN-AGE-034, T-188). */
+export interface Appointment {
+  id: string;
+  professional_id: string;
+  kind: AppointmentKind;
+  patient_id: string | null;
+  description: string | null;
+  note: string | null;
+  date: string;
+  start: string;
+  end: string;
+  status: AppointmentStatus;
+  reminder: { done_at: string; done_by: string } | null;
+  status_history: { from: AppointmentStatus; to: AppointmentStatus; changed_by: string; changed_at: string; reason: string | null }[];
+  version: number;
+  /** Names of who appears in the history and the reminder; only in the GET. */
+  people?: Record<string, string>;
+}
+
+/** GET and PUT /agenda-preferences (RN-AGE-042, T-182). */
+export interface AgendaPreferences {
+  view: AgendaView;
+  date: string | null;
+  professional_id: string | null;
+  side_by_side: string[];
+}
+
 type PatientPath = PathParams<{ patient: string }>;
 type UserPath = PathParams<{ user: string }>;
 type InvitationPath = PathParams<{ invitation: string }>;
+type AppointmentPath = PathParams<{ appointment: string }>;
+type AgendaDaysParams = { query: { from: string; to: string }; header?: never; path: { professional: string }; cookie?: never };
 
 type Get<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
 type Send<B, R, P = NoParams> = { parameters: P; requestBody: Body<B>; responses: R };
@@ -307,6 +377,19 @@ export interface ApiPaths {
     put: Send<PatientInput & { version: number }, { 204: Empty }, PatientPath>;
     delete: Bare<{ 204: Empty }, PatientPath>;
   };
+  '/agendas/{professional}/days': { parameters: AgendaDaysParams; get: Get<{ 200: Json<{ data: AgendaDays }> }, AgendaDaysParams> };
+  '/agenda-preferences': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: AgendaPreferences }> }>;
+    put: Send<AgendaPreferences, { 200: Json<{ data: AgendaPreferences }> }>;
+  };
+  '/appointments/{appointment}': { parameters: AppointmentPath; get: Get<{ 200: Json<{ data: Appointment }> }, AppointmentPath> };
+  '/appointments/{appointment}/status': {
+    parameters: AppointmentPath;
+    put: Send<{ version: number; status: AppointmentStatus; reason?: string | null }, { 200: Json<{ data: Appointment }> }, AppointmentPath>;
+  };
+  '/appointments/{appointment}/reminder': { parameters: AppointmentPath; put: Send<{ version: number; done: boolean }, { 200: Json<{ data: Appointment }> }, AppointmentPath> };
+  '/appointments/{appointment}/note': { parameters: AppointmentPath; put: Send<{ version: number; note: string | null }, { 200: Json<{ data: Appointment }> }, AppointmentPath> };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
 }
 

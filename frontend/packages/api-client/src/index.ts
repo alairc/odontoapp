@@ -5,7 +5,15 @@ export { ApiError, isApiError, PROBLEM_CONTENT_TYPE, UNEXPECTED_RESPONSE } from 
 export type { Problem, Violation } from './problem';
 export type {
   AcceptInvitationRequest,
+  AgendaAppointment,
   AgendaColorName,
+  AgendaDay,
+  AgendaDays,
+  AgendaPreferences,
+  AgendaView,
+  Appointment,
+  AppointmentKind,
+  AppointmentStatus,
   ApiPaths,
   CaptchaChallenge,
   ClinicAddress,

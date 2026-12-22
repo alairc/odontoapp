@@ -76,7 +76,7 @@ test('RN-AGE-011: a treatment for an active patient is booked as scheduled, audi
         'status_history' => [],
         'version' => 1,
     ]);
-    $this->getJson("/api/v1/appointments/{$id}")->assertOk()->assertExactJson(['data' => $response->json('data')]);
+    $this->getJson("/api/v1/appointments/{$id}")->assertOk()->assertExactJson(['data' => [...$response->json('data'), 'people' => []]]);
 
     $row = InTenant::run($this->clinic, static fn () => DB::table('scheduling.appointments')->sole());
     expect(new DateTimeImmutable($row->starts_at))->toEqual(new DateTimeImmutable('2027-01-04 12:00:00+00:00'))

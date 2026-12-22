@@ -1,4 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router';
+import { AGENDA_PATH } from './agenda';
+import { AgendaPage } from './routes/AgendaPage';
 import { AppShell, SettingsLayout } from './routes/AppShell';
 import { ClinicDataPage, CLINIC_DATA_PATH } from './routes/ClinicDataPage';
 import { InvitationPage, INVITATION_PATH } from './routes/InvitationPage';
@@ -36,8 +38,8 @@ const homeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/',
   beforeLoad: () => {
-    // Only Configurações exists in phase 2: it is the start page (T-119).
-    throw redirect({ to: '/configuracoes/usuarios', replace: true });
+    // The agenda is the start page since it exists (T-189; before, Configurações, T-119).
+    throw redirect({ to: AGENDA_PATH, replace: true });
   },
 });
 
@@ -46,6 +48,9 @@ const myAccountRoute = createRoute({
   path: MY_ACCOUNT_PATH,
   component: MyAccountPage,
 });
+
+/* Agenda (PRD-003). */
+const agendaRoute = createRoute({ getParentRoute: () => appRoute, path: AGENDA_PATH, component: AgendaPage });
 
 /* Patients (PRD-002). */
 const patientsRoute = createRoute({ getParentRoute: () => appRoute, path: PATIENTS_PATH, component: PatientsPage });
@@ -79,7 +84,7 @@ const routeTree = rootRoute.addChildren([
   recoverRoute,
   resetRoute,
   suspendedRoute,
-  appRoute.addChildren([homeRoute, myAccountRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, clinicRoute])]),
+  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, clinicRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

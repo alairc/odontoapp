@@ -39,8 +39,20 @@ export function gridRange(days: AgendaDay[]): { start: number; end: number } {
   return { start: Math.floor(Math.min(...starts) / 60) * 60, end: Math.min(24 * 60, Math.ceil(Math.max(...ends) / 60) * 60) };
 }
 
-/** Side-by-side lanes for appointments that share time (a cancelled one under the new one). */
-function lanes(items: AgendaAppointment[]): Map<string, { lane: number; of: number }> {
+/** A time freed by a cancellation or a rescheduling (RN-AGE-051, T-186). */
+export type ReleasedTime = AgendaDay['released'][number];
+
+/** "2 pedidos da lista de espera combinam" */
+export function waitlistText(count: number): string {
+  if (count === 0) return 'nenhum pedido da lista de espera combina';
+
+  return count === 1 ? '1 pedido da lista de espera combina' : `${count} pedidos da lista de espera combinam`;
+}
+
+export const releasedKey = (column: string, slot: ReleasedTime) => `${column}|${slot.start}`;
+
+/** Side-by-side lanes for items that share time (a cancelled one under the new one, or under a released time). */
+function lanes(items: { id: string; start: string; end: string }[]): Map<string, { lane: number; of: number }> {
   const sorted = [...items].sort((a, b) => minutesOf(a.start) - minutesOf(b.start) || minutesOf(a.end) - minutesOf(b.end));
   const result = new Map<string, { lane: number; of: number }>();
   let cluster: { id: string; lane: number }[] = [];
@@ -109,6 +121,8 @@ export function AgendaGrid({
   highlight,
   onPick,
   onPickTime,
+  selectedReleased = null,
+  onPickReleased,
 }: {
   label: string;
   columns: GridColumn[];
@@ -123,6 +137,9 @@ export function AgendaGrid({
    * "Novo agendamento" button, so the slots are not buttons of their own.
    */
   onPickTime?: (column: GridColumn, minutes: number) => void;
+  /** Key (releasedKey) of the released time open in the waitlist. */
+  selectedReleased?: string | null;
+  onPickReleased?: (column: GridColumn, slot: ReleasedTime) => void;
 }) {
   const range = gridRange(columns.map((column) => column.day));
   const height = (range.end - range.start) * PX_PER_MINUTE;
@@ -158,7 +175,7 @@ export function AgendaGrid({
           {columns.map((column) => {
             const { day } = column;
             const closed = !day.working || day.closed || day.hours === null;
-            const placed = lanes(day.appointments);
+            const placed = lanes([...day.appointments, ...day.released.map((slot) => ({ id: `released:${slot.start}`, start: slot.start, end: slot.end }))]);
             const wholeDayBlock = day.blocks.find((block) => block.start === null);
 
             return (
@@ -248,6 +265,38 @@ export function AgendaGrid({
                     </button>
                   );
                 })}
+                {onPickReleased === undefined
+                  ? null
+                  : day.released.map((slot) => {
+                      const top = y(minutesOf(slot.start));
+                      const slotHeight = y(minutesOf(slot.end)) - top;
+                      const lane = placed.get(`released:${slot.start}`) ?? { lane: 0, of: 1 };
+                      const key = releasedKey(column.key, slot);
+
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={selectedReleased === key}
+                          aria-label={`${column.context}, horário liberado das ${slot.start} às ${slot.end}, ${waitlistText(slot.waitlist)}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onPickReleased(column, slot);
+                          }}
+                          className={`absolute z-[2] flex flex-col items-start justify-center gap-px overflow-hidden rounded-lg border-2 border-dashed border-primary px-2 py-1 text-left text-xs font-semibold text-primary-strong ${selectedReleased === key ? 'bg-primary-soft shadow-[0_0_0_2px_#0B6E7F]' : 'bg-[#F2F8F9]'}`}
+                          style={{ top: top + 1, height: Math.max(slotHeight - 2, 16), left: `calc(${(lane.lane / lane.of) * 100}% + 4px)`, width: `calc(${100 / lane.of}% - 8px)` }}
+                        >
+                          <span className="max-w-full truncate">
+                            Horário liberado · {slot.start}–{slot.end}
+                          </span>
+                          {slotHeight >= HALF_HOUR_PX * 1.5 ? (
+                            <span aria-hidden="true" className="max-w-full truncate text-[11.5px] font-medium">
+                              {waitlistText(slot.waitlist).replace(/^./, (letter) => letter.toUpperCase())}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
               </div>
             );
           })}

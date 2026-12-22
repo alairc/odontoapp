@@ -1,4 +1,4 @@
-import type { AgendaDays, AgendaPreferences, Appointment, AppointmentStatus, Professional } from '@odontoapp/api-client';
+import type { AgendaDays, AgendaPreferences, AgendasSideBySide, Appointment, AppointmentStatus, Professional, WaitlistRequest, WaitlistShift } from '@odontoapp/api-client';
 import type { AppointmentStatusTone } from '@odontoapp/ui';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -12,6 +12,10 @@ export const AGENDA_KEY = ['agenda'] as const;
 export const agendaDaysKey = (professionalId: string, from: string, to: string) => ['agenda', 'days', professionalId, from, to] as const;
 export const appointmentKey = (id: string) => ['agenda', 'appointment', id] as const;
 export const PREFERENCES_KEY = ['agenda-preferences'] as const;
+export const WAITLIST_KEY = ['agenda', 'waitlist'] as const;
+
+/** At most 10 professionals side by side (RN-AGE-046, ViewAgendasSideBySide::MAX_PROFESSIONALS). */
+export const MAX_SIDE_BY_SIDE = 10;
 
 export const MANAGE = 'schedule.manage';
 export const CONFIGURE = 'schedule.configure';
@@ -77,6 +81,11 @@ export function useNow(): Date {
 const WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'] as const;
 export const SHORT_WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const;
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'] as const;
+
+/** "Seg", "Seg, Qua" of ISO weekdays. */
+export const weekdaysText = (weekdays: number[]) => weekdays.map((day) => SHORT_WEEKDAYS[day - 1]).join(', ');
+
+export const SHIFT_LABELS: Record<WaitlistShift, string> = { any: 'Qualquer horário', morning: 'Manhã', afternoon: 'Tarde' };
 
 const [y, m, d] = [(iso: string) => iso.slice(0, 4), (iso: string) => iso.slice(5, 7), (iso: string) => iso.slice(8, 10)];
 
@@ -222,6 +231,47 @@ export function useAppointment(id: string | null) {
       const { data } = await api.GET('/appointments/{appointment}', { params: { path: { appointment: id ?? '' } } });
 
       if (data === undefined) throw new Error('Resposta vazia do agendamento.');
+
+      return data.data;
+    },
+  });
+}
+
+/** The professionals the side-by-side view opens with: the saved ones still with an agenda, else the first ten (RN-AGE-046). */
+export function startingSideBySide(professionals: Professional[], saved: string[]): string[] {
+  const ids = professionals.map((professional) => professional.user_id);
+  const kept = saved.filter((id) => ids.includes(id));
+
+  return kept.length > 0 ? kept : ids.slice(0, MAX_SIDE_BY_SIDE);
+}
+
+export function useAgendasSideBySide(date: string, professionalIds: string[], enabled: boolean) {
+  const api = useApi();
+
+  return useQuery({
+    queryKey: ['agenda', 'side-by-side', date, professionalIds],
+    enabled: enabled && professionalIds.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<AgendasSideBySide> => {
+      const { data } = await api.GET('/agendas', { params: { query: { date, 'professionals[]': professionalIds } } });
+
+      if (data === undefined) throw new Error('Resposta vazia da agenda.');
+
+      return data.data;
+    },
+  });
+}
+
+/** The requests on the waitlist, oldest first (RN-AGE-051, T-183). */
+export function useWaitlist() {
+  const api = useApi();
+
+  return useQuery({
+    queryKey: WAITLIST_KEY,
+    queryFn: async (): Promise<WaitlistRequest[]> => {
+      const { data } = await api.GET('/waitlist');
+
+      if (data === undefined) throw new Error('Resposta vazia da lista de espera.');
 
       return data.data;
     },

@@ -1,4 +1,4 @@
-import type { AgendaAppointment, AgendaDay, AgendaPreferences, Appointment, Professional } from '@odontoapp/api-client';
+import type { AgendaAppointment, AgendaDay, AgendaPreferences, AgendaView, Appointment, Professional, WaitlistRequest } from '@odontoapp/api-client';
 import { Button, Card, ErrorBox, Notice } from '@odontoapp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -9,31 +9,39 @@ import {
   CONFIGURE,
   dayLabel,
   isActive,
+  longDate,
   MANAGE,
+  MAX_SIDE_BY_SIDE,
   minutesOf,
   mondayOf,
   shortDate,
   SHORT_WEEKDAYS,
   STATUS_LABELS,
   startingProfessional,
+  startingSideBySide,
   useAgendaDays,
+  useAgendasSideBySide,
   useAgendaPreferences,
   useNow,
   useSavePreferences,
+  useWaitlist,
   weekdayOf,
   weekLabel,
 } from '../agenda';
-import { freeSlotAt } from '../agendaTimes';
+import { dayIsOpen, freeSlotAt, occupiesTime } from '../agendaTimes';
 import { useApi } from '../api';
 import { useCurrentUser } from '../currentUser';
 import { useMyPermissions, useProfessionals } from '../patients';
-import { AgendaEntryForm, RescheduleDialog, type EntryResult } from './AgendaEntryForm';
-import { AgendaGrid, AgendaLegend, appointmentTitle, type GridColumn } from './AgendaGrid';
+import { AgendaEntryForm, RescheduleDialog, type ChosenPatient, type EntryResult } from './AgendaEntryForm';
+import { AgendaGrid, AgendaLegend, appointmentTitle, releasedKey, type GridColumn } from './AgendaGrid';
+import { AgendaSearch } from './AgendaSearch';
 import { AppointmentPanel } from './AppointmentPanel';
 import { errorText } from './PatientsPage';
 import { Icon } from './brand';
+import { UserAvatar } from './userParts';
+import { WaitlistPanel, type OpenReleased } from './Waitlist';
 
-type View = 'week' | 'day';
+type View = AgendaView;
 type Filter = 'all' | 'scheduled' | 'confirmed' | 'attended' | 'lost';
 
 const FILTERS: Record<Filter, (item: AgendaAppointment) => boolean> = {
@@ -87,33 +95,55 @@ export function AgendaPage() {
   return <AgendaScreen userId={me.data.user.id} timeZone={me.data.timeZone} professionals={professionals.data} saved={preferences.data} />;
 }
 
+type Entry = { professionalId: string; date: string; start: number | null; end?: number | null; patient?: ChosenPatient | null; waitlistRequestId?: string | null };
+
+const VIEWS: { view: View; label: string }[] = [
+  { view: 'week', label: 'Semana' },
+  { view: 'day', label: 'Dia' },
+  { view: 'side_by_side', label: 'Lado a lado' },
+];
+
 function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: string; timeZone: string; professionals: Professional[]; saved: AgendaPreferences }) {
   const now = clinicNow(timeZone, useNow());
-  const [view, setView] = useState<View>(saved.view === 'day' ? 'day' : 'week');
+  const [view, setView] = useState<View>(saved.view);
   const [date, setDate] = useState(saved.date ?? now.date);
   const [professionalId, setProfessionalId] = useState(() => startingProfessional(professionals, saved.professional_id, userId));
+  const [sideBySide, setSideBySide] = useState(() => startingSideBySide(professionals, saved.side_by_side));
   const [filter, setFilter] = useState<Filter>('all');
   const [selected, setSelected] = useState<string | null>(null);
   const save = useSavePreferences();
   const permissions = useMyPermissions();
   const canManage = (permissions.data ?? []).includes(MANAGE);
   const canConfigure = (permissions.data ?? []).includes(CONFIGURE);
-  const [entry, setEntry] = useState<{ date: string; start: number | null } | null>(null);
+  const [entry, setEntry] = useState<Entry | null>(null);
   const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
   const [result, setResult] = useState<EntryResult | null>(null);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [released, setReleased] = useState<OpenReleased | null>(null);
+  const waitlist = useWaitlist();
 
+  const sideView = view === 'side_by_side';
   const from = view === 'week' ? mondayOf(date) : date;
   const to = view === 'week' ? addDays(from, 6) : date;
-  const agenda = useAgendaDays(professionalId, from, to);
+  const agenda = useAgendaDays(sideView ? null : professionalId, from, to);
+  const side = useAgendasSideBySide(date, sideBySide, sideView);
   const professional = professionals.find((item) => item.user_id === professionalId);
+  const loaded = sideView ? side : agenda;
 
-  const remember = (next: { view?: View; date?: string; professionalId?: string | null }) => {
-    const state = { view: next.view ?? view, date: next.date ?? date, professionalId: next.professionalId === undefined ? professionalId : next.professionalId };
+  const remember = (next: { view?: View; date?: string; professionalId?: string | null; sideBySide?: string[] }) => {
+    const state = {
+      view: next.view ?? view,
+      date: next.date ?? date,
+      professionalId: next.professionalId === undefined ? professionalId : next.professionalId,
+      sideBySide: next.sideBySide ?? sideBySide,
+    };
     if (next.view) setView(next.view);
     if (next.date) setDate(next.date);
     if (next.professionalId !== undefined) setProfessionalId(next.professionalId);
+    if (next.sideBySide) setSideBySide(next.sideBySide);
     setSelected(null);
-    save.mutate({ view: state.view, date: state.date, professional_id: state.professionalId, side_by_side: saved.side_by_side });
+    setReleased(null);
+    save.mutate({ view: state.view, date: state.date, professional_id: state.professionalId, side_by_side: state.sideBySide });
   };
   const step = view === 'week' ? 7 : 1;
 
@@ -126,25 +156,72 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
     );
   }
 
-  const today = agenda.data?.today ?? now.date;
+  const today = (sideView ? side.data?.today : agenda.data?.today) ?? now.date;
+  const dayHeader = (day: AgendaDay) => (
+    <>
+      <span className={`text-[11.5px] font-semibold uppercase tracking-[.05em] ${day.date === today ? 'text-primary-strong' : 'text-text-muted'}`}>
+        {SHORT_WEEKDAYS[weekdayOf(day.date) - 1]}
+        {day.date === today ? ' · hoje' : ''}
+      </span>
+      <span className={`flex h-7 min-w-8 items-center justify-center rounded-full px-1.5 text-base font-bold ${day.date === today ? 'bg-primary text-surface' : ''}`}>{day.date.slice(8, 10)}</span>
+    </>
+  );
   const shown = agenda.data === undefined ? [] : view === 'week' ? weekDays(agenda.data.days) : agenda.data.days;
-  const columns: GridColumn[] = shown.map((day) => ({
-    key: day.date,
-    today: day.date === today,
-    context: dayLabel(day.date),
-    day,
-    header: (
-      <>
-        <span className={`text-[11.5px] font-semibold uppercase tracking-[.05em] ${day.date === today ? 'text-primary-strong' : 'text-text-muted'}`}>
-          {SHORT_WEEKDAYS[weekdayOf(day.date) - 1]}
-          {day.date === today ? ' · hoje' : ''}
-        </span>
-        <span className={`flex h-7 min-w-8 items-center justify-center rounded-full px-1.5 text-base font-bold ${day.date === today ? 'bg-primary text-surface' : ''}`}>{day.date.slice(8, 10)}</span>
-      </>
-    ),
-  }));
-  const pickedDay = shown.find((day) => day.appointments.some((item) => item.id === selected));
-  const picked = pickedDay?.appointments.find((item) => item.id === selected);
+  /** Each column: its day and whose agenda it is. */
+  const columns: (GridColumn & { professional: Professional })[] = sideView
+    ? (side.data?.columns ?? []).flatMap((column) => {
+        const owner = professionals.find((item) => item.user_id === column.professional_id);
+        if (owner === undefined) return [];
+        const count = treatments([column.day]).filter((item) => occupiesTime(item.status)).length;
+
+        return [
+          {
+            key: owner.user_id,
+            today: column.day.date === today,
+            context: owner.name,
+            day: column.day,
+            professional: owner,
+            header: (
+              <span className="flex items-center gap-2.5 self-stretch text-left">
+                <UserAvatar name={owner.name} kind="professional" agendaColor={owner.agenda_color} className="size-[34px] shrink-0 rounded-full text-[12.5px]" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-[14.5px] font-semibold">{owner.name}</span>
+                  <span className="text-[12.5px] text-text-muted">
+                    {count === 1 ? '1 atendimento' : `${count} atendimentos`}
+                    {column.day.hours && dayIsOpen(column.day) ? ` · ${column.day.hours.start}–${column.day.hours.end}` : ' · sem atendimento'}
+                  </span>
+                </span>
+              </span>
+            ),
+          },
+        ];
+      })
+    : shown.map((day) => ({ key: day.date, today: day.date === today, context: dayLabel(day.date), day, professional, header: dayHeader(day) }));
+  const pickedColumn = columns.find((column) => column.day.appointments.some((item) => item.id === selected));
+  const picked = pickedColumn?.day.appointments.find((item) => item.id === selected);
+  const days = columns.map((column) => column.day);
+  const visibleToday = !sideView && shown.some((day) => day.date === today);
+  const entryDate = view === 'week' ? (from <= today && today <= to ? today : from) : date;
+  const firstProfessional = sideView ? (columns[0]?.professional ?? professional) : professional;
+
+  const openEntry = (next: Entry) => {
+    setResult(null);
+    setEntry(next);
+  };
+  const scheduleFromWaitlist = (request: WaitlistRequest | null, time: OpenReleased | null) => {
+    const patient = request ? { patient_id: request.patient_id, name: request.patient_name ?? 'Paciente' } : null;
+    const owner = time?.professionalId ?? request?.professional_id ?? firstProfessional.user_id;
+    openEntry({
+      professionalId: professionals.some((item) => item.user_id === owner) ? owner : firstProfessional.user_id,
+      date: time?.date ?? entryDate,
+      start: time ? minutesOf(time.slot.start) : null,
+      end: time ? minutesOf(time.slot.end) : null,
+      patient,
+      waitlistRequestId: request?.id ?? null,
+    });
+  };
+  const showPanel = picked !== undefined && pickedColumn !== undefined;
+  const showWaitlist = waitlistOpen || released !== null;
 
   return (
     <>
@@ -152,16 +229,11 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
         <div className="flex flex-col gap-1">
           <h1 className="m-0 text-[30px] font-bold leading-tight tracking-[-0.02em]">Agenda</h1>
           <span className="text-sm text-text-muted">
-            {professional.name} · {view === 'week' ? `semana de ${weekLabel(from)}` : dayLabel(date)}
+            {sideView ? `${longDate(date)} · profissionais lado a lado` : `${professional.name} · ${view === 'week' ? `semana de ${weekLabel(from)}` : dayLabel(date)}`}
           </span>
         </div>
         {canManage || canConfigure ? (
-          <Button
-            onClick={() => {
-              setResult(null);
-              setEntry({ date: view === 'day' ? date : from <= today && today <= to ? today : from, start: null });
-            }}
-          >
+          <Button onClick={() => openEntry({ professionalId: firstProfessional.user_id, date: entryDate, start: null })}>
             <Icon path="M12 5v14M5 12h14" />
             Novo agendamento
           </Button>
@@ -169,20 +241,22 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
       </div>
 
       <Card className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 px-4 py-3">
-        <label className="flex items-center gap-2">
-          <span className="sr-only">Profissional</span>
-          <select
-            value={professionalId ?? ''}
-            onChange={(event) => remember({ professionalId: event.target.value })}
-            className="h-[38px] min-w-[190px] rounded-control border border-border-input bg-surface px-2.5 text-sm font-semibold"
-          >
-            {professionals.map((item) => (
-              <option key={item.user_id} value={item.user_id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {sideView ? null : (
+          <label className="flex items-center gap-2">
+            <span className="sr-only">Profissional</span>
+            <select
+              value={professionalId ?? ''}
+              onChange={(event) => remember({ professionalId: event.target.value })}
+              className="h-[38px] min-w-[190px] rounded-control border border-border-input bg-surface px-2.5 text-sm font-semibold"
+            >
+              {professionals.map((item) => (
+                <option key={item.user_id} value={item.user_id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="flex items-center gap-1.5">
           <button type="button" aria-label={view === 'week' ? 'Semana anterior' : 'Dia anterior'} onClick={() => remember({ date: addDays(date, -step) })} className="flex size-[38px] items-center justify-center rounded-control border border-border-input bg-surface">
             <Icon path="m15 6-6 6 6 6" />
@@ -195,69 +269,145 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
           </button>
         </div>
         <div role="group" aria-label="Visão" className="inline-flex overflow-hidden rounded-[10px] border border-border-input">
-          {(['week', 'day'] as const).map((option) => (
+          {VIEWS.map((option, index) => (
             <button
-              key={option}
+              key={option.view}
               type="button"
-              aria-pressed={view === option}
-              onClick={() => remember({ view: option, date: option === 'day' && view === 'week' ? (from <= today && today <= to ? today : from) : date })}
-              className={`h-9 px-4 text-sm font-medium ${option === 'day' ? 'border-l border-border-input' : ''} ${view === option ? 'bg-primary text-surface' : 'bg-surface text-text'}`}
+              aria-pressed={view === option.view}
+              onClick={() => remember({ view: option.view, date: option.view !== 'week' && view === 'week' ? entryDate : date })}
+              className={`h-9 px-4 text-sm font-medium ${index > 0 ? 'border-l border-border-input' : ''} ${view === option.view ? 'bg-primary text-surface' : 'bg-surface text-text'}`}
             >
-              {option === 'week' ? 'Semana' : 'Dia'}
+              {option.label}
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          aria-pressed={showWaitlist}
+          onClick={() => {
+            setWaitlistOpen(!showWaitlist);
+            setReleased(null);
+          }}
+          className={`inline-flex h-[38px] items-center gap-2 rounded-control border px-3 text-sm font-medium ${showWaitlist ? 'border-primary bg-primary-soft text-primary-strong' : 'border-border-input bg-surface text-text'}`}
+        >
+          Lista de espera
+          {waitlist.data ? <span className="rounded-full bg-primary-soft px-2 text-[12.5px] font-semibold text-primary-strong">{waitlist.data.length}</span> : null}
+        </button>
+        {sideView ? (
+          <div role="group" aria-label="Profissionais na tela" className="flex flex-wrap items-center gap-2 wide:ml-auto">
+            <span className="text-[13px] text-text-muted">Mostrar:</span>
+            {professionals.map((item) => {
+              const on = sideBySide.includes(item.user_id);
+              const locked = on && sideBySide.length === 1;
+              const full = !on && sideBySide.length >= MAX_SIDE_BY_SIDE;
+
+              return (
+                <button
+                  key={item.user_id}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={locked || full}
+                  title={locked ? 'Mostre ao menos um profissional.' : full ? `No máximo ${MAX_SIDE_BY_SIDE} profissionais lado a lado.` : undefined}
+                  onClick={() => remember({ sideBySide: on ? sideBySide.filter((id) => id !== item.user_id) : professionals.map((other) => other.user_id).filter((id) => id === item.user_id || sideBySide.includes(id)) })}
+                  className={`inline-flex h-[34px] items-center gap-2 rounded-full border py-0 pl-1.5 pr-3 text-[13.5px] font-medium disabled:cursor-not-allowed ${on ? 'border-primary bg-primary-soft text-primary-strong' : 'border-border-input bg-surface text-text'}`}
+                >
+                  <UserAvatar name={item.name} kind="professional" agendaColor={item.agenda_color} className="size-[22px] rounded-full text-[10.5px]" />
+                  {item.name}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <AgendaSearch
+            key={professional.user_id}
+            professionalId={professional.user_id}
+            professionalName={professional.name}
+            onPick={(item) => {
+              remember({ view: 'day', date: item.date });
+              setSelected(item.id);
+            }}
+          />
+        )}
       </Card>
 
-      {result ? <EntryNotice result={result} days={shown} onClose={() => setResult(null)} /> : null}
-      {agenda.isError ? <ErrorBox title={errorText(agenda.error)} /> : null}
-      {agenda.data === undefined && !agenda.isError ? (
+      {result ? <EntryNotice result={result} days={days} onClose={() => setResult(null)} /> : null}
+      {loaded.isError ? <ErrorBox title={errorText(loaded.error)} /> : null}
+      {loaded.data === undefined && !loaded.isError ? (
         <p role="status" className="m-0 text-text-muted">
           Carregando a agenda…
         </p>
       ) : null}
 
-      {agenda.data === undefined ? null : (
+      {loaded.data === undefined ? null : (
         <>
-          <StatusCards days={shown} scope={view === 'week' ? 'na semana' : 'no dia'} filter={filter} onFilter={setFilter} />
-          {shown.some((day) => day.date === today) ? (
-            <NextUp day={shown.find((day) => day.date === today) as AgendaDay} nowMinutes={now.minutes} canManage={canManage} onSelect={setSelected} />
-          ) : null}
+          {sideView ? null : <StatusCards days={shown} scope={view === 'week' ? 'na semana' : 'no dia'} filter={filter} onFilter={setFilter} />}
+          {visibleToday ? <NextUp day={shown.find((day) => day.date === today) as AgendaDay} nowMinutes={now.minutes} canManage={canManage} onSelect={setSelected} /> : null}
           <div className="flex flex-wrap items-start gap-[18px]">
             <Card aria-label="Grade da agenda" className="min-w-0 flex-[999_1_560px] overflow-hidden">
               <AgendaGrid
-                label={`Agenda de ${professional.name}`}
+                label={sideView ? 'Agenda do dia por profissional' : `Agenda de ${professional.name}`}
                 columns={columns}
                 nowMinutes={now.minutes}
                 selectedId={selected}
-                highlight={(item) => filter === 'all' || (item.kind === 'treatment' && FILTERS[filter](item))}
-                onPick={(item) => setSelected(item.id)}
+                highlight={(item) => sideView || filter === 'all' || (item.kind === 'treatment' && FILTERS[filter](item))}
+                onPick={(item) => {
+                  setSelected(item.id);
+                  setReleased(null);
+                }}
                 onPickTime={
                   canManage
                     ? (column, minutes) => {
                         const start = freeSlotAt(column.day, minutes);
                         if (start === null) return;
-                        setResult(null);
-                        setEntry({ date: column.day.date, start });
+                        openEntry({ professionalId: sideView ? column.key : professional.user_id, date: column.day.date, start });
                       }
                     : undefined
                 }
+                selectedReleased={released?.key ?? null}
+                onPickReleased={(column, slot) => {
+                  const key = releasedKey(column.key, slot);
+                  setSelected(null);
+                  setReleased(released?.key === key ? null : { key, professionalId: sideView ? column.key : professional.user_id, date: column.day.date, slot });
+                }}
               />
+              {sideView ? (
+                <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-[#EEF2F5] bg-[#FAFCFD] px-4 py-3 text-xs text-text-muted">
+                  <span>Cada coluna segue o expediente, os bloqueios e os feriados do próprio profissional.</span>
+                  {canManage ? <span className="wide:ml-auto">Clique num horário livre para agendar com o profissional da coluna.</span> : null}
+                </div>
+              ) : null}
               <AgendaLegend />
             </Card>
-            {picked ? (
-              <AppointmentPanel
-                key={picked.id}
-                id={picked.id}
-                title={appointmentTitle(picked)}
-                professionalName={professional.name}
-                timeZone={timeZone}
-                today={today}
-                nowMinutes={now.minutes}
-                canManage={canManage}
-                onClose={() => setSelected(null)}
-                onReschedule={setRescheduling}
-              />
+            {showPanel || showWaitlist ? (
+              <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-[18px] wide:max-w-[420px]">
+                {showPanel ? (
+                  <AppointmentPanel
+                    key={picked.id}
+                    id={picked.id}
+                    title={appointmentTitle(picked)}
+                    professionalName={pickedColumn.professional.name}
+                    timeZone={timeZone}
+                    today={today}
+                    nowMinutes={now.minutes}
+                    canManage={canManage}
+                    onClose={() => setSelected(null)}
+                    onReschedule={setRescheduling}
+                  />
+                ) : null}
+                {showWaitlist ? (
+                  <WaitlistPanel
+                    professionals={professionals}
+                    released={released}
+                    canManage={canManage}
+                    onSchedule={scheduleFromWaitlist}
+                    onMessage={(message) => setResult({ message })}
+                    onClose={() => {
+                      setWaitlistOpen(false);
+                      setReleased(null);
+                    }}
+                  />
+                ) : null}
+              </div>
             ) : null}
           </div>
         </>
@@ -265,22 +415,24 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
 
       {entry ? (
         <AgendaEntryForm
+          key={`${entry.professionalId}-${entry.date}-${entry.start ?? ''}-${entry.waitlistRequestId ?? ''}`}
           professionals={professionals}
-          initial={{ professionalId: professional.user_id, ...entry }}
+          initial={entry}
           canManage={canManage}
           canConfigure={canConfigure}
           onClose={() => setEntry(null)}
           onDone={(done) => {
             setEntry(null);
+            setReleased(null);
             setResult(done);
           }}
         />
       ) : null}
-      {rescheduling && picked ? (
+      {rescheduling && picked && pickedColumn ? (
         <RescheduleDialog
           appointment={rescheduling}
           title={appointmentTitle(picked)}
-          professionalName={professional.name}
+          professionalName={pickedColumn.professional.name}
           professionals={professionals}
           onClose={() => setRescheduling(null)}
           onDone={(done) => {

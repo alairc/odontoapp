@@ -333,6 +333,8 @@ export interface ScheduleAppointmentInput {
   note?: string | null;
   /** Warnings the user confirmed (T-164): APPOINTMENT_IN_PAST, PATIENT_DOUBLE_BOOKED. */
   confirmations?: string[];
+  /** A treatment booked from the waitlist closes the request as fitted (T-185). */
+  waitlist_request_id?: string | null;
 }
 
 export type RepeatEvery = 'week' | '2_weeks' | '4_weeks' | 'month';
@@ -401,11 +403,60 @@ export interface AgendaPreferences {
   side_by_side: string[];
 }
 
+/** GET agendas?date=&professionals[]= (RN-AGE-046, T-179): one day, one column per professional. */
+export interface AgendasSideBySide {
+  today: string;
+  date: string;
+  columns: { professional_id: string; day: AgendaDay }[];
+}
+
+/** One appointment found by GET agendas/{professional}/appointments?q= (RN-AGE-045, T-181). */
+export interface FoundAppointment extends AgendaAppointment {
+  date: string;
+}
+
+export type WaitlistShift = 'any' | 'morning' | 'afternoon';
+export type WaitlistStatus = 'open' | 'fitted' | 'closed' | 'expired';
+
+/** A request of the waitlist (RN-AGE-050, T-183). */
+export interface WaitlistRequest {
+  id: string;
+  patient_id: string;
+  patient_name: string | null;
+  patient_phone: string | null;
+  /** Null is "any professional". */
+  professional_id: string | null;
+  /** ISO weekdays; empty is any day. */
+  weekdays: number[];
+  shift: WaitlistShift;
+  until: string | null;
+  note: string | null;
+  status: WaitlistStatus;
+  appointment_id: string | null;
+  created_at: string;
+  closed_at: string | null;
+  version: number;
+}
+
+/** POST /waitlist and PUT /waitlist/{waitlistRequest} (the patient does not change). */
+export interface WaitlistRequestInput {
+  patient_id?: string | null;
+  professional_id: string | null;
+  weekdays: number[];
+  shift: WaitlistShift;
+  until: string | null;
+  note: string | null;
+}
+
 type PatientPath = PathParams<{ patient: string }>;
 type UserPath = PathParams<{ user: string }>;
 type InvitationPath = PathParams<{ invitation: string }>;
 type AppointmentPath = PathParams<{ appointment: string }>;
 type ProfessionalPath = PathParams<{ professional: string }>;
+type WaitlistPath = PathParams<{ waitlistRequest: string }>;
+type SideBySideParams = QueryParams<{ date: string; 'professionals[]': string[] }>;
+type SearchParams = { query: { q: string }; header?: never; path: { professional: string }; cookie?: never };
+type MatchesParams = { query: { date: string; start: string; end: string }; header?: never; path: { professional: string }; cookie?: never };
 type AgendaDaysParams = { query: { from: string; to: string }; header?: never; path: { professional: string }; cookie?: never };
 
 type Get<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
@@ -457,8 +508,10 @@ export interface ApiPaths {
     get: Get<{ 200: Json<{ data: AgendaPreferences }> }>;
     put: Send<AgendaPreferences, { 200: Json<{ data: AgendaPreferences }> }>;
   };
+  '/agendas': { parameters: SideBySideParams; get: Get<{ 200: Json<{ data: AgendasSideBySide }> }, SideBySideParams> };
   '/agendas/{professional}/appointments': {
     parameters: ProfessionalPath;
+    get: Get<{ 200: Json<{ data: { upcoming: FoundAppointment[]; past: FoundAppointment[] } }> }, SearchParams>;
     post: Send<ScheduleAppointmentInput, { 201: Json<{ data: Appointment }> }, ProfessionalPath>;
   };
   '/agendas/{professional}/appointment-series/preview': {
@@ -484,6 +537,14 @@ export interface ApiPaths {
   };
   '/appointments/{appointment}/reminder': { parameters: AppointmentPath; put: Send<{ version: number; done: boolean }, { 200: Json<{ data: Appointment }> }, AppointmentPath> };
   '/appointments/{appointment}/note': { parameters: AppointmentPath; put: Send<{ version: number; note: string | null }, { 200: Json<{ data: Appointment }> }, AppointmentPath> };
+  '/waitlist': {
+    parameters: QueryParams<{ patient_id?: string }>;
+    get: Get<{ 200: Json<{ data: WaitlistRequest[] }> }, QueryParams<{ patient_id?: string }>>;
+    post: Send<WaitlistRequestInput, { 201: Json<{ data: WaitlistRequest }> }>;
+  };
+  '/waitlist/{waitlistRequest}': { parameters: WaitlistPath; put: Send<WaitlistRequestInput & { version: number }, { 200: Json<{ data: WaitlistRequest }> }, WaitlistPath> };
+  '/waitlist/{waitlistRequest}/close': { parameters: WaitlistPath; post: Send<{ version: number }, { 200: Json<{ data: WaitlistRequest }> }, WaitlistPath> };
+  '/agendas/{professional}/waitlist-matches': { parameters: MatchesParams; get: Get<{ 200: Json<{ data: WaitlistRequest[] }> }, MatchesParams> };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
 }
 

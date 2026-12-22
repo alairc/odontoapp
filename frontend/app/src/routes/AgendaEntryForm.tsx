@@ -11,6 +11,9 @@ import { errorText, useDebounced } from './PatientsPage';
 
 type Kind = 'treatment' | 'commitment' | 'block';
 
+/** The patient chosen in the form: from the autocomplete, or already known (waitlist). */
+export type ChosenPatient = Pick<PatientSummary, 'patient_id' | 'name'> & { birth_date?: string | null };
+
 /** What the agenda shows after saving: a short message and, for a block, the appointments under it (RN-AGE-023). */
 export interface EntryResult {
   message: string;
@@ -244,8 +247,18 @@ function When({
   );
 }
 
-/** The patient of a treatment (RN-PAC-021 autocomplete): at least 3 characters, at most 10 patients. */
-function PatientPicker({ patient, onPatient, error }: { patient: PatientSummary | null; onPatient: (patient: PatientSummary | null) => void; error: string | undefined }) {
+/** The patient of a treatment (RN-PAC-021 autocomplete): at least 3 characters, at most 10 patients. Locked when it comes from a waitlist request. */
+export function PatientPicker({
+  patient,
+  onPatient,
+  error,
+  locked = false,
+}: {
+  patient: ChosenPatient | null;
+  onPatient: (patient: ChosenPatient | null) => void;
+  error: string | undefined;
+  locked?: boolean;
+}) {
   const api = useApi();
   const inputId = useId();
   const listId = useId();
@@ -272,10 +285,13 @@ function PatientPicker({ patient, onPatient, error }: { patient: PatientSummary 
             <span className="font-semibold">{patient.name}</span>
             {patient.birth_date ? <span className="text-[12.5px] text-text-muted">nasc. {shortDate(patient.birth_date)}</span> : null}
           </span>
-          <Button variant="secondary" onClick={() => onPatient(null)}>
-            Trocar paciente
-          </Button>
+          {locked ? null : (
+            <Button variant="secondary" onClick={() => onPatient(null)}>
+              Trocar paciente
+            </Button>
+          )}
         </div>
+        {error ? <span className="text-[13px] font-medium text-danger">{error}</span> : null}
       </div>
     );
   }
@@ -377,7 +393,8 @@ export function AgendaEntryForm({
   onDone,
 }: {
   professionals: Professional[];
-  initial: { professionalId: string; date: string; start: number | null };
+  /** A waitlist request books only a treatment of its patient, without repetition, and leaves the list as fitted (T-185). */
+  initial: { professionalId: string; date: string; start: number | null; end?: number | null; patient?: ChosenPatient | null; waitlistRequestId?: string | null };
   canManage: boolean;
   canConfigure: boolean;
   onClose: () => void;
@@ -385,13 +402,14 @@ export function AgendaEntryForm({
 }) {
   const api = useApi();
   const queryClient = useQueryClient();
-  const kinds = KINDS.filter((item) => (item.kind === 'block' ? canConfigure : canManage));
+  const fromWaitlist = (initial.waitlistRequestId ?? null) !== null;
+  const kinds = KINDS.filter((item) => (fromWaitlist ? item.kind === 'treatment' : item.kind === 'block' ? canConfigure : canManage));
   const [kind, setKindState] = useState<Kind>(kinds[0]?.kind ?? 'treatment');
   const [professionalId, setProfessionalId] = useState(initial.professionalId);
   const [date, setDate] = useState(initial.date);
   const [start, setStart] = useState<number | null>(initial.start);
-  const [end, setEnd] = useState<number | null>(null);
-  const [patient, setPatient] = useState<PatientSummary | null>(null);
+  const [end, setEnd] = useState<number | null>(initial.end ?? null);
+  const [patient, setPatient] = useState<ChosenPatient | null>(initial.patient ?? null);
   const [description, setDescription] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -471,6 +489,11 @@ export function AgendaEntryForm({
       }
 
       const body = { ...base, kind, patient_id: patient?.patient_id ?? null };
+      if (fromWaitlist) {
+        await api.POST('/agendas/{professional}/appointments', { ...path, body: { ...body, waitlist_request_id: initial.waitlistRequestId ?? null } });
+
+        return { message: `${patient?.name ?? 'Paciente'}: atendimento agendado. O pedido saiu da lista de espera como Encaixado.` };
+      }
       if (repeat) {
         const { data } = await api.POST('/agendas/{professional}/appointment-series', { ...path, body: { ...body, repeat: { every, times, except: unchecked } } });
         if (data === undefined) throw new Error('Resposta vazia da repetição.');
@@ -516,7 +539,7 @@ export function AgendaEntryForm({
   return (
     <Modal
       wide
-      title="Novo registro na agenda"
+      title={fromWaitlist ? 'Agendar da lista de espera' : 'Novo registro na agenda'}
       subtitle={`${professional?.name ?? ''} · ${longDate(date).replace(/^./, (letter) => letter.toLowerCase())}`}
       onClose={onClose}
       actions={
@@ -560,7 +583,7 @@ export function AgendaEntryForm({
           <Warnings warnings={pending} patientName={patient?.name ?? null} professionals={professionals} />
           {refused ? <SaveError error={save.error} professionals={professionals} /> : null}
 
-          {kind === 'treatment' ? <PatientPicker patient={patient} onPatient={touch(setPatient)} error={firstViolation(save.error, 'patient_id')} /> : null}
+          {kind === 'treatment' ? <PatientPicker patient={patient} onPatient={touch(setPatient)} locked={fromWaitlist} error={firstViolation(save.error, 'patient_id') ?? firstViolation(save.error, 'waitlist_request_id')} /> : null}
           {kind === 'commitment' ? (
             <Field label="Descrição" value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} hint="Aparece na grade no lugar do nome do paciente. Até 300 caracteres." error={firstViolation(save.error, 'description')} />
           ) : null}
@@ -606,7 +629,8 @@ export function AgendaEntryForm({
             </Box>
           ) : null}
 
-          {kind === 'treatment' ? (
+          {kind === 'treatment' && fromWaitlist ? <Help>Ao agendar, o pedido sai da lista de espera como Encaixado. Ninguém é avisado automaticamente: combine com o paciente antes.</Help> : null}
+          {kind === 'treatment' && !fromWaitlist ? (
             <Box>
               <Switch label="Repetir este atendimento" hint="Toda semana, a cada 2 ou 4 semanas, ou todo mês. Até 12 vezes." checked={repeat} onChange={touch(setRepeat)} />
               {repeat ? (
@@ -688,7 +712,7 @@ export function AgendaEntryForm({
   );
 }
 
-function NoteField({ value, onChange, error }: { value: string; onChange: (value: string) => void; error: string | undefined }) {
+export function NoteField({ value, onChange, error }: { value: string; onChange: (value: string) => void; error: string | undefined }) {
   const id = useId();
 
   return (

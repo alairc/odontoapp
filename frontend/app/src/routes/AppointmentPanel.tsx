@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { AGENDA_KEY, instantText, isActive, longDate, minutesOf, shortDate, STATUS_LABELS, STATUS_TONES, STATUS_VERBS, TRANSITIONS, useAppointment } from '../agenda';
+import { occupiesTime } from '../agendaTimes';
 import { useApi } from '../api';
 import { initials } from '../currentUser';
 import { fieldErrors } from '../forms';
@@ -35,6 +36,7 @@ export function AppointmentPanel({
   nowMinutes,
   canManage,
   onClose,
+  onReschedule,
 }: {
   id: string;
   title: string;
@@ -44,6 +46,8 @@ export function AppointmentPanel({
   nowMinutes: number;
   canManage: boolean;
   onClose: () => void;
+  /** Opens the rescheduling (RN-AGE-013) with the appointment as loaded, version included. */
+  onReschedule: (appointment: Appointment) => void;
 }) {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -245,15 +249,22 @@ export function AppointmentPanel({
           </div>
         </div>
 
-        {isTreatment && data.patient_id !== null ? (
+        {(isTreatment && data.patient_id !== null) || (canManage && occupiesTime(data.status)) ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/pacientes/$patientId"
-              params={{ patientId: data.patient_id }}
-              className="inline-flex h-11 items-center rounded-control bg-primary px-4 text-sm font-semibold text-surface no-underline hover:bg-primary-strong hover:text-surface wide:h-[38px]"
-            >
-              Abrir ficha
-            </Link>
+            {isTreatment && data.patient_id !== null ? (
+              <Link
+                to="/pacientes/$patientId"
+                params={{ patientId: data.patient_id }}
+                className="inline-flex h-11 items-center rounded-control bg-primary px-4 text-sm font-semibold text-surface no-underline hover:bg-primary-strong hover:text-surface wide:h-[38px]"
+              >
+                Abrir ficha
+              </Link>
+            ) : null}
+            {canManage && occupiesTime(data.status) ? (
+              <Button variant="secondary" onClick={() => onReschedule(data)}>
+                Remarcar
+              </Button>
+            ) : null}
           </div>
         ) : null}
 

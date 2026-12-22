@@ -108,6 +108,7 @@ export function AgendaGrid({
   selectedId,
   highlight,
   onPick,
+  onPickTime,
 }: {
   label: string;
   columns: GridColumn[];
@@ -116,6 +117,12 @@ export function AgendaGrid({
   selectedId: string | null;
   highlight: (item: AgendaAppointment) => boolean;
   onPick: (item: AgendaAppointment, column: GridColumn) => void;
+  /**
+   * A click on the empty grid, with the minutes under the pointer (prototype:
+   * "clique num horário livre"). The keyboard reaches the same form by the
+   * "Novo agendamento" button, so the slots are not buttons of their own.
+   */
+  onPickTime?: (column: GridColumn, minutes: number) => void;
 }) {
   const range = gridRange(columns.map((column) => column.day));
   const height = (range.end - range.start) * PX_PER_MINUTE;
@@ -157,7 +164,14 @@ export function AgendaGrid({
             return (
               <div
                 key={column.key}
-                className={`relative border-l border-[#EEF2F5] ${column.today ? 'bg-[#FBFDFD]' : 'bg-surface'}`}
+                data-testid={`grid-column-${column.key}`}
+                onClick={(event) => {
+                  if (onPickTime === undefined) return;
+                  const top = event.currentTarget.getBoundingClientRect().top;
+                  onPickTime(column, range.start + (event.clientY - top) / PX_PER_MINUTE);
+                }}
+                title={onPickTime === undefined || closed ? undefined : 'Clique num horário livre para agendar'}
+                className={`relative border-l border-[#EEF2F5] ${onPickTime === undefined || closed ? '' : 'cursor-pointer'} ${column.today ? 'bg-[#FBFDFD]' : 'bg-surface'}`}
                 style={{
                   height,
                   backgroundImage: `repeating-linear-gradient(to bottom, #E3EAEE 0, #E3EAEE 1px, transparent 1px, transparent ${HALF_HOUR_PX * 2}px)`,
@@ -204,7 +218,10 @@ export function AgendaGrid({
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => onPick(item, column)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onPick(item, column);
+                      }}
                       aria-label={`${title}, ${column.context}, ${item.start} a ${item.end}, ${item.kind === 'commitment' ? `compromisso, ${status}` : status}`}
                       aria-pressed={selected}
                       className="absolute z-[2] flex flex-col items-start gap-px overflow-hidden rounded-lg border px-2 py-1 text-left hover:brightness-[.97]"

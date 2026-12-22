@@ -14,6 +14,7 @@ export const appointmentKey = (id: string) => ['agenda', 'appointment', id] as c
 export const PREFERENCES_KEY = ['agenda-preferences'] as const;
 
 export const MANAGE = 'schedule.manage';
+export const CONFIGURE = 'schedule.configure';
 
 /* Calendar days as ISO text (yyyy-mm-dd), computed in UTC so the browser's zone never moves them. */
 

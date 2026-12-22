@@ -1,4 +1,4 @@
-import type { AgendaAppointment, AgendaDay, AgendaPreferences, Professional } from '@odontoapp/api-client';
+import type { AgendaAppointment, AgendaDay, AgendaPreferences, Appointment, Professional } from '@odontoapp/api-client';
 import { Button, Card, ErrorBox, Notice } from '@odontoapp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -6,11 +6,13 @@ import {
   addDays,
   AGENDA_KEY,
   clinicNow,
+  CONFIGURE,
   dayLabel,
   isActive,
   MANAGE,
   minutesOf,
   mondayOf,
+  shortDate,
   SHORT_WEEKDAYS,
   STATUS_LABELS,
   startingProfessional,
@@ -21,9 +23,11 @@ import {
   weekdayOf,
   weekLabel,
 } from '../agenda';
+import { freeSlotAt } from '../agendaTimes';
 import { useApi } from '../api';
 import { useCurrentUser } from '../currentUser';
 import { useMyPermissions, useProfessionals } from '../patients';
+import { AgendaEntryForm, RescheduleDialog, type EntryResult } from './AgendaEntryForm';
 import { AgendaGrid, AgendaLegend, appointmentTitle, type GridColumn } from './AgendaGrid';
 import { AppointmentPanel } from './AppointmentPanel';
 import { errorText } from './PatientsPage';
@@ -93,6 +97,10 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
   const save = useSavePreferences();
   const permissions = useMyPermissions();
   const canManage = (permissions.data ?? []).includes(MANAGE);
+  const canConfigure = (permissions.data ?? []).includes(CONFIGURE);
+  const [entry, setEntry] = useState<{ date: string; start: number | null } | null>(null);
+  const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
+  const [result, setResult] = useState<EntryResult | null>(null);
 
   const from = view === 'week' ? mondayOf(date) : date;
   const to = view === 'week' ? addDays(from, 6) : date;
@@ -147,6 +155,17 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
             {professional.name} · {view === 'week' ? `semana de ${weekLabel(from)}` : dayLabel(date)}
           </span>
         </div>
+        {canManage || canConfigure ? (
+          <Button
+            onClick={() => {
+              setResult(null);
+              setEntry({ date: view === 'day' ? date : from <= today && today <= to ? today : from, start: null });
+            }}
+          >
+            <Icon path="M12 5v14M5 12h14" />
+            Novo agendamento
+          </Button>
+        ) : null}
       </div>
 
       <Card className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 px-4 py-3">
@@ -190,6 +209,7 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
         </div>
       </Card>
 
+      {result ? <EntryNotice result={result} days={shown} onClose={() => setResult(null)} /> : null}
       {agenda.isError ? <ErrorBox title={errorText(agenda.error)} /> : null}
       {agenda.data === undefined && !agenda.isError ? (
         <p role="status" className="m-0 text-text-muted">
@@ -212,6 +232,16 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
                 selectedId={selected}
                 highlight={(item) => filter === 'all' || (item.kind === 'treatment' && FILTERS[filter](item))}
                 onPick={(item) => setSelected(item.id)}
+                onPickTime={
+                  canManage
+                    ? (column, minutes) => {
+                        const start = freeSlotAt(column.day, minutes);
+                        if (start === null) return;
+                        setResult(null);
+                        setEntry({ date: column.day.date, start });
+                      }
+                    : undefined
+                }
               />
               <AgendaLegend />
             </Card>
@@ -226,12 +256,75 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
                 nowMinutes={now.minutes}
                 canManage={canManage}
                 onClose={() => setSelected(null)}
+                onReschedule={setRescheduling}
               />
             ) : null}
           </div>
         </>
       )}
+
+      {entry ? (
+        <AgendaEntryForm
+          professionals={professionals}
+          initial={{ professionalId: professional.user_id, ...entry }}
+          canManage={canManage}
+          canConfigure={canConfigure}
+          onClose={() => setEntry(null)}
+          onDone={(done) => {
+            setEntry(null);
+            setResult(done);
+          }}
+        />
+      ) : null}
+      {rescheduling && picked ? (
+        <RescheduleDialog
+          appointment={rescheduling}
+          title={appointmentTitle(picked)}
+          professionalName={professional.name}
+          professionals={professionals}
+          onClose={() => setRescheduling(null)}
+          onDone={(done) => {
+            setRescheduling(null);
+            setResult(done);
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+/** What the last save did; a new block lists the appointments under it, to reschedule or cancel (RN-AGE-023). */
+function EntryNotice({ result, days, onClose }: { result: EntryResult; days: AgendaDay[]; onClose: () => void }) {
+  const name = (id: string) => days.flatMap((day) => day.appointments).find((item) => item.id === id);
+  const affected = result.affected ?? [];
+
+  return (
+    <Notice tone={affected.length > 0 ? 'neutral' : 'success'} live>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <strong className="font-semibold">{result.message}</strong>
+          {affected.length > 0 ? (
+            <>
+              <span>{affected.length === 1 ? 'Um agendamento ficou sob o bloqueio. Remarque ou cancele:' : `${affected.length} agendamentos ficaram sob o bloqueio. Remarque ou cancele:`}</span>
+              <ul className="m-0 list-disc pl-5">
+                {affected.map((item) => {
+                  const known = name(item.id);
+
+                  return (
+                    <li key={item.id}>
+                      {shortDate(item.date)}, {item.start}–{item.end} · {known ? appointmentTitle(known) : item.kind === 'commitment' ? (item.description ?? 'Compromisso') : 'Atendimento'} ({STATUS_LABELS[item.status]})
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : null}
+        </div>
+        <button type="button" onClick={onClose} aria-label="Fechar o aviso" className="flex size-8 shrink-0 items-center justify-center rounded-control hover:bg-surface/60">
+          <Icon path="M6 6l12 12M18 6 6 18" />
+        </button>
+      </div>
+    </Notice>
   );
 }
 

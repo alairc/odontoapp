@@ -4,6 +4,8 @@
  * then this file gives way to the generated one, with the same names.
  */
 
+import type { Reason } from './problem';
+
 type NoParams = { query?: never; header?: never; path?: never; cookie?: never };
 type PathParams<P> = { query?: never; header?: never; path: P; cookie?: never };
 type QueryParams<Q> = { query?: Q; header?: never; path?: never; cookie?: never };
@@ -320,6 +322,77 @@ export interface Appointment {
   people?: Record<string, string>;
 }
 
+/** POST agendas/{professional}/appointments (T-166); the series and the rescheduling share the time fields. */
+export interface ScheduleAppointmentInput {
+  kind: AppointmentKind;
+  date: string;
+  start: string;
+  end: string;
+  patient_id?: string | null;
+  description?: string | null;
+  note?: string | null;
+  /** Warnings the user confirmed (T-164): APPOINTMENT_IN_PAST, PATIENT_DOUBLE_BOOKED. */
+  confirmations?: string[];
+}
+
+export type RepeatEvery = 'week' | '2_weeks' | '4_weeks' | 'month';
+
+/** POST agendas/{professional}/appointment-series[/preview] (T-176): a treatment repeats every/times, a commitment until a date. */
+export interface AppointmentSeriesInput extends ScheduleAppointmentInput {
+  repeat: { every?: RepeatEvery; times?: number; until?: string; except?: string[] };
+}
+
+export type SeriesDateStatus = 'free' | 'skipped' | 'left_out' | 'conflict';
+
+/** One date of the preview (T-177); `date` is null when the month lacks the day. */
+export interface SeriesDate {
+  position: number;
+  date: string | null;
+  month: string;
+  status: SeriesDateStatus;
+  reasons: Reason[];
+  warnings: Reason[];
+  holidays: { name: string; source: string }[];
+}
+
+export interface SeriesPreview {
+  dates: SeriesDate[];
+  to_book: number;
+  bookable: boolean;
+}
+
+/** POST agendas/{professional}/blocks (T-171): a period of days, the same times each day, or the whole day without times. */
+export interface AgendaBlockInput {
+  from: string;
+  to?: string | null;
+  start?: string | null;
+  end?: string | null;
+  reason?: string | null;
+}
+
+export interface AgendaBlock {
+  id: string;
+  professional_id: string;
+  from: string;
+  to: string;
+  start: string | null;
+  end: string | null;
+  reason: string | null;
+}
+
+/** An active appointment a new block or grid now meets (T-172). */
+export interface AffectedAppointment {
+  id: string;
+  kind: AppointmentKind;
+  patient_id: string | null;
+  description: string | null;
+  date: string;
+  start: string;
+  end: string;
+  status: AppointmentStatus;
+  problems: string[];
+}
+
 /** GET and PUT /agenda-preferences (RN-AGE-042, T-182). */
 export interface AgendaPreferences {
   view: AgendaView;
@@ -332,6 +405,7 @@ type PatientPath = PathParams<{ patient: string }>;
 type UserPath = PathParams<{ user: string }>;
 type InvitationPath = PathParams<{ invitation: string }>;
 type AppointmentPath = PathParams<{ appointment: string }>;
+type ProfessionalPath = PathParams<{ professional: string }>;
 type AgendaDaysParams = { query: { from: string; to: string }; header?: never; path: { professional: string }; cookie?: never };
 
 type Get<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
@@ -383,7 +457,27 @@ export interface ApiPaths {
     get: Get<{ 200: Json<{ data: AgendaPreferences }> }>;
     put: Send<AgendaPreferences, { 200: Json<{ data: AgendaPreferences }> }>;
   };
+  '/agendas/{professional}/appointments': {
+    parameters: ProfessionalPath;
+    post: Send<ScheduleAppointmentInput, { 201: Json<{ data: Appointment }> }, ProfessionalPath>;
+  };
+  '/agendas/{professional}/appointment-series/preview': {
+    parameters: ProfessionalPath;
+    post: Send<AppointmentSeriesInput, { 200: Json<{ data: SeriesPreview }> }, ProfessionalPath>;
+  };
+  '/agendas/{professional}/appointment-series': {
+    parameters: ProfessionalPath;
+    post: Send<AppointmentSeriesInput, { 201: Json<{ data: Appointment[]; skipped: SeriesDate[] }> }, ProfessionalPath>;
+  };
+  '/agendas/{professional}/blocks': {
+    parameters: ProfessionalPath;
+    post: Send<AgendaBlockInput, { 201: Json<{ data: AgendaBlock; affected: AffectedAppointment[] }> }, ProfessionalPath>;
+  };
   '/appointments/{appointment}': { parameters: AppointmentPath; get: Get<{ 200: Json<{ data: Appointment }> }, AppointmentPath> };
+  '/appointments/{appointment}/time': {
+    parameters: AppointmentPath;
+    put: Send<{ version: number; date: string; start: string; end: string; confirmations?: string[] }, { 200: Json<{ data: Appointment }> }, AppointmentPath>;
+  };
   '/appointments/{appointment}/status': {
     parameters: AppointmentPath;
     put: Send<{ version: number; status: AppointmentStatus; reason?: string | null }, { 200: Json<{ data: Appointment }> }, AppointmentPath>;

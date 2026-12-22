@@ -2,10 +2,13 @@ export { API_BASE_URL, CSRF_COOKIE_PATH, createApiClient, sessionMiddleware, xsr
 export type { ApiClientOptions, SessionClient } from './client';
 export type { Client as ApiClient } from 'openapi-fetch';
 export { ApiError, isApiError, PROBLEM_CONTENT_TYPE, UNEXPECTED_RESPONSE } from './problem';
-export type { Problem, Violation } from './problem';
+export type { Problem, Reason, Violation } from './problem';
 export type {
   AcceptInvitationRequest,
+  AffectedAppointment,
   AgendaAppointment,
+  AgendaBlock,
+  AgendaBlockInput,
   AgendaColorName,
   AgendaDay,
   AgendaDays,
@@ -13,6 +16,7 @@ export type {
   AgendaView,
   Appointment,
   AppointmentKind,
+  AppointmentSeriesInput,
   AppointmentStatus,
   ApiPaths,
   CaptchaChallenge,
@@ -31,6 +35,11 @@ export type {
   PatientInput,
   PatientPage,
   PatientSummary,
+  RepeatEvery,
+  ScheduleAppointmentInput,
+  SeriesDate,
+  SeriesDateStatus,
+  SeriesPreview,
   Professional,
   InvitationView,
   LoginRequest,

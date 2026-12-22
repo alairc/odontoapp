@@ -10,6 +10,10 @@ export interface ModalProps {
   actions?: ReactNode;
   /** alertdialog for confirmations of destructive actions. */
   alert?: boolean;
+  /** Line under the title (whose agenda, which day). */
+  subtitle?: ReactNode;
+  /** 980 px instead of 480 px, for a form with a side panel. */
+  wide?: boolean;
 }
 
 /**
@@ -17,7 +21,7 @@ export interface ModalProps {
  * Tab and Shift+Tab stay inside, Esc closes, and focus returns to the element
  * that opened it. Rendered only while open.
  */
-export function Modal({ title, onClose, children, actions, alert = false }: ModalProps) {
+export function Modal({ title, onClose, children, actions, alert = false, subtitle, wide = false }: ModalProps) {
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
   const close = useRef(onClose);
@@ -68,11 +72,14 @@ export function Modal({ title, onClose, children, actions, alert = false }: Moda
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="flex w-full max-w-[480px] flex-col gap-3.5 rounded-panel bg-surface p-6 shadow-float"
+        className={`flex w-full flex-col gap-3.5 rounded-panel bg-surface p-6 shadow-float ${wide ? 'max-w-[980px]' : 'max-w-[480px]'}`}
       >
-        <h2 id={titleId} className="m-0 text-xl font-semibold">
-          {title}
-        </h2>
+        <div className="flex flex-col gap-0.5">
+          <h2 id={titleId} className="m-0 text-xl font-semibold">
+            {title}
+          </h2>
+          {subtitle ? <span className="text-sm text-text-muted">{subtitle}</span> : null}
+        </div>
         <div className="text-sm leading-normal text-neutral-strong">{children}</div>
         {actions ? <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3.5">{actions}</div> : null}
       </section>

@@ -47,6 +47,7 @@ final readonly class ChangeWorkingHours
         private TenantContext $tenant,
         private AuditTrail $audit,
         private Clock $clock,
+        private AffectedAppointments $affected,
     ) {}
 
     /**
@@ -113,10 +114,10 @@ final readonly class ChangeWorkingHours
             ];
 
             if ($problems !== []) {
-                $affected[] = AffectedAppointments::of($appointment, array_values(array_unique($problems)));
+                $affected[] = [$appointment, array_values(array_unique($problems))];
             }
         }
 
-        return $affected;
+        return $this->affected->list($affected);
     }
 }

@@ -14,7 +14,6 @@ import {
   MAX_SIDE_BY_SIDE,
   minutesOf,
   mondayOf,
-  shortDate,
   SHORT_WEEKDAYS,
   STATUS_LABELS,
   startingProfessional,
@@ -34,10 +33,12 @@ import { useCurrentUser } from '../currentUser';
 import { useMyPermissions, useProfessionals } from '../patients';
 import { AgendaEntryForm, RescheduleDialog, type ChosenPatient, type EntryResult } from './AgendaEntryForm';
 import { AgendaGrid, AgendaLegend, appointmentTitle, releasedKey, type GridColumn } from './AgendaGrid';
+import { AffectedList } from './AffectedList';
 import { AgendaSearch } from './AgendaSearch';
 import { AppointmentPanel } from './AppointmentPanel';
 import { errorText } from './PatientsPage';
 import { Icon } from './brand';
+import { RemovedProfessionalAlert } from './RemovedProfessionalAlert';
 import { UserAvatar } from './userParts';
 import { WaitlistPanel, type OpenReleased } from './Waitlist';
 
@@ -199,7 +200,6 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
     : shown.map((day) => ({ key: day.date, today: day.date === today, context: dayLabel(day.date), day, professional, header: dayHeader(day) }));
   const pickedColumn = columns.find((column) => column.day.appointments.some((item) => item.id === selected));
   const picked = pickedColumn?.day.appointments.find((item) => item.id === selected);
-  const days = columns.map((column) => column.day);
   const visibleToday = !sideView && shown.some((day) => day.date === today);
   const entryDate = view === 'week' ? (from <= today && today <= to ? today : from) : date;
   const firstProfessional = sideView ? (columns[0]?.professional ?? professional) : professional;
@@ -330,7 +330,20 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
         )}
       </Card>
 
-      {result ? <EntryNotice result={result} days={days} onClose={() => setResult(null)} /> : null}
+      <RemovedProfessionalAlert
+        canManage={canManage}
+        onMessage={(message) => setResult({ message })}
+        onBookElsewhere={(item) => {
+          openEntry({
+            professionalId: firstProfessional.user_id,
+            date: item.date >= today ? item.date : entryDate,
+            start: minutesOf(item.start),
+            end: minutesOf(item.end),
+            patient: item.patient_id ? { patient_id: item.patient_id, name: item.patient_name ?? 'Paciente' } : null,
+          });
+        }}
+      />
+      {result ? <EntryNotice result={result} professionals={professionals} onClose={() => setResult(null)} /> : null}
       {loaded.isError ? <ErrorBox title={errorText(loaded.error)} /> : null}
       {loaded.data === undefined && !loaded.isError ? (
         <p role="status" className="m-0 text-text-muted">
@@ -446,29 +459,18 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
 }
 
 /** What the last save did; a new block lists the appointments under it, to reschedule or cancel (RN-AGE-023). */
-function EntryNotice({ result, days, onClose }: { result: EntryResult; days: AgendaDay[]; onClose: () => void }) {
-  const name = (id: string) => days.flatMap((day) => day.appointments).find((item) => item.id === id);
+function EntryNotice({ result, professionals, onClose }: { result: EntryResult; professionals: Professional[]; onClose: () => void }) {
   const affected = result.affected ?? [];
 
   return (
     <Notice tone={affected.length > 0 ? 'neutral' : 'success'} live>
       <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <strong className="font-semibold">{result.message}</strong>
           {affected.length > 0 ? (
             <>
               <span>{affected.length === 1 ? 'Um agendamento ficou sob o bloqueio. Remarque ou cancele:' : `${affected.length} agendamentos ficaram sob o bloqueio. Remarque ou cancele:`}</span>
-              <ul className="m-0 list-disc pl-5">
-                {affected.map((item) => {
-                  const known = name(item.id);
-
-                  return (
-                    <li key={item.id}>
-                      {shortDate(item.date)}, {item.start}–{item.end} · {known ? appointmentTitle(known) : item.kind === 'commitment' ? (item.description ?? 'Compromisso') : 'Atendimento'} ({STATUS_LABELS[item.status]})
-                    </li>
-                  );
-                })}
-              </ul>
+              <AffectedList affected={affected} professionals={professionals} />
             </>
           ) : null}
         </div>

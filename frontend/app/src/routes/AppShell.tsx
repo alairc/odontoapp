@@ -225,6 +225,8 @@ export function AppShell() {
 /** Tabs of Configurações: only the screens of this phase. */
 export const SETTINGS_TABS = [
   { label: 'Usuários', to: '/configuracoes/usuarios' },
+  { label: 'Horários da agenda', to: '/configuracoes/horarios' },
+  { label: 'Feriados', to: '/configuracoes/feriados' },
   { label: 'Dados da clínica', to: '/configuracoes/clinica' },
 ] as const;
 

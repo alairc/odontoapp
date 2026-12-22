@@ -118,8 +118,10 @@ test('RN-AGE-040: closing the agenda over active appointments keeps them and lis
         ->and($response->json('affected'))->toBe([
             [
                 'id' => $mine,
+                'professional_id' => $this->maria->value,
                 'kind' => 'treatment',
                 'patient_id' => $this->mariana->value,
+                'patient_name' => 'Mariana Lopes',
                 'description' => null,
                 'date' => '2027-01-04',
                 'start' => '09:00',
@@ -129,8 +131,10 @@ test('RN-AGE-040: closing the agenda over active appointments keeps them and lis
             ],
             [
                 'id' => $his,
+                'professional_id' => $rafael->value,
                 'kind' => 'commitment',
                 'patient_id' => null,
+                'patient_name' => null,
                 'description' => 'Reunião com o laboratório',
                 'date' => '2027-01-04',
                 'start' => '14:00',

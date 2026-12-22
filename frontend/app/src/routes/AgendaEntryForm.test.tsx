@@ -295,7 +295,7 @@ describe('RN-AGE-011: commitments and blocks', () => {
           Response.json(
             {
               data: { id: 'b2', professional_id: MARIA.id, from: TODAY, to: TODAY, start: '13:00', end: '14:00', reason: 'Congresso de ortodontia' },
-              affected: [{ id: CARLOS_LATER.id, kind: 'treatment', patient_id: CARLOS_LATER.patient_id, description: null, date: TODAY, start: '13:00', end: '14:00', status: 'scheduled', problems: ['SLOT_BLOCKED'] }],
+              affected: [{ id: CARLOS_LATER.id, professional_id: MARIA.id, kind: 'treatment', patient_id: CARLOS_LATER.patient_id, patient_name: 'Carlos Eduardo Nunes', description: null, date: TODAY, start: '13:00', end: '14:00', status: 'scheduled', problems: ['SLOT_BLOCKED'] }],
             },
             { status: 201 },
           ),
@@ -313,7 +313,7 @@ describe('RN-AGE-011: commitments and blocks', () => {
     const notice = (await screen.findByText('Horário bloqueado.')).closest('[role="status"]') as HTMLElement;
     expect(notice).toHaveTextContent('Horário bloqueado.');
     expect(notice).toHaveTextContent('Um agendamento ficou sob o bloqueio. Remarque ou cancele:');
-    expect(notice).toHaveTextContent('09/12/2026, 13:00–14:00 · Carlos Eduardo Nunes (Agendado)');
+    expect(notice).toHaveTextContent('Qua 09/12/2026 · 13:00–14:00Carlos Eduardo Nunes (Agendado)');
     expect(await bodyOf(requestsTo(fake.requests, 'POST', `/agendas/${MARIA.id}/blocks`)[0])).toEqual({ from: TODAY, to: null, start: '13:00', end: '13:30', reason: 'Congresso de ortodontia' });
   });
 

@@ -43,6 +43,7 @@ final readonly class CreateClinicHoliday
         private TenantContext $tenant,
         private AuditTrail $audit,
         private Clock $clock,
+        private AffectedAppointments $affected,
     ) {}
 
     /**
@@ -88,12 +89,12 @@ final readonly class CreateClinicHoliday
 
         $timeZone = $this->clock->timeZone();
 
-        return array_map(
-            static fn (Appointment $appointment): array => AffectedAppointments::of($appointment, [ClinicHoliday::HOLIDAY_BLOCKED]),
+        return $this->affected->list(array_map(
+            static fn (Appointment $appointment): array => [$appointment, [ClinicHoliday::HOLIDAY_BLOCKED]],
             array_values(array_filter(
                 $this->appointments->activeBetween(null, $holiday->from->midnight($timeZone), $holiday->to->addDays(1)->midnight($timeZone)),
                 static fn (Appointment $appointment): bool => $holiday->blocks($appointment->time()),
             )),
-        );
+        ));
     }
 }

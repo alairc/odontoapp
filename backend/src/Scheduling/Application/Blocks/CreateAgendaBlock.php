@@ -45,6 +45,7 @@ final readonly class CreateAgendaBlock
         private TenantContext $tenant,
         private AuditTrail $audit,
         private Clock $clock,
+        private AffectedAppointments $affected,
     ) {}
 
     /**
@@ -91,10 +92,10 @@ final readonly class CreateAgendaBlock
 
         foreach ($this->appointments->activeBetween($block->professionalId, $block->from->midnight($timeZone), $block->to->addDays(1)->midnight($timeZone)) as $appointment) {
             if ($block->covers($appointment->time())) {
-                $affected[] = AffectedAppointments::of($appointment, [WorkingHours::SLOT_BLOCKED]);
+                $affected[] = [$appointment, [WorkingHours::SLOT_BLOCKED]];
             }
         }
 
-        return $affected;
+        return $this->affected->list($affected);
     }
 }

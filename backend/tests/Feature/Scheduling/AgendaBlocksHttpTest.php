@@ -112,8 +112,10 @@ test('RN-AGE-023: blocking over active appointments is allowed and lists them; t
     ($this->block)(['from' => '2027-01-04', 'start' => '09:30', 'end' => '11:00', 'reason' => 'Manutenção da cadeira'])->assertCreated()
         ->assertJsonPath('affected', [[
             'id' => $treatment,
+            'professional_id' => $this->maria->value,
             'kind' => 'treatment',
             'patient_id' => $this->mariana->value,
+            'patient_name' => 'Mariana Lopes',
             'description' => null,
             'date' => '2027-01-04',
             'start' => '09:00',
@@ -184,8 +186,10 @@ test('CA-AGE-010: shortening Friday to 08:00–12:00 from a day on keeps the 15:
         ...GridInput::of(['days' => [['weekday' => 5, 'start' => '08:00', 'end' => '12:00']]]),
     ])->assertOk()->assertExactJson(['data' => ['affected' => [[
         'id' => $friday,
+        'professional_id' => $this->maria->value,
         'kind' => 'treatment',
         'patient_id' => $this->mariana->value,
+        'patient_name' => 'Mariana Lopes',
         'description' => null,
         'date' => '2027-01-08',
         'start' => '15:00',

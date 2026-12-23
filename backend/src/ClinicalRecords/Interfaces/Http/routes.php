@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Route;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AddClinicalNoteAddendumController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AnnulClinicalNoteController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ClinicalNotesController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CorrectClinicalNoteController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordClinicalNoteController;
+
+/*
+ * Routes of ClinicalRecords, under /api/v1 and the "api" group (ADR-0002 §2),
+ * loaded by ClinicalRecordsServiceProvider. The clinic is always the one of the
+ * logged-in user.
+ */
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('patients/{patient}/clinical-notes', ClinicalNotesController::class);
+    Route::post('patients/{patient}/clinical-notes', RecordClinicalNoteController::class);
+    Route::put('clinical-notes/{note}', CorrectClinicalNoteController::class);
+    Route::post('clinical-notes/{note}/annul', AnnulClinicalNoteController::class);
+    Route::post('clinical-notes/{note}/addenda', AddClinicalNoteAddendumController::class);
+});

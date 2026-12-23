@@ -52,6 +52,11 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'POST api/v1/waitlist schedule.manage',
         'PUT api/v1/waitlist/{waitlistRequest} schedule.manage',
         'POST api/v1/waitlist/{waitlistRequest}/close schedule.manage',
+        'GET api/v1/patients/{patient}/clinical-notes clinical.view',
+        'POST api/v1/patients/{patient}/clinical-notes clinical.write',
+        'PUT api/v1/clinical-notes/{note} clinical.write',
+        'POST api/v1/clinical-notes/{note}/annul clinical.write',
+        'POST api/v1/clinical-notes/{note}/addenda clinical.write',
     ]);
 });
 

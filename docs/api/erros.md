@@ -179,6 +179,25 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 
+### ClinicalRecords (PRD-004)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PATIENT_NOT_FOUND` | `NotFound` | Paciente não encontrado. | O prontuário pedido não é de um paciente ativo da clínica: removido ou de outra clínica (ADR-0004) |
+| `CLINICAL_NOTE_NOT_FOUND` | `NotFound` | Evolução não encontrada. | Evolução ou adendo que não existe ou é de outra clínica |
+| `DATE_INVALID` | `BusinessRule` | Informe uma data válida. | Data do atendimento ausente, que não existe ou fora do formato AAAA-MM-DD, campo `date` |
+| `CLINICAL_NOTE_DATE_IN_FUTURE` | `BusinessRule` | A data do atendimento não pode ser futura. | RN-PRO-001, campo `date` |
+| `CLINICAL_TEXT_REQUIRED` | `BusinessRule` | Escreva o texto da evolução. | RN-PRO-001, campo `text` |
+| `CLINICAL_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo 5.000 caracteres. | RN-PRO-002, campo `text` |
+| `REASON_REQUIRED` | `BusinessRule` | Informe o motivo. | Correção ou anulação sem motivo, campo `reason` (RN-PRO-004, RN-PRO-005) |
+| `REASON_TOO_LONG` | `BusinessRule` | O motivo pode ter no máximo 500 caracteres. | Campo `reason` |
+| `CLINICAL_NOTE_PROFESSIONAL_REQUIRED` | `NotAllowed` | Só profissionais registram evoluções. Registre um adendo numa evolução. | Quem não é Profissional tenta registrar evolução (RN-PRO-001, D-073) |
+| `CLINICAL_NOTE_EDIT_NOT_ALLOWED` | `NotAllowed` | Só quem registrou pode corrigir. Registre um adendo. | Corrigir evolução ou adendo de outro autor (RN-PRO-004, CA-PRO-006) |
+| `CLINICAL_NOTE_LOCKED` | `BusinessRule` | Passaram 24 horas do registro: não dá mais para corrigir. Registre um adendo. | Correção depois de 24 h do registro (RN-PRO-004, RN-PRO-007, CA-PRO-006) |
+| `CLINICAL_NOTE_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só quem registrou ou o titular da conta pode anular. | RN-PRO-005 |
+| `CLINICAL_NOTE_ANNULLED` | `BusinessRule` | Esta evolução foi anulada. | Corrigir, anular de novo ou pôr adendo em registro anulado (RN-PRO-005) |
+| `CLINICAL_NOTE_IS_ADDENDUM` | `BusinessRule` | O adendo vai na evolução, não em outro adendo. | RN-PRO-007 |
+
 ### IdentityAccess (PRD-001)
 
 | `code` | Tipo | Mensagem | Origem |

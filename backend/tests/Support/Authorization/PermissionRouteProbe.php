@@ -55,10 +55,15 @@ final class PermissionRouteProbe
                 continue;
             }
 
-            $caller = IdentityInput::collaboratorOf($account['clinic'], $account['user'], 'sem.'.bin2hex(random_bytes(4)).'@clinica.example');
+            $instance = app($fixture);
+            $caller = $instance instanceof CallerFixture
+                ? $instance->caller($account['clinic'], $account['user'])
+                : IdentityInput::collaboratorOf($account['clinic'], $account['user'], 'sem.'.bin2hex(random_bytes(4)).'@clinica.example');
             self::store($account['clinic'], fn (PermissionStore $store) => $store->revoke($caller, [$permission]));
 
-            $call = app($fixture)->create($account['clinic'], $account['user']);
+            $call = $instance instanceof CallerFixture
+                ? $instance->createFor($account['clinic'], $account['user'], $caller)
+                : $instance->create($account['clinic'], $account['user']);
             $uri = app(UrlGenerator::class)->toRoute($route, $call->parameters, false);
 
             $without = $test->actingAs(CrossTenantProbe::sessionUser($caller))->json($method, $uri, $call->payload);

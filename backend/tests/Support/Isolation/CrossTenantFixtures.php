@@ -7,6 +7,7 @@ namespace Tests\Support\Isolation;
 use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
 use Tests\Support\Isolation\Fixtures\AgendaDaysFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
+use Tests\Support\Isolation\Fixtures\AnnulClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
@@ -14,11 +15,15 @@ use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
+use Tests\Support\Isolation\Fixtures\ClinicalNoteAddendumFixture;
+use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
+use Tests\Support\Isolation\Fixtures\RecordClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
 use Tests\Support\Isolation\Fixtures\RemoveClinicHolidayFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
@@ -75,6 +80,11 @@ final class CrossTenantFixtures
             'PUT api/v1/appointments/{appointment}/status' => AppointmentStatusFixture::class,
             'PUT api/v1/appointments/{appointment}/reminder' => AppointmentReminderFixture::class,
             'PUT api/v1/appointments/{appointment}/note' => AppointmentNoteFixture::class,
+            'GET api/v1/patients/{patient}/clinical-notes' => ClinicalNotesFixture::class,
+            'POST api/v1/patients/{patient}/clinical-notes' => RecordClinicalNoteFixture::class,
+            'PUT api/v1/clinical-notes/{note}' => CorrectClinicalNoteFixture::class,
+            'POST api/v1/clinical-notes/{note}/annul' => AnnulClinicalNoteFixture::class,
+            'POST api/v1/clinical-notes/{note}/addenda' => ClinicalNoteAddendumFixture::class,
         ];
     }
 }

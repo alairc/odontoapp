@@ -12,13 +12,18 @@ use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
 use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
+use Tests\Support\Isolation\Fixtures\AnnulClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
+use Tests\Support\Isolation\Fixtures\ClinicalNoteAddendumFixture;
+use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\RecordClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
 use Tests\Support\Isolation\Fixtures\RemoveClinicHolidayFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
@@ -67,6 +72,11 @@ final class PermissionRouteFixtures
             'POST api/v1/waitlist' => AddWaitlistRequestFixture::class,
             'PUT api/v1/waitlist/{waitlistRequest}' => EditWaitlistRequestFixture::class,
             'POST api/v1/waitlist/{waitlistRequest}/close' => CloseWaitlistRequestFixture::class,
+            'GET api/v1/patients/{patient}/clinical-notes' => ClinicalNotesFixture::class,
+            'POST api/v1/patients/{patient}/clinical-notes' => RecordClinicalNoteFixture::class,
+            'PUT api/v1/clinical-notes/{note}' => CorrectClinicalNoteFixture::class,
+            'POST api/v1/clinical-notes/{note}/annul' => AnnulClinicalNoteFixture::class,
+            'POST api/v1/clinical-notes/{note}/addenda' => ClinicalNoteAddendumFixture::class,
         ];
     }
 }

@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OdontoApp\ClinicalRecords\Infrastructure;
+
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use OdontoApp\ClinicalRecords\Domain\ClinicalNoteRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresClinicalNoteRepository;
+
+/** Wiring of the ClinicalRecords module (ADR-0001 §8). */
+final class ClinicalRecordsServiceProvider extends ServiceProvider
+{
+    /** @var array<class-string, class-string> */
+    public array $singletons = [
+        ClinicalNoteRepository::class => PostgresClinicalNoteRepository::class,
+    ];
+
+    public function boot(): void
+    {
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('api')->prefix('api/v1')->group(__DIR__.'/../Interfaces/Http/routes.php');
+        }
+    }
+}

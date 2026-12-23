@@ -41,6 +41,8 @@ async function fakeStartScreen(page: Page) {
   await page.route('**/api/v1/agenda-preferences', (route) =>
     json(route, 200, { data: { view: 'week', date: null, professional_id: null, side_by_side: [] } }),
   );
+  await page.route('**/api/v1/waitlist', (route) => json(route, 200, { data: [] }));
+  await page.route('**/api/v1/removed-professional-appointments', (route) => json(route, 200, { data: [] }));
   await page.route('**/api/v1/agendas/*/days?*', (route) => {
     const query = new URL(route.request().url()).searchParams;
     const days = [];

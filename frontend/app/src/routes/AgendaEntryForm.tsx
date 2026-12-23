@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { addDays, AGENDA_KEY, dayLabel, longDate, minutesOf, SHORT_WEEKDAYS, shortDate, timeOf, useAgendaDays, weekdayOf } from '../agenda';
 import { busyOf, dayIsOpen, endOptions, freeOf, intervalText, startOptions } from '../agendaTimes';
 import { useApi } from '../api';
-import { PATIENTS_KEY } from '../patients';
+import { PATIENTS_KEY, useMyPermissions } from '../patients';
 import { MIN_SEARCH } from './GlobalSearch';
 import { errorText, useDebounced } from './PatientsPage';
 
@@ -203,6 +203,7 @@ function When({
   onEnd,
   error,
   loading,
+  wholeDay = false,
 }: {
   professionals: Professional[] | null;
   professionalId: string;
@@ -218,6 +219,8 @@ function When({
   error: unknown;
   /** The day is still loading: no time to offer yet, but not "no free time". */
   loading: boolean;
+  /** A whole-day block has no start nor end (RN-AGE-022). */
+  wholeDay?: boolean;
 }) {
   const noTime = starts.length === 0;
   const empty = loading ? 'Carregando…' : 'Sem horário livre';
@@ -236,18 +239,25 @@ function When({
           </Select>
         )}
         <Field label="Data" type="date" value={date} required onChange={(event) => event.target.value && onDate(event.target.value)} error={firstViolation(error, 'date') ?? firstViolation(error, 'from')} />
+        {wholeDay ? null : (
+          <>
         <Select label="Início" value={start === null ? '' : String(start)} disabled={noTime} onChange={(value) => onStart(Number(value))}>
           {noTime ? <option value="">{empty}</option> : starts.map((minutes) => <option key={minutes} value={minutes}>{timeOf(minutes)}</option>)}
         </Select>
         <Select label="Fim" value={end === null ? '' : String(end)} disabled={noTime} onChange={(value) => onEnd(Number(value))}>
           {noTime ? <option value="">—</option> : ends.map((minutes) => <option key={minutes} value={minutes}>{timeOf(minutes)}</option>)}
         </Select>
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-/** The patient of a treatment (RN-PAC-021 autocomplete): at least 3 characters, at most 10 patients. Locked when it comes from a waitlist request. */
+/**
+ * The patient of a treatment (RN-PAC-021 autocomplete): at least 3 characters, at most 10 patients. Locked when it comes from a waitlist request.
+ * With patients.manage, a name typed can be registered on the spot, with the name only (RN-PAC-002); the rest of the record is filled later (T-194).
+ */
 export function PatientPicker({
   patient,
   onPatient,
@@ -260,8 +270,10 @@ export function PatientPicker({
   locked?: boolean;
 }) {
   const api = useApi();
+  const queryClient = useQueryClient();
   const inputId = useId();
   const listId = useId();
+  const permissions = useMyPermissions();
   const [typed, setTyped] = useState('');
   const [active, setActive] = useState(0);
   const term = useDebounced(typed.trim());
@@ -273,6 +285,18 @@ export function PatientPicker({
       if (data === undefined) throw new Error('Resposta vazia de /patients/autocomplete.');
 
       return data.data;
+    },
+  });
+  const register = useMutation({
+    mutationFn: async (name: string): Promise<ChosenPatient> => {
+      const { data } = await api.POST('/patients', { body: { name } });
+      if (data === undefined) throw new Error('Resposta vazia do cadastro do paciente.');
+
+      return { patient_id: data.data.patient_id, name, birth_date: null };
+    },
+    onSuccess: async (created) => {
+      await queryClient.invalidateQueries({ queryKey: PATIENTS_KEY });
+      onPatient(created);
     },
   });
 
@@ -299,6 +323,8 @@ export function PatientPicker({
   const results = term.length >= MIN_SEARCH && term === typed.trim() ? (found.data ?? []) : [];
   const selected = Math.min(active, Math.max(results.length - 1, 0));
   const optionId = (index: number) => `${listId}-${index}`;
+  const newName = typed.trim().replace(/\s+/g, ' ');
+  const canRegister = (permissions.data ?? []).includes('patients.manage') && found.isSuccess && term === typed.trim() && newName.length >= MIN_SEARCH && /\p{L}/u.test(newName);
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -363,6 +389,20 @@ export function PatientPicker({
           ))}
         </ul>
       ) : null}
+      {canRegister ? (
+        <div className="flex flex-col gap-1.5">
+          <Button variant="secondary" busy={register.isPending} onClick={() => register.mutate(newName)}>
+            Cadastrar “{newName}” como paciente novo
+          </Button>
+          {register.isError ? (
+            <span role="alert" className="text-[13px] font-medium text-danger">
+              {firstViolation(register.error, 'name') ?? errorText(register.error)}
+            </span>
+          ) : (
+            <span className="text-xs text-text-muted">Cadastra só com o nome. O resto da ficha fica para depois, na tela do paciente.</span>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -418,6 +458,7 @@ export function AgendaEntryForm({
   const [times, setTimes] = useState(4);
   const [unchecked, setUnchecked] = useState<string[]>([]);
   const [daily, setDaily] = useState(false);
+  const [wholeDay, setWholeDay] = useState(false);
   const [until, setUntil] = useState(addDays(initial.date, 1));
   const [pending, setPending] = useState<Reason[]>([]);
 
@@ -430,6 +471,7 @@ export function AgendaEntryForm({
   const ends = day === undefined || chosenStart === null ? [] : endOptions(day, chosenStart, onlyFree);
   const chosenEnd = end !== null && ends.includes(end) ? end : (ends[0] ?? null);
   const time = chosenStart === null || chosenEnd === null ? null : { date, start: timeOf(chosenStart), end: timeOf(chosenEnd) };
+  const blockWholeDay = kind === 'block' && wholeDay;
 
   /** Any change asks the warnings again: a confirmation is for what the user saw (T-164). */
   const touch = <T,>(set: (value: T) => void) => (value: T) => {
@@ -466,11 +508,11 @@ export function AgendaEntryForm({
       if (kind === 'block') {
         const { data } = await api.POST('/agendas/{professional}/blocks', {
           ...path,
-          body: { from: date, to: daily ? until : null, start: time?.start ?? null, end: time?.end ?? null, reason: reason.trim() || null },
+          body: { from: date, to: daily ? until : null, start: blockWholeDay ? null : (time?.start ?? null), end: blockWholeDay ? null : (time?.end ?? null), reason: reason.trim() || null },
         });
         if (data === undefined) throw new Error('Resposta vazia do bloqueio.');
 
-        return { message: 'Horário bloqueado.', affected: data.affected };
+        return { message: blockWholeDay ? (daily ? 'Dias bloqueados.' : 'Dia bloqueado.') : 'Horário bloqueado.', affected: data.affected };
       }
 
       const base = { ...(time ?? { date, start: '', end: '' }), note: kind === 'treatment' ? note.trim() || null : null, confirmations };
@@ -514,7 +556,7 @@ export function AgendaEntryForm({
   });
   const refused = save.isError && !(isApiError(save.error) && save.error.code === 'CONFIRMATION_REQUIRED');
 
-  const timeText = time === null ? 'sem horário' : `${time.start}–${time.end}`;
+  const timeText = blockWholeDay ? 'dia inteiro' : time === null ? 'sem horário' : `${time.start}–${time.end}`;
   const summary =
     kind === 'treatment'
       ? `${patient?.name ?? 'Escolha o paciente'} · ${dayShort(date)} · ${timeText}${repeat ? ` · repete ${times} vezes` : ''}`
@@ -534,7 +576,7 @@ export function AgendaEntryForm({
         : kind === 'commitment'
           ? 'Criar compromisso'
           : 'Bloquear horário';
-  const blocked = time === null || (kind === 'treatment' && repeat && (preview.data === undefined || toBook === 0));
+  const blocked = (time === null && !blockWholeDay) || (kind === 'treatment' && repeat && (preview.data === undefined || toBook === 0));
 
   return (
     <Modal
@@ -606,6 +648,7 @@ export function AgendaEntryForm({
             onEnd={touch(setEnd)}
             error={save.error}
             loading={day === undefined}
+            wholeDay={blockWholeDay}
           />
 
           {kind === 'commitment' ? (
@@ -623,6 +666,7 @@ export function AgendaEntryForm({
 
           {kind === 'block' ? (
             <Box>
+              <Switch label="Dia inteiro" hint="Fecha o expediente todo, sem escolher início e fim." checked={wholeDay} onChange={setWholeDay} />
               <Switch label="Bloquear vários dias seguidos" checked={daily} onChange={setDaily} />
               {daily ? <Field label="Até" type="date" value={until} min={addDays(date, 1)} onChange={(event) => event.target.value && setUntil(event.target.value)} error={firstViolation(save.error, 'to')} /> : null}
               <Help>Se já houver agendamentos nesse horário, o bloqueio é criado e mostramos a lista para remarcar.</Help>

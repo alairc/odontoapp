@@ -218,6 +218,69 @@ describe('RN-AGE-010: new treatment', () => {
   });
 });
 
+describe('RN-PAC-002: quick registration of a patient while booking (T-194)', () => {
+  const JULIANA_ID = '0193b4c2-0000-7000-8000-0000000000p9';
+
+  it('RN-PAC-002: a name not found is registered with the name only and chosen for the treatment', async () => {
+    const fake = renderAgenda({
+      keys: [...AGENDA_KEYS, 'patients.manage'],
+      handlers: {
+        'GET /patients/autocomplete': () => Response.json({ data: [] }),
+        'POST /patients': () => Response.json({ data: { patient_id: JULIANA_ID } }, { status: 201 }),
+        [`POST /agendas/${MARIA.id}/appointments`]: async (request) => created((await bodyOf(request)) as Record<string, unknown>),
+      },
+    });
+
+    const dialog = await clickGridAt(THURSDAY, '09:30');
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Paciente' }), '  Juliana   Prado ');
+    expect(await within(dialog).findByText('Nenhum paciente encontrado.')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cadastrar “Juliana Prado” como paciente novo' }));
+
+    expect(await within(dialog).findByRole('button', { name: 'Trocar paciente' })).toBeInTheDocument();
+    expect(within(dialog).getByText('Juliana Prado · qui 10/12 · 09:30–10:00')).toBeInTheDocument();
+    expect(await bodyOf(requestsTo(fake.requests, 'POST', '/patients')[0])).toEqual({ name: 'Juliana Prado' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Agendar' }));
+
+    expect(await screen.findByText('Atendimento agendado.')).toBeInTheDocument();
+    expect(await bodyOf(requestsTo(fake.requests, 'POST', `/agendas/${MARIA.id}/appointments`)[0])).toMatchObject({ patient_id: JULIANA_ID });
+  });
+
+  it('RN-PAC-001: a name too short is refused with the reason and nothing is chosen', async () => {
+    renderAgenda({
+      keys: [...AGENDA_KEYS, 'patients.manage'],
+      handlers: {
+        'GET /patients/autocomplete': () => Response.json({ data: [] }),
+        'POST /patients': () => problem(422, 'VALIDATION_FAILED', 'Dados inválidos.', [{ field: 'name', code: 'NAME_TOO_SHORT', message: 'O nome precisa ter pelo menos 5 caracteres.' }]),
+      },
+    });
+
+    const dialog = await clickGridAt(THURSDAY, '09:30');
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Paciente' }), 'Bia');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Cadastrar “Bia” como paciente novo' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('O nome precisa ter pelo menos 5 caracteres.');
+    expect(within(dialog).queryByRole('button', { name: 'Trocar paciente' })).not.toBeInTheDocument();
+  });
+
+  it('RN-IAM-020: without patients.manage there is no quick registration', async () => {
+    renderAgenda({ handlers: { 'GET /patients/autocomplete': () => Response.json({ data: [] }) } });
+
+    const dialog = await clickGridAt(THURSDAY, '09:30');
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Paciente' }), 'Juliana Prado');
+    expect(await within(dialog).findByText('Nenhum paciente encontrado.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /Cadastrar/ })).not.toBeInTheDocument();
+  });
+
+  it('RN-PAC-002: a CPF or phone typed is not offered as a name', async () => {
+    renderAgenda({ keys: [...AGENDA_KEYS, 'patients.manage'], handlers: { 'GET /patients/autocomplete': () => Response.json({ data: [] }) } });
+
+    const dialog = await clickGridAt(THURSDAY, '09:30');
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Paciente' }), '11 98765-4321');
+    expect(await within(dialog).findByText('Nenhum paciente encontrado.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /Cadastrar/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('RN-AGE-017: repeated treatment with a preview', () => {
   it('RN-AGE-017: the preview shows each date; a date unchecked is left out of the series', async () => {
     const preview: SeriesPreview = {
@@ -315,6 +378,40 @@ describe('RN-AGE-011: commitments and blocks', () => {
     expect(notice).toHaveTextContent('Um agendamento ficou sob o bloqueio. Remarque ou cancele:');
     expect(notice).toHaveTextContent('Qua 09/12/2026 · 13:00–14:00Carlos Eduardo Nunes (Agendado)');
     expect(await bodyOf(requestsTo(fake.requests, 'POST', `/agendas/${MARIA.id}/blocks`)[0])).toEqual({ from: TODAY, to: null, start: '13:00', end: '13:30', reason: 'Congresso de ortodontia' });
+  });
+
+  it('RN-AGE-022: a whole-day block goes without start and end, over several days', async () => {
+    const fake = renderAgenda({
+      handlers: {
+        [`POST /agendas/${MARIA.id}/blocks`]: () =>
+          Response.json({ data: { id: 'b3', professional_id: MARIA.id, from: THURSDAY, to: '2026-12-11', start: null, end: null, reason: 'Férias' }, affected: [] }, { status: 201 }),
+      },
+    });
+
+    const dialog = await clickGridAt(THURSDAY, '09:00');
+    await userEvent.click(within(dialog).getByRole('radio', { name: /Bloquear horário/ }));
+    await userEvent.type(within(dialog).getByLabelText('Motivo (opcional)'), 'Férias');
+    await userEvent.click(within(dialog).getByRole('switch', { name: /Dia inteiro/ }));
+    expect(within(dialog).queryByLabelText('Início')).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Fim')).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Bloquear vários dias seguidos' }));
+    expect(within(dialog).getByText('Bloqueio: Férias · 10/12 a 11/12 · dia inteiro')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Bloquear horário' }));
+
+    expect(await screen.findByText('Dias bloqueados.')).toBeInTheDocument();
+    expect(await bodyOf(requestsTo(fake.requests, 'POST', `/agendas/${MARIA.id}/blocks`)[0])).toEqual({ from: THURSDAY, to: '2026-12-11', start: null, end: null, reason: 'Férias' });
+  });
+
+  it('RN-AGE-022: turning the whole day off brings back start and end', async () => {
+    renderAgenda();
+
+    const dialog = await clickGridAt(THURSDAY, '09:00');
+    await userEvent.click(within(dialog).getByRole('radio', { name: /Bloquear horário/ }));
+    const wholeDay = within(dialog).getByRole('switch', { name: /Dia inteiro/ });
+    await userEvent.click(wholeDay);
+    await userEvent.click(wholeDay);
+    expect(within(dialog).getByLabelText('Início')).toHaveDisplayValue('09:00');
+    expect(within(dialog).getByText(/· 09:00–09:30$/)).toBeInTheDocument();
   });
 
   it('RN-AGE-048: blocking asks schedule.configure; without schedule.manage there is no new entry at all', async () => {

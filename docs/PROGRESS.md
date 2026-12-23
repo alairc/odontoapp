@@ -468,3 +468,5 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-19 — Fase 3, entrega 1, passo 3: lista paginada por cursor, busca (nome sem acento, CPF, celular, telefone, e-mail) e autocomplete de pacientes; T-146 a T-148.
 - 2026-12-19 — Fase 3, entrega 1, passo 4: exclusão lógica de paciente (RN-PAC-030), `patients.patient_removed.v1`; T-149 e T-150 aprovadas. Entrega 1 (back-end de Patients) concluída.
 - 2026-12-19 — Fase 3, entrega 2: telas de pacientes (lista, cadastro, edição, ficha, exclusão) e busca global Ctrl+K; rota `GET /professionals`; T-151 a T-153.
+- 2026-12-23 — `make ci` passa a rodar `make migrate` logo depois do `make up`. Com `CI=1`, o banco de desenvolvimento fica em tmpfs e começa vazio, e o e2e de login contra o backend real (T-122) recebia 500 ("schema identity does not exist"). Antes, o teste só passava quando o banco local já estava migrado.
+- 2026-12-23 — `feat/fase-2-identidade-clinicas` (até `d3cbc65`, com a correção do `make ci`) mesclada aqui antes do push e do PR da fase 3; conflito só nesta lista.

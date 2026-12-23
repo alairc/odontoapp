@@ -492,6 +492,76 @@ export interface ClinicHolidayInput {
   blocks_agenda: boolean;
 }
 
+/** An earlier text of an evolution or addendum, replaced by a correction (RN-PRO-004). */
+export interface ClinicalNoteVersion {
+  number: number;
+  date: string | null;
+  text: string;
+  replaced_by: string;
+  replaced_by_name: string | null;
+  replaced_at: string;
+  reason: string;
+}
+
+/** An evolution or addendum (RN-PRO-001 to 007); an evolution carries its addenda. */
+export interface ClinicalNote {
+  id: string;
+  patient_id: string;
+  kind: 'evolution' | 'addendum';
+  addendum_of: string | null;
+  appointment: { id: string; starts_at: string } | null;
+  date: string | null;
+  text: string;
+  author_id: string;
+  author_name: string | null;
+  recorded_at: string;
+  editable_until: string;
+  corrected: boolean;
+  versions: ClinicalNoteVersion[];
+  annulled: { by: string; by_name: string | null; at: string; reason: string } | null;
+  may_correct: boolean;
+  may_annul: boolean;
+  may_add_addendum: boolean;
+  version: number;
+  addenda?: ClinicalNote[];
+}
+
+export interface RecordClinicalNoteInput {
+  date: string;
+  text: string;
+  appointment_id: string | null;
+}
+
+export interface CorrectClinicalNoteInput {
+  version: number;
+  date: string | null;
+  text: string;
+  reason: string;
+}
+
+/** An appointment of the patient on a day, to link the evolution (RN-PRO-006). */
+export interface NoteAppointment {
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  status: 'scheduled' | 'confirmed' | 'attended';
+  professional_id: string;
+  professional_name: string | null;
+}
+
+/** A category of evolution templates (RN-PRO-003). */
+export interface NoteTemplateCategory {
+  id: string;
+  name: string;
+  phrases: string[];
+  version: number;
+}
+
+export interface NoteTemplateCategoryInput {
+  name: string;
+  phrases: string[];
+}
+
 /** GET removed-professional-appointments (RN-AGE-047, T-187). */
 export interface RemovedProfessionalAppointments {
   professional_id: string;
@@ -505,6 +575,9 @@ type InvitationPath = PathParams<{ invitation: string }>;
 type AppointmentPath = PathParams<{ appointment: string }>;
 type ProfessionalPath = PathParams<{ professional: string }>;
 type HolidayPath = PathParams<{ holiday: string }>;
+type NotePath = PathParams<{ note: string }>;
+type CategoryPath = PathParams<{ category: string }>;
+type NoteAppointmentsParams = { query: { date: string }; header?: never; path: { patient: string }; cookie?: never };
 type HolidaysParams = QueryParams<{ from: string; to: string }>;
 type WaitlistPath = PathParams<{ waitlistRequest: string }>;
 type SideBySideParams = QueryParams<{ date: string; 'professionals[]': string[] }>;
@@ -611,6 +684,25 @@ export interface ApiPaths {
   };
   '/clinic-holidays/{holiday}': { parameters: HolidayPath; delete: Bare<{ 204: Empty }, HolidayPath> };
   '/removed-professional-appointments': { parameters: NoParams; get: Get<{ 200: Json<{ data: RemovedProfessionalAppointments[] }> }> };
+  '/patients/{patient}/clinical-notes': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: ClinicalNote[] }> }, PatientPath>;
+    post: Send<RecordClinicalNoteInput, { 201: Json<{ data: ClinicalNote }> }, PatientPath>;
+  };
+  '/patients/{patient}/clinical-notes/appointments': { parameters: NoteAppointmentsParams; get: Get<{ 200: Json<{ data: NoteAppointment[] }> }, NoteAppointmentsParams> };
+  '/clinical-notes/{note}': { parameters: NotePath; put: Send<CorrectClinicalNoteInput, { 200: Json<{ data: ClinicalNote }> }, NotePath> };
+  '/clinical-notes/{note}/annul': { parameters: NotePath; post: Send<{ version: number; reason: string }, { 200: Json<{ data: ClinicalNote }> }, NotePath> };
+  '/clinical-notes/{note}/addenda': { parameters: NotePath; post: Send<{ text: string }, { 201: Json<{ data: ClinicalNote }> }, NotePath> };
+  '/note-templates': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: NoteTemplateCategory[] }> }>;
+    post: Send<NoteTemplateCategoryInput, { 201: Json<{ data: NoteTemplateCategory }> }>;
+  };
+  '/note-templates/{category}': {
+    parameters: CategoryPath;
+    put: Send<NoteTemplateCategoryInput & { version: number }, { 200: Json<{ data: NoteTemplateCategory }> }, CategoryPath>;
+    delete: Send<{ version: number }, { 204: Empty }, CategoryPath>;
+  };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
 }
 

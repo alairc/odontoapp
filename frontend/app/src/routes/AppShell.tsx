@@ -227,6 +227,7 @@ export const SETTINGS_TABS = [
   { label: 'Usuários', to: '/configuracoes/usuarios' },
   { label: 'Horários da agenda', to: '/configuracoes/horarios' },
   { label: 'Feriados', to: '/configuracoes/feriados' },
+  { label: 'Modelos do prontuário', to: '/configuracoes/modelos-prontuario' },
   { label: 'Dados da clínica', to: '/configuracoes/clinica' },
 ] as const;
 

@@ -4,6 +4,8 @@ import { AgendaPage } from './routes/AgendaPage';
 import { AppShell, SettingsLayout } from './routes/AppShell';
 import { ClinicDataPage, CLINIC_DATA_PATH } from './routes/ClinicDataPage';
 import { HolidaysPage, HOLIDAYS_PATH } from './routes/HolidaysPage';
+import { NoteTemplatesPage } from './routes/NoteTemplatesPage';
+import { NOTE_TEMPLATES_PATH } from './clinical';
 import { WorkingHoursPage, WORKING_HOURS_PATH } from './routes/WorkingHoursPage';
 import { InvitationPage, INVITATION_PATH } from './routes/InvitationPage';
 import { LoginPage } from './routes/LoginPage';
@@ -82,6 +84,7 @@ const clinicRoute = createRoute({
 
 const workingHoursRoute = createRoute({ getParentRoute: () => settingsRoute, path: WORKING_HOURS_PATH, component: WorkingHoursPage });
 const holidaysRoute = createRoute({ getParentRoute: () => settingsRoute, path: HOLIDAYS_PATH, component: HolidaysPage });
+const noteTemplatesRoute = createRoute({ getParentRoute: () => settingsRoute, path: NOTE_TEMPLATES_PATH, component: NoteTemplatesPage });
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
@@ -89,7 +92,7 @@ const routeTree = rootRoute.addChildren([
   recoverRoute,
   resetRoute,
   suspendedRoute,
-  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, workingHoursRoute, holidaysRoute, clinicRoute])]),
+  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

@@ -2,11 +2,14 @@ import type { Patient } from '@odontoapp/api-client';
 import { Card, ErrorBox, Notice, Tag } from '@odontoapp/ui';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
-import { initials } from '../currentUser';
+import { clinicNow, useNow } from '../agenda';
+import { CLINICAL_VIEW, CLINICAL_WRITE } from '../clinical';
+import { initials, useCurrentUser } from '../currentUser';
 import { birthLine, formatCep, formatInstant, formatPhone, GENDER_LABELS, MARITAL_LABELS, maskCpf, useMyPermissions, useProfessionals } from '../patients';
 import { usePatient } from './PatientFormPage';
 import { errorText, RemovePatientDialog } from './PatientsPage';
 import { Icon } from './brand';
+import { ClinicalNotesTab } from './ClinicalNotesTab';
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
@@ -39,14 +42,21 @@ function addressText(patient: Patient): { street: string; city: string } {
   return { street: street || NONE, city: city || NONE };
 }
 
-/** The record of a patient (RN-PAC-023): the basic data; the clinical tabs come with their modules. */
+/**
+ * The record of a patient (RN-PAC-023): the basic data and, for whoever has
+ * clinical.view, the tab Evoluções (prototype FichaPaciente); the other
+ * clinical tabs come with their deliveries.
+ */
 export function PatientRecordPage() {
   const { patientId } = useParams({ strict: false }) as { patientId: string };
   const navigate = useNavigate();
   const patient = usePatient(patientId);
   const professionals = useProfessionals();
   const permissions = useMyPermissions();
+  const me = useCurrentUser();
+  const now = useNow();
   const [removing, setRemoving] = useState(false);
+  const [tab, setTab] = useState<'evo' | 'dad'>('evo');
   const keys = permissions.data ?? [];
 
   if (patient.isPending) {
@@ -77,6 +87,49 @@ export function PatientRecordPage() {
   const cpf = record.cpf === null ? null : maskCpf(record.cpf);
   const summary = [birthLine(record.age, record.birth_date), cpf === null ? null : `CPF ${cpf}`, `Dentista de referência: ${dentist}`].filter(Boolean).join(' · ');
   const address = addressText(record);
+  const timeZone = me.data?.timeZone ?? 'America/Sao_Paulo';
+  const clinical = keys.includes(CLINICAL_VIEW);
+  const dataCard = (
+      <Card aria-labelledby="pf-dados" className="flex flex-col gap-4 px-5 py-[18px]">
+          <h2 id="pf-dados" className="m-0 text-lg font-semibold">
+            Dados
+          </h2>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3.5">
+            <Group id="pf-contato" title="Contato">
+              <Fact term="Celular">{record.mobile === null ? NONE : formatPhone(record.mobile)}</Fact>
+              <Fact term="Telefone">{record.phone === null ? NONE : formatPhone(record.phone)}</Fact>
+              <Fact term="E-mail">{or(record.email)}</Fact>
+            </Group>
+            <Group id="pf-documentos" title="Documentos">
+              <Fact term="CPF">{or(cpf)}</Fact>
+              <Fact term="RG">{or(record.rg)}</Fact>
+            </Group>
+            <Group id="pf-pessoais" title="Dados pessoais">
+              <Fact term="Gênero">{record.gender === null ? NONE : GENDER_LABELS[record.gender]}</Fact>
+              <Fact term="Estado civil">{record.marital_status === null ? NONE : MARITAL_LABELS[record.marital_status]}</Fact>
+            </Group>
+            <Group id="pf-endereco" title="Endereço">
+              <Fact term="Endereço">{address.street}</Fact>
+              <Fact term="Cidade">{address.city}</Fact>
+            </Group>
+            <Group id="pf-atendimento" title="Atendimento">
+              <Fact term="Dentista de referência">{dentist}</Fact>
+              <Fact term="Profissão">{or(record.profession)}</Fact>
+              <Fact term="Indicação">{or(record.referral)}</Fact>
+            </Group>
+            {record.guardian === null ? null : (
+              <Group id="pf-responsavel" title="Responsável legal">
+                <Fact term="Nome">{or(record.guardian.name)}</Fact>
+                <Fact term="CPF">{or(record.guardian.cpf === null ? null : maskCpf(record.guardian.cpf))}</Fact>
+                <Fact term="Parentesco">{or(record.guardian.relationship)}</Fact>
+              </Group>
+            )}
+          </div>
+          <span className="text-xs text-text-muted">
+            Cadastrado em {formatInstant(record.registered_at)} · última alteração em {formatInstant(record.updated_at)}
+          </span>
+        </Card>
+  );
   const button = 'inline-flex h-11 items-center gap-1.5 rounded-control px-4 text-sm no-underline wide:h-[38px]';
 
   return (
@@ -119,45 +172,36 @@ export function PatientRecordPage() {
         )}
       </Card>
 
-      <Card aria-labelledby="pf-dados" className="flex flex-col gap-4 px-5 py-[18px]">
-        <h2 id="pf-dados" className="m-0 text-lg font-semibold">
-          Dados
-        </h2>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3.5">
-          <Group id="pf-contato" title="Contato">
-            <Fact term="Celular">{record.mobile === null ? NONE : formatPhone(record.mobile)}</Fact>
-            <Fact term="Telefone">{record.phone === null ? NONE : formatPhone(record.phone)}</Fact>
-            <Fact term="E-mail">{or(record.email)}</Fact>
-          </Group>
-          <Group id="pf-documentos" title="Documentos">
-            <Fact term="CPF">{or(cpf)}</Fact>
-            <Fact term="RG">{or(record.rg)}</Fact>
-          </Group>
-          <Group id="pf-pessoais" title="Dados pessoais">
-            <Fact term="Gênero">{record.gender === null ? NONE : GENDER_LABELS[record.gender]}</Fact>
-            <Fact term="Estado civil">{record.marital_status === null ? NONE : MARITAL_LABELS[record.marital_status]}</Fact>
-          </Group>
-          <Group id="pf-endereco" title="Endereço">
-            <Fact term="Endereço">{address.street}</Fact>
-            <Fact term="Cidade">{address.city}</Fact>
-          </Group>
-          <Group id="pf-atendimento" title="Atendimento">
-            <Fact term="Dentista de referência">{dentist}</Fact>
-            <Fact term="Profissão">{or(record.profession)}</Fact>
-            <Fact term="Indicação">{or(record.referral)}</Fact>
-          </Group>
-          {record.guardian === null ? null : (
-            <Group id="pf-responsavel" title="Responsável legal">
-              <Fact term="Nome">{or(record.guardian.name)}</Fact>
-              <Fact term="CPF">{or(record.guardian.cpf === null ? null : maskCpf(record.guardian.cpf))}</Fact>
-              <Fact term="Parentesco">{or(record.guardian.relationship)}</Fact>
-            </Group>
+      {clinical ? (
+        <Card className="overflow-hidden">
+          <div role="tablist" aria-label="Seções da ficha" className="flex gap-1 overflow-x-auto border-b border-[#EEF2F5] px-3 pt-2">
+            {(
+              [
+                ['evo', 'Evoluções'],
+                ['dad', 'Dados'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className={`-mb-px min-h-11 border-0 border-b-2 bg-transparent px-3.5 text-sm ${tab === key ? 'border-primary font-semibold text-primary-strong' : 'border-transparent font-medium text-neutral-strong hover:text-text'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {tab === 'evo' ? (
+            <ClinicalNotesTab patientId={record.patient_id} canRecord={!removed && keys.includes(CLINICAL_WRITE) && me.data?.user.kind === 'professional'} clock={{ timeZone, now }} today={clinicNow(timeZone, now).date} />
+          ) : (
+            dataCard
           )}
-        </div>
-        <span className="text-xs text-text-muted">
-          Cadastrado em {formatInstant(record.registered_at)} · última alteração em {formatInstant(record.updated_at)}
-        </span>
-      </Card>
+        </Card>
+      ) : (
+        dataCard
+      )}
 
       {removing ? <RemovePatientDialog patient={record} onClose={() => setRemoving(false)} onRemoved={() => void navigate({ to: '/pacientes' })} /> : null}
     </>

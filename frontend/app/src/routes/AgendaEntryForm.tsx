@@ -7,6 +7,7 @@ import { busyOf, dayIsOpen, endOptions, freeOf, intervalText, startOptions } fro
 import { useApi } from '../api';
 import { PATIENTS_KEY, useMyPermissions } from '../patients';
 import { MIN_SEARCH } from './GlobalSearch';
+import { QuickPatientForm } from './QuickPatientForm';
 import { errorText, useDebounced } from './PatientsPage';
 
 type Kind = 'treatment' | 'commitment' | 'block';
@@ -256,7 +257,7 @@ function When({
 
 /**
  * The patient of a treatment (RN-PAC-021 autocomplete): at least 3 characters, at most 10 patients. Locked when it comes from a waitlist request.
- * With patients.manage, a name typed can be registered on the spot, with the name only (RN-PAC-002); the rest of the record is filled later (T-194).
+ * With patients.manage, a name typed can be registered on the spot in a short form (prototype CadastroRapido, RN-PAC-002); the rest of the record is filled later (T-194).
  */
 export function PatientPicker({
   patient,
@@ -270,11 +271,12 @@ export function PatientPicker({
   locked?: boolean;
 }) {
   const api = useApi();
-  const queryClient = useQueryClient();
   const inputId = useId();
   const listId = useId();
   const permissions = useMyPermissions();
   const [typed, setTyped] = useState('');
+  const [quickName, setQuickName] = useState<string | null>(null);
+  const [registered, setRegistered] = useState(false);
   const [active, setActive] = useState(0);
   const term = useDebounced(typed.trim());
   const found = useQuery({
@@ -287,18 +289,11 @@ export function PatientPicker({
       return data.data;
     },
   });
-  const register = useMutation({
-    mutationFn: async (name: string): Promise<ChosenPatient> => {
-      const { data } = await api.POST('/patients', { body: { name } });
-      if (data === undefined) throw new Error('Resposta vazia do cadastro do paciente.');
-
-      return { patient_id: data.data.patient_id, name, birth_date: null };
-    },
-    onSuccess: async (created) => {
-      await queryClient.invalidateQueries({ queryKey: PATIENTS_KEY });
-      onPatient(created);
-    },
-  });
+  const choose = (chosen: ChosenPatient, created: boolean) => {
+    setQuickName(null);
+    setRegistered(created);
+    onPatient(chosen);
+  };
 
   if (patient !== null) {
     return (
@@ -310,14 +305,29 @@ export function PatientPicker({
             {patient.birth_date ? <span className="text-[12.5px] text-text-muted">nasc. {shortDate(patient.birth_date)}</span> : null}
           </span>
           {locked ? null : (
-            <Button variant="secondary" onClick={() => onPatient(null)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setRegistered(false);
+                onPatient(null);
+              }}
+            >
               Trocar paciente
             </Button>
           )}
         </div>
+        {registered ? (
+          <span role="status" className="text-[13.5px] text-success-strong">
+            Paciente cadastrado. O resto da ficha pode ser completado depois.
+          </span>
+        ) : null}
         {error ? <span className="text-[13px] font-medium text-danger">{error}</span> : null}
       </div>
     );
+  }
+
+  if (quickName !== null) {
+    return <QuickPatientForm initialName={quickName} onCreated={(created) => choose(created, true)} onUse={(existing) => choose(existing, false)} onBack={() => setQuickName(null)} />;
   }
 
   const results = term.length >= MIN_SEARCH && term === typed.trim() ? (found.data ?? []) : [];
@@ -391,16 +401,10 @@ export function PatientPicker({
       ) : null}
       {canRegister ? (
         <div className="flex flex-col gap-1.5">
-          <Button variant="secondary" busy={register.isPending} onClick={() => register.mutate(newName)}>
-            Cadastrar “{newName}” como paciente novo
+          <Button variant="secondary" onClick={() => setQuickName(newName)}>
+            Cadastrar “{newName}” como novo paciente
           </Button>
-          {register.isError ? (
-            <span role="alert" className="text-[13px] font-medium text-danger">
-              {firstViolation(register.error, 'name') ?? errorText(register.error)}
-            </span>
-          ) : (
-            <span className="text-xs text-text-muted">Cadastra só com o nome. O resto da ficha fica para depois, na tela do paciente.</span>
-          )}
+          <span className="text-xs text-text-muted">Cadastro rápido, sem sair do agendamento.</span>
         </div>
       ) : null}
     </div>

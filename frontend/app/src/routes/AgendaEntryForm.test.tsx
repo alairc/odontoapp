@@ -220,10 +220,19 @@ describe('RN-AGE-010: new treatment', () => {
 
 describe('RN-PAC-002: quick registration of a patient while booking (T-194)', () => {
   const JULIANA_ID = '0193b4c2-0000-7000-8000-0000000000p9';
+  const QUICK_KEYS = [...AGENDA_KEYS, 'patients.manage'];
 
-  it('RN-PAC-002: a name not found is registered with the name only and chosen for the treatment', async () => {
+  async function openQuickForm(dialog: HTMLElement, typed: string, name: string) {
+    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Paciente' }), typed);
+    expect(await within(dialog).findByText('Nenhum paciente encontrado.')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: `Cadastrar “${name}” como novo paciente` }));
+
+    return within(dialog).getByRole('region', { name: 'Cadastro rápido de paciente' });
+  }
+
+  it('RN-PAC-002: a name not found opens the quick form with it; the patient registered is chosen for the treatment', async () => {
     const fake = renderAgenda({
-      keys: [...AGENDA_KEYS, 'patients.manage'],
+      keys: QUICK_KEYS,
       handlers: {
         'GET /patients/autocomplete': () => Response.json({ data: [] }),
         'POST /patients': () => Response.json({ data: { patient_id: JULIANA_ID } }, { status: 201 }),
@@ -232,34 +241,58 @@ describe('RN-PAC-002: quick registration of a patient while booking (T-194)', ()
     });
 
     const dialog = await clickGridAt(THURSDAY, '09:30');
-    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Paciente' }), '  Juliana   Prado ');
-    expect(await within(dialog).findByText('Nenhum paciente encontrado.')).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Cadastrar “Juliana Prado” como paciente novo' }));
+    const form = await openQuickForm(dialog, '  Juliana   Prado ', 'Juliana Prado');
+    expect(within(form).getByLabelText(/Nome completo/)).toHaveValue('Juliana Prado');
+    await userEvent.type(within(form).getByLabelText('Celular'), '(11) 91234-5678');
+    await userEvent.type(within(form).getByLabelText('Data de nascimento'), '22/08/1979');
+    await userEvent.click(within(form).getByRole('button', { name: 'Cadastrar e usar no agendamento' }));
 
-    expect(await within(dialog).findByRole('button', { name: 'Trocar paciente' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Juliana Prado · qui 10/12 · 09:30–10:00')).toBeInTheDocument();
-    expect(await bodyOf(requestsTo(fake.requests, 'POST', '/patients')[0])).toEqual({ name: 'Juliana Prado' });
+    expect(await within(dialog).findByText('Paciente cadastrado. O resto da ficha pode ser completado depois.')).toBeInTheDocument();
+    expect(within(dialog).getByText('nasc. 22/08/1979')).toBeInTheDocument();
+    expect(await bodyOf(requestsTo(fake.requests, 'POST', '/patients')[0])).toEqual({ name: 'Juliana Prado', mobile: '(11) 91234-5678', birth_date: '1979-08-22', cpf: null });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Agendar' }));
 
     expect(await screen.findByText('Atendimento agendado.')).toBeInTheDocument();
     expect(await bodyOf(requestsTo(fake.requests, 'POST', `/agendas/${MARIA.id}/appointments`)[0])).toMatchObject({ patient_id: JULIANA_ID });
   });
 
-  it('RN-PAC-001: a name too short is refused with the reason and nothing is chosen', async () => {
-    renderAgenda({
-      keys: [...AGENDA_KEYS, 'patients.manage'],
+  it('RN-PAC-003: a CPF already registered shows every broken field and offers the patient who has it', async () => {
+    const fake = renderAgenda({
+      keys: QUICK_KEYS,
       handlers: {
-        'GET /patients/autocomplete': () => Response.json({ data: [] }),
-        'POST /patients': () => problem(422, 'VALIDATION_FAILED', 'Dados inválidos.', [{ field: 'name', code: 'NAME_TOO_SHORT', message: 'O nome precisa ter pelo menos 5 caracteres.' }]),
+        'GET /patients/autocomplete': (request) => Response.json({ data: new URL(request.url).searchParams.get('q') === '52998224725' ? [MARIANA] : [] }),
+        'POST /patients': () =>
+          problem(422, 'VALIDATION_FAILED', 'Dados inválidos.', [
+            { field: 'name', code: 'NAME_TOO_SHORT', message: 'O nome precisa ter pelo menos 5 caracteres.' },
+            { field: 'cpf', code: 'PATIENT_CPF_DUPLICATED', message: 'Este CPF já é do paciente Mariana Lopes.' },
+          ]),
       },
     });
 
     const dialog = await clickGridAt(THURSDAY, '09:30');
-    await userEvent.type(within(dialog).getByRole('combobox', { name: 'Paciente' }), 'Bia');
-    await userEvent.click(await within(dialog).findByRole('button', { name: 'Cadastrar “Bia” como paciente novo' }));
+    const form = await openQuickForm(dialog, 'Bia', 'Bia');
+    await userEvent.type(within(form).getByLabelText('CPF'), '529.982.247-25');
+    await userEvent.click(within(form).getByRole('button', { name: 'Cadastrar e usar no agendamento' }));
 
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('O nome precisa ter pelo menos 5 caracteres.');
-    expect(within(dialog).queryByRole('button', { name: 'Trocar paciente' })).not.toBeInTheDocument();
+    expect(await within(form).findByText('Não foi possível cadastrar. Corrija 2 campos.')).toBeInTheDocument();
+    expect(within(form).getByText('O nome precisa ter pelo menos 5 caracteres.')).toBeInTheDocument();
+    expect(within(form).getByText('Este CPF já é do paciente Mariana Lopes.')).toBeInTheDocument();
+    await userEvent.click(await within(form).findByRole('button', { name: 'Agendar para Mariana Lopes' }));
+
+    expect(within(dialog).getByText('Mariana Lopes · qui 10/12 · 09:30–10:00')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Paciente cadastrado/)).not.toBeInTheDocument();
+    expect(requestsTo(fake.requests, 'POST', '/patients')).toHaveLength(1);
+  });
+
+  it('RN-PAC-002: going back from the quick form keeps the search and registers nothing', async () => {
+    const fake = renderAgenda({ keys: QUICK_KEYS, handlers: { 'GET /patients/autocomplete': () => Response.json({ data: [] }) } });
+
+    const dialog = await clickGridAt(THURSDAY, '09:30');
+    const form = await openQuickForm(dialog, 'Juliana Prado', 'Juliana Prado');
+    await userEvent.click(within(form).getByRole('button', { name: 'Voltar à busca' }));
+
+    expect(within(dialog).getByRole('combobox', { name: 'Paciente' })).toHaveValue('Juliana Prado');
+    expect(requestsTo(fake.requests, 'POST', '/patients')).toHaveLength(0);
   });
 
   it('RN-IAM-020: without patients.manage there is no quick registration', async () => {
@@ -272,7 +305,7 @@ describe('RN-PAC-002: quick registration of a patient while booking (T-194)', ()
   });
 
   it('RN-PAC-002: a CPF or phone typed is not offered as a name', async () => {
-    renderAgenda({ keys: [...AGENDA_KEYS, 'patients.manage'], handlers: { 'GET /patients/autocomplete': () => Response.json({ data: [] }) } });
+    renderAgenda({ keys: QUICK_KEYS, handlers: { 'GET /patients/autocomplete': () => Response.json({ data: [] }) } });
 
     const dialog = await clickGridAt(THURSDAY, '09:30');
     await userEvent.type(within(dialog).getByRole('combobox', { name: 'Paciente' }), '11 98765-4321');

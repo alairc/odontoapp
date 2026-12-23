@@ -80,6 +80,7 @@ RN-AGE-001 cada profissional tem a própria agenda
 RN-AGE-002 grade com dias, expediente e duração do slot; padrão seg-sex 08-19, 30 min
 RN-AGE-003 início e fim nos slots da grade; fim depois do início
 RN-AGE-004 horário final exclusivo
+RN-AGE-005 começa e termina no mesmo dia
 RN-AGE-006 sábado e domingo possíveis, horário próprio por dia
 RN-AGE-007 grade nova não mexe nos agendamentos e lista os que ficaram fora
 RN-AGE-010 sem dois agendamentos ativos sobrepostos na mesma agenda, seguro contra concorrência

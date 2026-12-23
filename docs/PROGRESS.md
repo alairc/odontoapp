@@ -575,3 +575,4 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-22 — Fase 4, entrega 3, passo 3: visão lado a lado, busca por paciente na agenda, lista de espera e horários liberados na grade; T-192.
 - 2026-12-22 — Fase 4, entrega 3, passo 4: telas de horários da agenda e de feriados, aviso de profissional removido no topo da agenda e afetados com nomes; T-193.
 - 2026-12-22 — Fase 4, entrega 3 fechada: `make ci` verde (mutação 80,20%); e2e do login simula a lista de espera e o aviso de profissional removido.
+- 2026-12-22 — RN-AGE-005 entrou na lista de RNs obrigatórias (já tinha teste). Fase 4 sem RN pendente: RN-AGE-035 fica com o Reporting e RN-AGE-037 com o ETL do legado.

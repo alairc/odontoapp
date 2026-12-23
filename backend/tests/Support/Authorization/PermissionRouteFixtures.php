@@ -6,6 +6,7 @@ namespace Tests\Support\Authorization;
 
 use Tests\Support\Authorization\Fixtures\AddWaitlistRequestFixture;
 use Tests\Support\Authorization\Fixtures\CreateClinicHolidayFixture;
+use Tests\Support\Authorization\Fixtures\CreateNoteTemplateCategoryFixture;
 use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
@@ -22,6 +23,8 @@ use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
+use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\RecordClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
@@ -74,9 +77,13 @@ final class PermissionRouteFixtures
             'POST api/v1/waitlist/{waitlistRequest}/close' => CloseWaitlistRequestFixture::class,
             'GET api/v1/patients/{patient}/clinical-notes' => ClinicalNotesFixture::class,
             'POST api/v1/patients/{patient}/clinical-notes' => RecordClinicalNoteFixture::class,
+            'GET api/v1/patients/{patient}/clinical-notes/appointments' => NoteAppointmentsFixture::class,
             'PUT api/v1/clinical-notes/{note}' => CorrectClinicalNoteFixture::class,
             'POST api/v1/clinical-notes/{note}/annul' => AnnulClinicalNoteFixture::class,
             'POST api/v1/clinical-notes/{note}/addenda' => ClinicalNoteAddendumFixture::class,
+            'POST api/v1/note-templates' => CreateNoteTemplateCategoryFixture::class,
+            'PUT api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
+            'DELETE api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
         ];
     }
 }

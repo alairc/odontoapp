@@ -8,6 +8,7 @@ use Illuminate\Database\DatabaseManager;
 use OdontoApp\ClinicalRecords\Domain\ClinicalNote;
 use OdontoApp\ClinicalRecords\Domain\ClinicalNoteRepository;
 use OdontoApp\ClinicalRecords\Domain\NoteVersion;
+use OdontoApp\ClinicalRecords\Domain\ValueObject\AppointmentLink;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\AttendanceDate;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\ChangeReason;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\ClinicalText;
@@ -57,6 +58,8 @@ final readonly class PostgresClinicalNoteRepository implements ClinicalNoteRepos
                 'clinic_id' => $note->clinicId()->value,
                 'patient_id' => $note->patientId()->value,
                 'addendum_of' => $note->addendumOf()?->value,
+                'appointment_id' => $note->appointment()?->appointmentId->value,
+                'appointment_starts_at' => Timestamp::ofNullable($note->appointment()?->startsAt),
                 'author_id' => $note->authorId()->value,
                 'recorded_at' => Timestamp::of($note->recordedAt()),
                 'version' => 1,
@@ -175,6 +178,7 @@ final readonly class PostgresClinicalNoteRepository implements ClinicalNoteRepos
             $row->annulled_by === null ? null : new Uuid((string) $row->annulled_by),
             $row->annulled_at === null ? null : Timestamp::parse((string) $row->annulled_at),
             $row->annul_reason === null ? null : new ChangeReason((string) $row->annul_reason),
+            $row->appointment_id === null ? null : new AppointmentLink(new Uuid((string) $row->appointment_id), Timestamp::parse((string) $row->appointment_starts_at)),
             (int) $row->version,
         );
     }

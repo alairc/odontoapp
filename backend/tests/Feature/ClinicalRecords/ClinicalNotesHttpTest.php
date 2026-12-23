@@ -68,6 +68,7 @@ test('RN-PRO-001: a Professional records an evolution with the day of the visit 
         'patient_id' => $this->mariana->value,
         'kind' => 'evolution',
         'addendum_of' => null,
+        'appointment' => null,
         'date' => '2026-12-18',
         'text' => "Anestesia infiltrativa.\nRestauração em resina no 26.",
         'author_id' => $this->maria->value,
@@ -85,7 +86,7 @@ test('RN-PRO-001: a Professional records an evolution with the day of the visit 
 
     $audit = ($this->audits)('clinical.note_recorded')->sole();
     expect($audit->subject_id)->toBe($response->json('data.id'))
-        ->and(json_decode($audit->metadata, true))->toBe(['patient_id' => $this->mariana->value]);
+        ->and(json_decode($audit->metadata, true))->toEqual(['patient_id' => $this->mariana->value, 'appointment_id' => null]);
 });
 
 test('RN-PRO-001: the day is required and never after today; the text is required; every broken field comes at once', function (): void {
@@ -300,4 +301,51 @@ test('ADR-0010: the application role never deletes a clinical note nor changes o
     expect($refused('DELETE FROM clinical.clinical_note_versions WHERE note_id = ?'))->toBeTrue()
         ->and($refused('DELETE FROM clinical.clinical_notes WHERE note_id = ?'))->toBeTrue()
         ->and($refused('UPDATE clinical.clinical_note_versions SET reason = \'x\' WHERE note_id = ?'))->toBeTrue();
+});
+
+test('RN-PRO-006: the form lists the active appointments of the patient on the day of the visit, on the clinic clock', function (): void {
+    $morning = AppointmentInput::storedTreatment($this->clinic, $this->rui, $this->mariana, $this->maria, '2026-12-18', '08:00', '08:30');
+    $late = AppointmentInput::storedTreatment($this->clinic, $this->maria, $this->mariana, $this->maria, '2026-12-18', '21:30', '22:00');
+    $cancelled = AppointmentInput::storedTreatment($this->clinic, $this->maria, $this->mariana, $this->maria, '2026-12-18', '10:00', '10:30');
+    AppointmentInput::storedTreatment($this->clinic, $this->maria, $this->mariana, $this->maria, '2026-12-19', '00:00', '00:30');
+    AppointmentInput::storedTreatment($this->clinic, $this->maria, AppointmentInput::patient($this->clinic, 'Juliana Prado'), $this->maria, '2026-12-18', '11:00', '11:30');
+    InTenant::run($this->clinic, static fn () => DB::table('scheduling.appointments')->where('appointment_id', $cancelled->value)->update(['status' => 'cancelled']));
+
+    $response = $this->getJson("/api/v1/patients/{$this->mariana->value}/clinical-notes/appointments?date=2026-12-18")->assertOk();
+
+    expect($response->json('data'))->toBe([
+        ['id' => $morning->value, 'starts_at' => '2026-12-18T08:00:00-03:00', 'ends_at' => '2026-12-18T08:30:00-03:00', 'status' => 'scheduled', 'professional_id' => $this->rui->value, 'professional_name' => 'Rui Almeida'],
+        ['id' => $late->value, 'starts_at' => '2026-12-18T21:30:00-03:00', 'ends_at' => '2026-12-18T22:00:00-03:00', 'status' => 'scheduled', 'professional_id' => $this->maria->value, 'professional_name' => 'Maria Teles'],
+    ]);
+
+    expect(($this->codes)($this->getJson("/api/v1/patients/{$this->mariana->value}/clinical-notes/appointments?date=2026-12-21")->assertStatus(422)))
+        ->toBe([['CLINICAL_NOTE_DATE_IN_FUTURE', 'date']]);
+    $this->getJson('/api/v1/patients/0193b4c2-0000-7000-8000-00000000dead/clinical-notes/appointments?date=2026-12-18')->assertNotFound();
+});
+
+test('RN-PRO-006: an evolution may be linked to an active appointment of the patient on its day; the link shows in the list and in the audit', function (): void {
+    $appointment = AppointmentInput::storedTreatment($this->clinic, $this->maria, $this->mariana, $this->maria, '2026-12-18', '14:00', '14:30');
+
+    $id = ($this->record)(['date' => '2026-12-18', 'text' => 'Restauração no 26.', 'appointment_id' => $appointment->value])->assertCreated()->json('data.id');
+    ($this->record)(['date' => '2026-12-18', 'text' => 'Sem vínculo.', 'appointment_id' => ''])->assertCreated()->assertJsonPath('data.appointment', null);
+
+    $linked = collect(($this->list)())->firstWhere('id', $id);
+    expect($linked['appointment'])->toBe(['id' => $appointment->value, 'starts_at' => '2026-12-18T14:00:00-03:00'])
+        ->and($linked['recorded_at'])->toBe('2026-12-20T09:00:00-03:00')
+        ->and(json_decode((string) ($this->audits)('clinical.note_recorded')->first()->metadata, true))->toEqual(['patient_id' => $this->mariana->value, 'appointment_id' => $appointment->value]);
+});
+
+test('RN-PRO-006: an appointment of another day, of another patient, cancelled, unknown or malformed is refused with the other broken fields', function (): void {
+    $otherDay = AppointmentInput::storedTreatment($this->clinic, $this->maria, $this->mariana, $this->maria, '2026-12-17', '14:00', '14:30');
+    $otherPatient = AppointmentInput::storedTreatment($this->clinic, $this->maria, AppointmentInput::patient($this->clinic, 'Juliana Prado'), $this->maria, '2026-12-18', '15:00', '15:30');
+    $cancelled = AppointmentInput::storedTreatment($this->clinic, $this->maria, $this->mariana, $this->maria, '2026-12-18', '16:00', '16:30');
+    InTenant::run($this->clinic, static fn () => DB::table('scheduling.appointments')->where('appointment_id', $cancelled->value)->update(['status' => 'cancelled']));
+
+    foreach ([$otherDay->value, $otherPatient->value, $cancelled->value, '0193b4c2-0000-7000-8000-00000000dead', 'abc'] as $appointment) {
+        expect(($this->codes)(($this->record)(['date' => '2026-12-18', 'text' => ' ', 'appointment_id' => $appointment])->assertStatus(422)))
+            ->toBe([['CLINICAL_TEXT_REQUIRED', 'text'], ['CLINICAL_NOTE_APPOINTMENT_INVALID', 'appointment_id']]);
+    }
+
+    expect(($this->codes)(($this->record)(['date' => '2026-12-31', 'text' => 'Texto.', 'appointment_id' => $otherDay->value])->assertStatus(422)))
+        ->toBe([['CLINICAL_NOTE_DATE_IN_FUTURE', 'date']]);
 });

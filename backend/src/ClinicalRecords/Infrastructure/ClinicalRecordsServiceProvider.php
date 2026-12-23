@@ -7,7 +7,9 @@ namespace OdontoApp\ClinicalRecords\Infrastructure;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\ClinicalRecords\Domain\ClinicalNoteRepository;
+use OdontoApp\ClinicalRecords\Domain\Templates\NoteTemplateRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresClinicalNoteRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresNoteTemplateRepository;
 
 /** Wiring of the ClinicalRecords module (ADR-0001 §8). */
 final class ClinicalRecordsServiceProvider extends ServiceProvider
@@ -15,6 +17,7 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         ClinicalNoteRepository::class => PostgresClinicalNoteRepository::class,
+        NoteTemplateRepository::class => PostgresNoteTemplateRepository::class,
     ];
 
     public function boot(): void

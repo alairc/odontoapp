@@ -10,7 +10,7 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Requests\ClinicalNoteRequest;
 use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
-/** POST /api/v1/patients/{patient}/clinical-notes: records an evolution, with clinical.write, by a Professional (RN-PRO-001, D-073). */
+/** POST /api/v1/patients/{patient}/clinical-notes: records an evolution, with clinical.write, by a Professional (RN-PRO-001, D-073), linked or not to an appointment of the day (RN-PRO-006). */
 final readonly class RecordClinicalNoteController
 {
     public function __construct(
@@ -20,6 +20,6 @@ final readonly class RecordClinicalNoteController
 
     public function __invoke(ClinicalNoteRequest $request, string $patient): JsonResponse
     {
-        return new JsonResponse(['data' => $this->recordNote->handle($this->actor->get(), new Uuid($patient), $request->text('date'), $request->text('text'))], 201);
+        return new JsonResponse(['data' => $this->recordNote->handle($this->actor->get(), new Uuid($patient), $request->text('date'), $request->text('text'), $request->text('appointment_id'))], 201);
     }
 }

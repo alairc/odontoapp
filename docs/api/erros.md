@@ -197,6 +197,12 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `CLINICAL_NOTE_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só quem registrou ou o titular da conta pode anular. | RN-PRO-005 |
 | `CLINICAL_NOTE_ANNULLED` | `BusinessRule` | Esta evolução foi anulada. | Corrigir, anular de novo ou pôr adendo em registro anulado (RN-PRO-005) |
 | `CLINICAL_NOTE_IS_ADDENDUM` | `BusinessRule` | O adendo vai na evolução, não em outro adendo. | RN-PRO-007 |
+| `CLINICAL_NOTE_APPOINTMENT_INVALID` | `BusinessRule` | Escolha um agendamento do paciente no dia do atendimento. | Agendamento de outro dia, de outro paciente, cancelado, com falta ou inexistente, campo `appointment_id` (RN-PRO-006) |
+| `TEMPLATE_CATEGORY_NOT_FOUND` | `NotFound` | Categoria de modelos não encontrada. | Categoria que não existe ou é de outra clínica |
+| `TEMPLATE_TEXT_REQUIRED` | `BusinessRule` | Preencha o texto. | Nome da categoria (`name`) ou frase (`phrases.N`) vazios (RN-PRO-003) |
+| `TEMPLATE_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo N caracteres. | Nome com mais de 100 ou frase com mais de 250 caracteres (RN-PRO-003, T-196) |
+| `TEMPLATE_CATEGORY_DUPLICATED` | `BusinessRule` | Já existe uma categoria com este nome. | Nome igual ao de outra categoria da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-003) |
+| `TEMPLATE_PHRASES_LIMIT` | `BusinessRule` | Uma categoria pode ter no máximo 200 frases. | RN-PRO-003, T-196 |
 
 ### IdentityAccess (PRD-001)
 

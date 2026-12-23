@@ -6,6 +6,7 @@ namespace OdontoApp\ClinicalRecords\Domain;
 
 use DateInterval;
 use DateTimeImmutable;
+use OdontoApp\ClinicalRecords\Domain\ValueObject\AppointmentLink;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\AttendanceDate;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\ChangeReason;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\ClinicalText;
@@ -22,7 +23,8 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * an author. Only the author corrects, and only for 24 hours after recording;
  * each correction keeps what was replaced as a version (RN-PRO-004). Nothing is
  * deleted: the author or the titular annuls it with a reason, and it stays
- * visible as annulled (RN-PRO-005, ADR-0010).
+ * visible as annulled (RN-PRO-005, ADR-0010). An evolution may be linked to
+ * the appointment it came from (RN-PRO-006); the link does not change.
  */
 final class ClinicalNote extends AggregateRoot
 {
@@ -46,12 +48,13 @@ final class ClinicalNote extends AggregateRoot
         private ?Uuid $annulledBy,
         private ?DateTimeImmutable $annulledAt,
         private ?ChangeReason $annulReason,
+        private readonly ?AppointmentLink $appointment,
     ) {}
 
-    /** A new evolution by its author (RN-PRO-001). */
-    public static function record(Uuid $id, Uuid $clinicId, Uuid $patientId, Uuid $authorId, AttendanceDate $attendedOn, ClinicalText $text, DateTimeImmutable $at): self
+    /** A new evolution by its author (RN-PRO-001), linked or not to its appointment (RN-PRO-006). */
+    public static function record(Uuid $id, Uuid $clinicId, Uuid $patientId, Uuid $authorId, AttendanceDate $attendedOn, ClinicalText $text, DateTimeImmutable $at, ?AppointmentLink $appointment = null): self
     {
-        return new self($id, $clinicId, $patientId, null, $authorId, $attendedOn, $text, $at, [], 0, null, null, null);
+        return new self($id, $clinicId, $patientId, null, $authorId, $attendedOn, $text, $at, [], 0, null, null, null, $appointment);
     }
 
     /**
@@ -68,7 +71,7 @@ final class ClinicalNote extends AggregateRoot
 
         $this->assertNotAnnulled();
 
-        return new self($id, $this->clinicId, $this->patientId, $this->id, $authorId, null, $text, $at, [], 0, null, null, null);
+        return new self($id, $this->clinicId, $this->patientId, $this->id, $authorId, null, $text, $at, [], 0, null, null, null, null);
     }
 
     /**
@@ -87,9 +90,10 @@ final class ClinicalNote extends AggregateRoot
         ?Uuid $annulledBy,
         ?DateTimeImmutable $annulledAt,
         ?ChangeReason $annulReason,
+        ?AppointmentLink $appointment,
         int $version,
     ): self {
-        $note = new self($id, $clinicId, $patientId, $addendumOf, $authorId, $attendedOn, $text, $recordedAt, $versions, count($versions), $annulledBy, $annulledAt, $annulReason);
+        $note = new self($id, $clinicId, $patientId, $addendumOf, $authorId, $attendedOn, $text, $recordedAt, $versions, count($versions), $annulledBy, $annulledAt, $annulReason, $appointment);
         $note->restoreVersion($version);
 
         return $note;
@@ -218,6 +222,11 @@ final class ClinicalNote extends AggregateRoot
     public function annulReason(): ?ChangeReason
     {
         return $this->annulReason;
+    }
+
+    public function appointment(): ?AppointmentLink
+    {
+        return $this->appointment;
     }
 
     /** Called by the repository once the new versions are stored. */

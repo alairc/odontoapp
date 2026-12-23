@@ -117,6 +117,8 @@ RN-AGE-052 agendar da lista encerra o pedido como Encaixado; encerrado à mão o
 RN-AGE-053 paciente excluído sai da lista de espera
 RN-PRO-001 evolução com data não futura, texto e autor; só profissional registra
 RN-PRO-002 texto da evolução e do adendo até 5.000 caracteres
+RN-PRO-003 modelos de evolução (categoria e frases) da clínica, com catalog.manage
 RN-PRO-004 correção só pelo autor, em 24 h, com versões e motivo
 RN-PRO-005 evolução não se apaga: anulada com motivo pelo autor ou titular
+RN-PRO-006 evolução vinculada, se quiser, a um agendamento do paciente no dia
 RN-PRO-007 adendo depois das 24 h, por qualquer um com clinical.write, abaixo da evolução

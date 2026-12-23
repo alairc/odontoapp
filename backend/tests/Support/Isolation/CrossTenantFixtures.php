@@ -20,6 +20,8 @@ use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
+use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
@@ -82,9 +84,12 @@ final class CrossTenantFixtures
             'PUT api/v1/appointments/{appointment}/note' => AppointmentNoteFixture::class,
             'GET api/v1/patients/{patient}/clinical-notes' => ClinicalNotesFixture::class,
             'POST api/v1/patients/{patient}/clinical-notes' => RecordClinicalNoteFixture::class,
+            'GET api/v1/patients/{patient}/clinical-notes/appointments' => NoteAppointmentsFixture::class,
             'PUT api/v1/clinical-notes/{note}' => CorrectClinicalNoteFixture::class,
             'POST api/v1/clinical-notes/{note}/annul' => AnnulClinicalNoteFixture::class,
             'POST api/v1/clinical-notes/{note}/addenda' => ClinicalNoteAddendumFixture::class,
+            'PUT api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
+            'DELETE api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
         ];
     }
 }

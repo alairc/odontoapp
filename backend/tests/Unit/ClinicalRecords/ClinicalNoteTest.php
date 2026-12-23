@@ -154,7 +154,7 @@ test('RN-PRO-007: an annulled evolution takes no addendum', function (): void {
 
 test('RN-PRO-004: a stored note counts its stored versions as stored', function (): void {
     $version = new NoteVersion(1, new ClinicalText('Antes'), AttendanceDate::stored('2026-12-19'), $this->maria, $this->at, new ChangeReason('Motivo'));
-    $note = ClinicalNote::restore($this->note->id(), $this->note->clinicId(), $this->note->patientId(), null, $this->maria, AttendanceDate::stored('2026-12-19'), new ClinicalText('Depois'), $this->at, [$version], null, null, null, 3);
+    $note = ClinicalNote::restore($this->note->id(), $this->note->clinicId(), $this->note->patientId(), null, $this->maria, AttendanceDate::stored('2026-12-19'), new ClinicalText('Depois'), $this->at, [$version], null, null, null, null, 3);
 
     expect($note->versions())->toBe([$version])
         ->and($note->newVersions())->toBe([])

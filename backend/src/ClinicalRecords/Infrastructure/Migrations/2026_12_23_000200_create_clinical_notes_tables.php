@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\Schema;
  * day of visit. Corrections keep what they replaced in clinical_note_versions.
  * Nothing is deleted (ADR-0010): odonto_app has no DELETE on either table and
  * no UPDATE on the versions. patient_id belongs to Patients and the user IDs to
- * IdentityAccess: no FK between schemas (rule 1).
+ * IdentityAccess: no FK between schemas (rule 1). An evolution may keep the
+ * appointment it came from, with its start as it was (RN-PRO-006); the
+ * appointment belongs to Scheduling, so there is no FK either.
  */
 return new class extends Migration
 {
@@ -24,6 +26,8 @@ return new class extends Migration
             $table->uuid('clinic_id');
             $table->uuid('patient_id');
             $table->uuid('addendum_of')->nullable();
+            $table->uuid('appointment_id')->nullable();
+            $table->timestampTz('appointment_starts_at', 6)->nullable();
             $table->uuid('author_id');
             $table->date('attended_on')->nullable();
             $table->text('text');
@@ -40,6 +44,7 @@ return new class extends Migration
         DB::statement('ALTER TABLE clinical.clinical_notes ADD CONSTRAINT clinical_notes_text_check CHECK (char_length(text) BETWEEN 1 AND 5000)');
         DB::statement('ALTER TABLE clinical.clinical_notes ADD CONSTRAINT clinical_notes_kind_check CHECK ((addendum_of IS NULL) = (attended_on IS NOT NULL))');
         DB::statement('ALTER TABLE clinical.clinical_notes ADD CONSTRAINT clinical_notes_annulled_check CHECK ((annulled_at IS NULL) = (annulled_by IS NULL) AND (annulled_at IS NULL) = (annul_reason IS NULL))');
+        DB::statement('ALTER TABLE clinical.clinical_notes ADD CONSTRAINT clinical_notes_appointment_check CHECK ((appointment_id IS NULL) = (appointment_starts_at IS NULL) AND (appointment_id IS NULL OR addendum_of IS NULL))');
         DB::statement('ALTER TABLE clinical.clinical_notes ADD CONSTRAINT clinical_notes_reason_check CHECK (char_length(annul_reason) BETWEEN 1 AND 500)');
 
         Schema::create('clinical.clinical_note_versions', function (Blueprint $table): void {

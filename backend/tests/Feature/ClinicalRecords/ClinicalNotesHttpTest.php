@@ -195,6 +195,31 @@ test('RN-PRO-005: someone who is neither the author nor the titular does not ann
     expect(($this->codes)($this->postJson("/api/v1/clinical-notes/{$id}/annul", ['version' => 1])->assertStatus(422)))->toBe([['REASON_REQUIRED', 'reason']]);
 });
 
+test('RN-PRO-004: two corrections keep two versions, read back from the database oldest first, with their days', function (): void {
+    $id = ($this->record)(['date' => '2026-12-18', 'text' => 'Primeiro.'])->json('data.id');
+    $this->putJson("/api/v1/clinical-notes/{$id}", ['version' => 1, 'date' => '2026-12-19', 'text' => 'Segundo.', 'reason' => 'Ajuste 1'])->assertOk();
+    $this->putJson("/api/v1/clinical-notes/{$id}", ['version' => 2, 'date' => '2026-12-20', 'text' => 'Terceiro.', 'reason' => 'Ajuste 2'])->assertOk();
+
+    $note = ($this->list)()[0];
+    expect($note['text'])->toBe('Terceiro.')
+        ->and(array_map(static fn (array $v): array => [$v['number'], $v['date'], $v['text'], $v['reason']], $note['versions']))
+        ->toBe([[1, '2026-12-18', 'Primeiro.', 'Ajuste 1'], [2, '2026-12-19', 'Segundo.', 'Ajuste 2']]);
+
+    $this->putJson('/api/v1/clinical-notes/0193b4c2-0000-7000-8000-00000000dead', ['version' => 1, 'date' => '2026-12-20', 'text' => 'x', 'reason' => 'y'])
+        ->assertNotFound()->assertJsonPath('code', 'CLINICAL_NOTE_NOT_FOUND');
+});
+
+test('RN-PRO-005: the author who is not the titular annuls their own evolution, at the version seen; the audit names the patient', function (): void {
+    ($this->as)($this->rui);
+    $id = ($this->record)(['date' => '2026-12-20', 'text' => 'Duplicada.'])->json('data.id');
+    expect(($this->list)()[0]['may_annul'])->toBeTrue();
+
+    $this->postJson("/api/v1/clinical-notes/{$id}/annul", ['version' => 2, 'reason' => 'Duplicada'])->assertStatus(409)->assertJsonPath('code', 'VERSION_CONFLICT');
+    $this->postJson("/api/v1/clinical-notes/{$id}/annul", ['version' => 1, 'reason' => 'Duplicada'])->assertOk()->assertJsonPath('data.annulled.by_name', 'Rui Almeida');
+
+    expect(json_decode(($this->audits)('clinical.note_annulled')->sole()->metadata, true))->toBe(['patient_id' => $this->mariana->value]);
+});
+
 test('RN-PRO-007: anyone with clinical.write adds an addendum, also after 24 hours; it shows under the evolution, oldest first', function (): void {
     $id = ($this->record)(['date' => '2026-12-19', 'text' => 'Exodontia do 38.'])->json('data.id');
     $this->clock->advance('P2D');

@@ -282,7 +282,7 @@ test('RN-IAM-001: a session of another clinic sees only its own user in /me', fu
         ->assertJsonPath('data.clinic.id', $other['clinic']->value);
 });
 
-test('RN-IAM-010: there is no public sign-up: the only writes without login are the login, the logout, the password reset link (RN-IAM-035) and the invitation link (CA-IAM-007)', function (): void {
+test('RN-IAM-010: there is no public sign-up: the only writes without login are the login, the logout, the password reset link (RN-IAM-035), the invitation link (CA-IAM-007) and the patient anamnesis link (RN-PRO-016)', function (): void {
     $open = collect(Route::getRoutes()->getRoutes())
         ->filter(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/')
             && array_diff($route->methods(), ['GET', 'HEAD', 'OPTIONS']) !== []
@@ -293,6 +293,8 @@ test('RN-IAM-010: there is no public sign-up: the only writes without login are 
         ->all();
 
     expect($open)->toBe([
+        'api/v1/anamnesis-link/inspect',
+        'api/v1/anamnesis-link/submit',
         'api/v1/auth/login',
         'api/v1/auth/logout',
         'api/v1/auth/password/forgot',

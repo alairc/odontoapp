@@ -128,3 +128,6 @@ RN-PRO-012 cada preenchimento é uma nova versão; a atual é a mais recente
 RN-PRO-013 sem anamnese até o primeiro preenchimento
 RN-PRO-014 versão do paciente vale na hora, não revisada até um profissional revisar
 RN-PRO-015 toda versão guarda a declaração do paciente
+RN-PRO-016 link de anamnese: token opaco de uso único, 72 h, um aberto por paciente, revogável, com limite de tentativas
+RN-PRO-017 envio pelo link vira versão e o link expira; link inválido mostra só "Este link expirou"
+RN-PRO-018 link enviado por e-mail ao paciente

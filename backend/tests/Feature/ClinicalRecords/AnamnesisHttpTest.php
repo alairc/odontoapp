@@ -79,7 +79,7 @@ beforeEach(function (): void {
 });
 
 test('RN-PRO-013: a patient never filled has no anamnesis, and opening the record creates none', function (): void {
-    expect(($this->show)())->toBe(['current' => null, 'versions' => []])
+    expect(($this->show)())->toBe(['current' => null, 'versions' => [], 'link' => null])
         ->and(InTenant::run($this->clinic, static fn () => DB::table('clinical.anamneses')->count()))->toBe(0);
 });
 

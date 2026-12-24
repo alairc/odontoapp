@@ -211,6 +211,10 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `ANAMNESIS_DECLARATION_REQUIRED` | `BusinessRule` | Marque a declaração de que as informações são verdadeiras. | Campo `declared` sem a declaração do paciente (RN-PRO-015, D-081) |
 | `ANAMNESIS_PROFESSIONAL_REQUIRED` | `NotAllowed` | Só profissionais revisam a anamnese enviada pelo paciente. | RN-PRO-014, D-081 |
 | `ANAMNESIS_REVIEW_NOT_NEEDED` | `BusinessRule` | Esta versão não precisa de revisão: foi preenchida na clínica ou já foi revisada. | RN-PRO-014 |
+| `ANAMNESIS_LINK_EXPIRED` | `NotFound` | Este link expirou. | Link de anamnese malformado, desconhecido, vencido, usado, revogado ou de paciente removido: a resposta é sempre a mesma (RN-PRO-017, D-081, CA-PRO-002) |
+| `ANAMNESIS_LINK_NOT_FOUND` | `NotFound` | Link de anamnese não encontrado. | Revogar link que não existe ou é de outra clínica |
+| `ANAMNESIS_LINK_NOT_OPEN` | `BusinessRule` | Este link já foi usado ou revogado. | Revogar link usado ou já revogado (RN-PRO-016) |
+| `ANAMNESIS_LINK_EMAIL_MISSING` | `BusinessRule` | O paciente não tem e-mail no cadastro. Copie o link ou envie pelo WhatsApp. | `send_email` sem e-mail no cadastro (RN-PRO-018, D-081) |
 
 ### IdentityAccess (PRD-001)
 

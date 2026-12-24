@@ -46,4 +46,12 @@ interface ClinicPatients
      * @return array<string, array{name: string, phone: string|null}> patient id => contact
      */
     public function activeContacts(array $patientIds): array;
+
+    /**
+     * The name and e-mail of an active patient of the current clinic, or null
+     * for a removed one or another clinic's (RN-PRO-018).
+     *
+     * @return array{name: string, email: string|null}|null
+     */
+    public function activeEmailContact(Uuid $patientId): ?array;
 }

@@ -25,6 +25,7 @@ use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
@@ -36,6 +37,7 @@ use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\ReviewAnamnesisFixture;
+use Tests\Support\Isolation\Fixtures\RevokeAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
@@ -92,6 +94,8 @@ final class PermissionRouteFixtures
             'POST api/v1/patients/{patient}/anamnesis' => RecordAnamnesisFixture::class,
             'GET api/v1/anamnesis/{anamnesis}' => AnamnesisVersionFixture::class,
             'POST api/v1/anamnesis/{anamnesis}/review' => ReviewAnamnesisFixture::class,
+            'POST api/v1/patients/{patient}/anamnesis-links' => IssueAnamnesisLinkFixture::class,
+            'POST api/v1/anamnesis-links/{link}/revoke' => RevokeAnamnesisLinkFixture::class,
         ];
     }
 }

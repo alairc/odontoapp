@@ -12,18 +12,30 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ChangeNoteTemplateCate
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ClinicalNotesController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CorrectClinicalNoteController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CreateNoteTemplateCategoryController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\InspectAnamnesisLinkController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\IssueAnamnesisLinkController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteAppointmentsController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteTemplatesController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordAnamnesisController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordClinicalNoteController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveNoteTemplateCategoryController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ReviewAnamnesisController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RevokeAnamnesisLinkController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\SubmitAnamnesisLinkController;
+use OdontoApp\Shared\Interfaces\Http\Middleware\ResolveTenant;
 
 /*
  * Routes of ClinicalRecords, under /api/v1 and the "api" group (ADR-0002 §2),
  * loaded by ClinicalRecordsServiceProvider. The clinic is always the one of the
- * logged-in user.
+ * logged-in user, except on the page of an anamnesis link: it enters the
+ * tenant of the link it resolves (ADR-0004 §5), without login, and is limited
+ * per IP (RN-PRO-016, D-081).
  */
+
+Route::withoutMiddleware([ResolveTenant::class])->middleware('throttle:anamnesis-link')->group(function (): void {
+    Route::post('anamnesis-link/inspect', InspectAnamnesisLinkController::class);
+    Route::post('anamnesis-link/submit', SubmitAnamnesisLinkController::class);
+});
 
 Route::middleware('auth')->group(function (): void {
     Route::get('patients/{patient}/clinical-notes', ClinicalNotesController::class);
@@ -41,4 +53,6 @@ Route::middleware('auth')->group(function (): void {
     Route::get('anamnesis/{anamnesis}', AnamnesisVersionController::class);
     Route::post('anamnesis/{anamnesis}/review', ReviewAnamnesisController::class);
     Route::get('anamnesis-questionnaire', AnamnesisQuestionnaireController::class);
+    Route::post('patients/{patient}/anamnesis-links', IssueAnamnesisLinkController::class);
+    Route::post('anamnesis-links/{link}/revoke', RevokeAnamnesisLinkController::class);
 });

@@ -191,7 +191,7 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `CLINICAL_NOTE_DATE_IN_FUTURE` | `BusinessRule` | A data do atendimento não pode ser futura. | RN-PRO-001, campo `date` |
 | `CLINICAL_TEXT_REQUIRED` | `BusinessRule` | Escreva o texto da evolução. | RN-PRO-001, campo `text` |
 | `CLINICAL_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo 5.000 caracteres. | RN-PRO-002, campo `text` |
-| `REASON_REQUIRED` | `BusinessRule` | Informe o motivo. | Correção ou anulação sem motivo, campo `reason` (RN-PRO-004, RN-PRO-005) |
+| `REASON_REQUIRED` | `BusinessRule` | Informe o motivo. | Correção ou anulação sem motivo, campo `reason` (RN-PRO-004, RN-PRO-005, RN-PRO-023) |
 | `REASON_TOO_LONG` | `BusinessRule` | O motivo pode ter no máximo 500 caracteres. | Campo `reason` |
 | `CLINICAL_NOTE_PROFESSIONAL_REQUIRED` | `NotAllowed` | Só profissionais registram evoluções. Registre um adendo numa evolução. | Quem não é Profissional tenta registrar evolução (RN-PRO-001, D-073) |
 | `CLINICAL_NOTE_EDIT_NOT_ALLOWED` | `NotAllowed` | Só quem registrou pode corrigir. Registre um adendo. | Corrigir evolução ou adendo de outro autor (RN-PRO-004, CA-PRO-006) |
@@ -205,7 +205,7 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `TEMPLATE_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo N caracteres. | Nome com mais de 100 ou frase com mais de 250 caracteres (RN-PRO-003, T-196) |
 | `TEMPLATE_CATEGORY_DUPLICATED` | `BusinessRule` | Já existe uma categoria com este nome. | Nome igual ao de outra categoria da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-003) |
 | `EXAM_GROUP_NOT_FOUND` | `NotFound` | Grupo de exames não encontrado. | Grupo que não existe ou é de outra clínica (RN-PRO-020) |
-| `CATALOG_EXAM_NOT_FOUND` | `NotFound` | Exame não encontrado. | Exame que não existe ou é de outro grupo (RN-PRO-020) |
+| `CATALOG_EXAM_NOT_FOUND` | `NotFound` | Exame não encontrado. | Exame que não existe ou é de outro grupo (RN-PRO-020). Numa solicitação nova vem como violação, "Exame não encontrado no catálogo.", campo `exam_ids.N` |
 | `CATALOG_NAME_REQUIRED` | `BusinessRule` | Informe o nome. | Nome do grupo ou do exame vazio, campo `name` (RN-PRO-020) |
 | `CATALOG_NAME_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | Nome do exame com menos de 5 caracteres, campo `name` (RN-PRO-020) |
 | `CATALOG_NAME_TOO_LONG` | `BusinessRule` | O nome pode ter no máximo N caracteres. | Grupo com mais de 100 ou exame com mais de 200 caracteres, campo `name` (RN-PRO-020) |
@@ -213,6 +213,18 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `CATALOG_EXAM_DUPLICATED` | `BusinessRule` | Já existe um exame com este nome neste grupo. | Nome igual ao de outro exame do grupo, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-020, T-208) |
 | `EXAM_GROUP_EXAMS_LIMIT` | `BusinessRule` | Um grupo pode ter no máximo 200 exames. | T-208 |
 | `EXAM_GROUP_NOT_EMPTY` | `BusinessRule` | Só é possível remover um grupo sem exames. Inative os exames que não usa mais. | Remover grupo com exames, ativos ou inativos (D-082) |
+| `EXAM_REQUEST_NOT_FOUND` | `NotFound` | Solicitação de exames não encontrada. | Solicitação que não existe, é de outra clínica, foi excluída ou é de paciente removido (RN-PRO-021, D-082) |
+| `EXAM_REQUEST_DATE_IN_FUTURE` | `BusinessRule` | A data da solicitação não pode ser futura. | RN-PRO-021, D-082, campo `date` |
+| `EXAM_REQUESTER_REQUIRED` | `BusinessRule` | Escolha o profissional solicitante. | Solicitação sem `requester_id` feita por quem não é profissional (D-074), campo `requester_id` |
+| `EXAM_REQUESTER_INVALID` | `BusinessRule` | O solicitante precisa ser um profissional da clínica. | `requester_id` que não é profissional ativo da clínica (D-074) |
+| `EXAM_REQUEST_EXAMS_REQUIRED` | `BusinessRule` | Marque pelo menos um exame. | Solicitação sem exame (RN-PRO-021), campo `exam_ids` |
+| `EXAM_REQUEST_EXAMS_LIMIT` | `BusinessRule` | Uma solicitação pode ter no máximo 50 exames. | T-209, campo `exam_ids` |
+| `EXAM_REQUEST_EXAM_REPEATED` | `BusinessRule` | Cada exame entra uma vez só na solicitação. | O mesmo exame duas vezes, campo `exam_ids` |
+| `CATALOG_EXAM_INACTIVE` | `BusinessRule` | O exame "[nome]" está inativo no catálogo. | Exame inativo marcado numa solicitação nova (RN-PRO-020), campo `exam_ids.N` |
+| `EXAM_REQUEST_NOTE_TOO_LONG` | `BusinessRule` | A observação pode ter no máximo 1.000 caracteres. | T-209, campo `note` |
+| `EXAM_REQUEST_HAS_RESULTS` | `BusinessRule` | A solicitação já tem resultado: anule-a, informando o motivo. | Excluir solicitação com resultado (RN-PRO-023) |
+| `EXAM_REQUEST_WITHOUT_RESULTS` | `BusinessRule` | A solicitação não tem resultado: exclua-a. | Anular solicitação sem resultado (D-082) |
+| `EXAM_REQUEST_ANNULLED` | `BusinessRule` | Esta solicitação foi anulada. | Excluir ou anular de novo uma solicitação anulada (RN-PRO-023) |
 | `TEMPLATE_PHRASES_LIMIT` | `BusinessRule` | Uma categoria pode ter no máximo 200 frases. | RN-PRO-003, T-196 |
 | `ANAMNESIS_NOT_FOUND` | `NotFound` | Anamnese não encontrada. | Versão que não existe, de outra clínica ou de paciente removido |
 | `ANAMNESIS_QUESTIONNAIRE_NOT_FOUND` | `NotFound` | Questionário de anamnese não encontrado. | Versão do questionário que não existe (RN-PRO-010) |

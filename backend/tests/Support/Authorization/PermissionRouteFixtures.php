@@ -18,6 +18,7 @@ use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
 use Tests\Support\Isolation\Fixtures\AnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\AnamnesisVersionFixture;
 use Tests\Support\Isolation\Fixtures\AnnulClinicalNoteFixture;
+use Tests\Support\Isolation\Fixtures\AnnulExamRequestFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
@@ -29,6 +30,8 @@ use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\ExamGroupFixture;
+use Tests\Support\Isolation\Fixtures\ExamRequestFixture;
+use Tests\Support\Isolation\Fixtures\ExamRequestsFixture;
 use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
@@ -39,6 +42,7 @@ use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
 use Tests\Support\Isolation\Fixtures\RemoveClinicHolidayFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
+use Tests\Support\Isolation\Fixtures\RequestExamsFixture;
 use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\ReviewAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RevokeAnamnesisLinkFixture;
@@ -99,6 +103,11 @@ final class PermissionRouteFixtures
             'DELETE api/v1/exam-groups/{group}' => ExamGroupFixture::class,
             'POST api/v1/exam-groups/{group}/exams' => AddCatalogExamFixture::class,
             'PUT api/v1/exam-groups/{group}/exams/{exam}' => ChangeCatalogExamFixture::class,
+            'GET api/v1/patients/{patient}/exam-requests' => ExamRequestsFixture::class,
+            'POST api/v1/patients/{patient}/exam-requests' => RequestExamsFixture::class,
+            'GET api/v1/exam-requests/{request}' => ExamRequestFixture::class,
+            'DELETE api/v1/exam-requests/{request}' => ExamRequestFixture::class,
+            'POST api/v1/exam-requests/{request}/annul' => AnnulExamRequestFixture::class,
             'GET api/v1/patients/{patient}/anamnesis' => AnamnesisFixture::class,
             'POST api/v1/patients/{patient}/anamnesis' => RecordAnamnesisFixture::class,
             'GET api/v1/anamnesis/{anamnesis}' => AnamnesisVersionFixture::class,

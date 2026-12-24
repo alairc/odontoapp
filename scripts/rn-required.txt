@@ -132,3 +132,5 @@ RN-PRO-016 link de anamnese: token opaco de uso único, 72 h, um aberto por paci
 RN-PRO-017 envio pelo link vira versão e o link expira; link inválido mostra só "Este link expirou"
 RN-PRO-018 link enviado por e-mail ao paciente
 RN-PRO-020 catálogo de exames em grupos: exame de 5 a 200 caracteres, inativa sem sumir das solicitações antigas
+RN-PRO-021 solicitação de exames: profissional solicitante, data não futura, pelo menos 1 exame ativo com o nome copiado, observação
+RN-PRO-023 solicitação com resultado só é anulada com motivo; sem resultado é excluída

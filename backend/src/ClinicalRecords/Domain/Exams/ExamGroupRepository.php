@@ -32,6 +32,15 @@ interface ExamGroupRepository
      */
     public function all(): array;
 
+    /**
+     * The catalog exams of the clinic among the given ones, active or not;
+     * the others are left out.
+     *
+     * @param  list<Uuid>  $ids
+     * @return array<string, CatalogExam> exam id => exam
+     */
+    public function catalogExams(array $ids): array;
+
     /** Whether another group of the clinic has this name key (CatalogName::key()). */
     public function nameTaken(string $key, Uuid $except): bool;
 }

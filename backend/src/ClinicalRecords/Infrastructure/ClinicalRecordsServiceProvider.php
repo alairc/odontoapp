@@ -21,6 +21,7 @@ use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisLinkRepository;
 use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisRepository;
 use OdontoApp\ClinicalRecords\Domain\ClinicalNoteRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamGroupRepository;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamRequestRepository;
 use OdontoApp\ClinicalRecords\Domain\Templates\NoteTemplateRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Mail\MailAnamnesisLinkMailer;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkLocator;
@@ -28,6 +29,7 @@ use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkRe
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresClinicalNoteRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamGroupRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamRequestRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresNoteTemplateRepository;
 use OdontoApp\Clinics\Contracts\Events\V1\ClinicRegistered;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
@@ -45,6 +47,7 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
         PatientAlerts::class => CurrentPatientAlerts::class,
         NoteTemplateRepository::class => PostgresNoteTemplateRepository::class,
         ExamGroupRepository::class => PostgresExamGroupRepository::class,
+        ExamRequestRepository::class => PostgresExamRequestRepository::class,
     ];
 
     /** Requests a minute, per IP, to the page of an anamnesis link (RN-PRO-016, D-081). */

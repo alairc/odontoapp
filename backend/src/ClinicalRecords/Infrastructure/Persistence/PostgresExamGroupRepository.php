@@ -98,6 +98,25 @@ final readonly class PostgresExamGroupRepository implements ExamGroupRepository
         return $groups;
     }
 
+    public function catalogExams(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $exams = [];
+        $rows = $this->db->connection()->table(self::EXAMS)
+            ->whereIn('exam_id', array_map(static fn (Uuid $id): string => $id->value, $ids))
+            ->get(['exam_id', 'name', 'active']);
+
+        foreach ($rows as $row) {
+            /** @var stdClass $row */
+            $exams[(string) $row->exam_id] = new CatalogExam(new Uuid((string) $row->exam_id), CatalogName::exam((string) $row->name), (bool) $row->active);
+        }
+
+        return $exams;
+    }
+
     public function nameTaken(string $key, Uuid $except): bool
     {
         return $this->db->connection()->table(self::TABLE)

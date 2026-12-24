@@ -122,3 +122,9 @@ RN-PRO-004 correção só pelo autor, em 24 h, com versões e motivo
 RN-PRO-005 evolução não se apaga: anulada com motivo pelo autor ou titular
 RN-PRO-006 evolução vinculada, se quiser, a um agendamento do paciente no dia
 RN-PRO-007 adendo depois das 24 h, por qualquer um com clinical.write, abaixo da evolução
+RN-PRO-010 questionário de anamnese versionado, respostas opcionais validadas
+RN-PRO-011 respostas de risco geram alertas
+RN-PRO-012 cada preenchimento é uma nova versão; a atual é a mais recente
+RN-PRO-013 sem anamnese até o primeiro preenchimento
+RN-PRO-014 versão do paciente vale na hora, não revisada até um profissional revisar
+RN-PRO-015 toda versão guarda a declaração do paciente

@@ -13,6 +13,8 @@ use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
 use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
+use Tests\Support\Isolation\Fixtures\AnamnesisFixture;
+use Tests\Support\Isolation\Fixtures\AnamnesisVersionFixture;
 use Tests\Support\Isolation\Fixtures\AnnulClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
@@ -26,12 +28,14 @@ use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\RecordAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RecordClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
 use Tests\Support\Isolation\Fixtures\RemoveClinicHolidayFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
+use Tests\Support\Isolation\Fixtures\ReviewAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
@@ -84,6 +88,10 @@ final class PermissionRouteFixtures
             'POST api/v1/note-templates' => CreateNoteTemplateCategoryFixture::class,
             'PUT api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
             'DELETE api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
+            'GET api/v1/patients/{patient}/anamnesis' => AnamnesisFixture::class,
+            'POST api/v1/patients/{patient}/anamnesis' => RecordAnamnesisFixture::class,
+            'GET api/v1/anamnesis/{anamnesis}' => AnamnesisVersionFixture::class,
+            'POST api/v1/anamnesis/{anamnesis}/review' => ReviewAnamnesisFixture::class,
         ];
     }
 }

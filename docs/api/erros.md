@@ -203,6 +203,14 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `TEMPLATE_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo N caracteres. | Nome com mais de 100 ou frase com mais de 250 caracteres (RN-PRO-003, T-196) |
 | `TEMPLATE_CATEGORY_DUPLICATED` | `BusinessRule` | Já existe uma categoria com este nome. | Nome igual ao de outra categoria da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-003) |
 | `TEMPLATE_PHRASES_LIMIT` | `BusinessRule` | Uma categoria pode ter no máximo 200 frases. | RN-PRO-003, T-196 |
+| `ANAMNESIS_NOT_FOUND` | `NotFound` | Anamnese não encontrada. | Versão que não existe, de outra clínica ou de paciente removido |
+| `ANAMNESIS_QUESTIONNAIRE_NOT_FOUND` | `NotFound` | Questionário de anamnese não encontrado. | Versão do questionário que não existe (RN-PRO-010) |
+| `ANAMNESIS_ANSWER_UNKNOWN` | `BusinessRule` | Esta pergunta não existe no questionário. | Chave desconhecida em `answers.<chave>` (RN-PRO-010) |
+| `ANAMNESIS_ANSWER_INVALID` | `BusinessRule` | Resposta fora das opções desta pergunta. | Valor fora das opções ou de tipo errado, campo `answers.<chave>` (RN-PRO-010) |
+| `ANAMNESIS_ANSWER_TOO_LONG` | `BusinessRule` | A resposta pode ter no máximo N caracteres. | Texto com mais de 500 ou detalhe ("Qual?") com mais de 200 caracteres (RN-PRO-010, T-199) |
+| `ANAMNESIS_DECLARATION_REQUIRED` | `BusinessRule` | Marque a declaração de que as informações são verdadeiras. | Campo `declared` sem a declaração do paciente (RN-PRO-015, D-081) |
+| `ANAMNESIS_PROFESSIONAL_REQUIRED` | `NotAllowed` | Só profissionais revisam a anamnese enviada pelo paciente. | RN-PRO-014, D-081 |
+| `ANAMNESIS_REVIEW_NOT_NEEDED` | `BusinessRule` | Esta versão não precisa de revisão: foi preenchida na clínica ou já foi revisada. | RN-PRO-014 |
 
 ### IdentityAccess (PRD-001)
 

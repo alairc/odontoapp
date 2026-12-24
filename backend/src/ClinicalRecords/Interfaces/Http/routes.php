@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AddClinicalNoteAddendumController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AnamnesisController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AnamnesisQuestionnaireController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AnamnesisVersionController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AnnulClinicalNoteController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ChangeNoteTemplateCategoryController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ClinicalNotesController;
@@ -11,8 +14,10 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CorrectClinicalNoteCon
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CreateNoteTemplateCategoryController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteAppointmentsController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteTemplatesController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordAnamnesisController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordClinicalNoteController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveNoteTemplateCategoryController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ReviewAnamnesisController;
 
 /*
  * Routes of ClinicalRecords, under /api/v1 and the "api" group (ADR-0002 §2),
@@ -31,4 +36,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('note-templates', CreateNoteTemplateCategoryController::class);
     Route::put('note-templates/{category}', ChangeNoteTemplateCategoryController::class);
     Route::delete('note-templates/{category}', RemoveNoteTemplateCategoryController::class);
+    Route::get('patients/{patient}/anamnesis', AnamnesisController::class);
+    Route::post('patients/{patient}/anamnesis', RecordAnamnesisController::class);
+    Route::get('anamnesis/{anamnesis}', AnamnesisVersionController::class);
+    Route::post('anamnesis/{anamnesis}/review', ReviewAnamnesisController::class);
+    Route::get('anamnesis-questionnaire', AnamnesisQuestionnaireController::class);
 });

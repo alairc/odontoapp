@@ -7,8 +7,10 @@ namespace OdontoApp\ClinicalRecords\Infrastructure;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\ClinicalRecords\Application\Templates\SeedDefaultNoteTemplates;
+use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisRepository;
 use OdontoApp\ClinicalRecords\Domain\ClinicalNoteRepository;
 use OdontoApp\ClinicalRecords\Domain\Templates\NoteTemplateRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresClinicalNoteRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresNoteTemplateRepository;
 use OdontoApp\Clinics\Contracts\Events\V1\ClinicRegistered;
@@ -20,6 +22,7 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         ClinicalNoteRepository::class => PostgresClinicalNoteRepository::class,
+        AnamnesisRepository::class => PostgresAnamnesisRepository::class,
         NoteTemplateRepository::class => PostgresNoteTemplateRepository::class,
     ];
 

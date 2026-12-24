@@ -112,6 +112,70 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `PATIENT_NOT_FOUND` | `NotFound` | Paciente não encontrado. | Paciente inexistente ou de outra conta (RN-IAM-001) |
 | `CURSOR_INVALID` | `BusinessRule` | A página pedida não existe. Recarregue a lista. | Cursor de paginação que o servidor não deu (ADR-0002 §2) |
 | `PATIENT_REMOVED` | `Conflict` | Este paciente foi excluído. | Editar ou excluir de novo um paciente excluído (RN-PAC-030, T-150) |
+| `PATIENT_HAS_UPCOMING_APPOINTMENTS` | `BusinessRule` | O paciente tem agendamentos futuros. Cancele ou remarque antes de excluir. | RN-PAC-031; um motivo por agendamento em `reasons[]`, com `appointment_id`, `professional_id`, `date`, `start`, `end` (T-173) |
+
+### Scheduling
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PROFESSIONAL_NOT_FOUND` | `NotFound` | Profissional não encontrado. | A agenda pedida não é de um profissional ativo da clínica: colaborador, profissional removido ou usuário de outra clínica (RN-AGE-001, RN-AGE-047, ADR-0004) |
+| `TIME_INVALID` | `BusinessRule` | Informe um horário no formato HH:MM. | Horário fora de 00:00 a 23:59 |
+| `DATE_INVALID` | `BusinessRule` | Informe uma data válida. | Data que não existe ou fora do formato AAAA-MM-DD |
+| `SLOT_DURATION_INVALID` | `BusinessRule` | A duração do horário é de 15, 30 ou 60 minutos. | RN-AGE-002, T-158 |
+| `TIME_OFF_SLOT` | `BusinessRule` | O horário cai em múltiplos de {n} minutos. | Início ou fim fora dos limites do slot (RN-AGE-003) |
+| `WEEKDAY_INVALID` | `BusinessRule` | Escolha um dia da semana. | Dia fora de 1 (segunda) a 7 (domingo) |
+| `WEEKDAY_DUPLICATED` | `BusinessRule` | Este dia já está na grade. | O mesmo dia duas vezes na grade (RN-AGE-006) |
+| `WORKING_DAYS_REQUIRED` | `BusinessRule` | Escolha ao menos um dia de atendimento. | Grade sem nenhum dia (RN-AGE-006) |
+| `WORKING_DAY_END_BEFORE_START` | `BusinessRule` | O fim do expediente vem depois do início. | RN-AGE-006 |
+| `BLOCK_OUTSIDE_WORKING_HOURS` | `BusinessRule` | O bloqueio fica dentro do expediente do dia. | Bloqueio semanal em dia sem atendimento ou fora do horário (RN-AGE-021) |
+| `EFFECTIVE_FROM_IN_PAST` | `BusinessRule` | A nova grade vale a partir de hoje ou de uma data futura. | RN-AGE-021: a mudança de grade não afeta o passado |
+| `APPOINTMENT_KIND_INVALID` | `BusinessRule` | Escolha atendimento ou compromisso. | Campo `kind` diferente de `treatment` e `commitment` |
+| `APPOINTMENT_END_BEFORE_START` | `BusinessRule` | O fim do agendamento vem depois do início. | RN-AGE-003; também barra passar da meia-noite (RN-AGE-005) |
+| `PATIENT_REQUIRED` | `BusinessRule` | Escolha o paciente. | Atendimento sem `patient_id` (RN-AGE-011) |
+| `PATIENT_NOT_FOUND` | `BusinessRule` | Escolha um paciente ativo da clínica. | Paciente removido, de outra clínica ou desconhecido, no campo `patient_id` (RN-AGE-011, T-165) |
+| `OUTSIDE_WORKING_HOURS` | `BusinessRule` | Este horário fica fora do expediente do profissional. | RN-AGE-006; em `reasons[]`, com `date`, `start`, `end` (T-163) |
+| `SLOT_BLOCKED` | `BusinessRule` | Este horário está bloqueado na agenda. | RN-AGE-020; um motivo por bloqueio, com o horário dele (T-163); o bloqueio pontual traz também `block_id` e `reason` (T-171) |
+| `APPOINTMENT_CONFLICT` | `BusinessRule` | Já existe um agendamento neste horário. | RN-AGE-010; um motivo por agendamento sobreposto, com `appointment_id`. Quem perde a corrida (CA-AGE-003) recebe o código sem motivos |
+| `CONFIRMATION_REQUIRED` | `BusinessRule` | Confirme os avisos para continuar. | Avisos pendentes em `reasons[]`; confirme cada um em `confirmations[]` (T-164) |
+| `APPOINTMENT_IN_PAST` | — (aviso) | Este horário já passou. Confirme para registrar mesmo assim. | RN-AGE-014, dentro de `CONFIRMATION_REQUIRED` |
+| `PATIENT_DOUBLE_BOOKED` | — (aviso) | O paciente já tem atendimento neste horário em outra agenda. | RN-AGE-016, dentro de `CONFIRMATION_REQUIRED`, com o agendamento existente |
+| `APPOINTMENT_NOT_FOUND` | `NotFound` | Agendamento não encontrado. | Agendamento desconhecido ou de outra clínica (ADR-0004) |
+| `APPOINTMENT_NOT_RESCHEDULABLE` | `BusinessRule` | Agendamento cancelado ou com falta não pode ser remarcado. | RN-AGE-013 |
+| `STATUS_INVALID` | `BusinessRule` | Escolha um status válido. | Campo `status` fora de `scheduled`, `confirmed`, `cancelled`, `missed`, `attended` |
+| `INVALID_STATUS_TRANSITION` | `BusinessRule` | Esta mudança de status não é permitida. | Fora da tabela da RN-AGE-030, ou desfazer atendimento depois do dia dele (RN-AGE-036); `reasons[]` traz `from` e `to` |
+| `APPOINTMENT_NOT_STARTED` | `BusinessRule` | Falta e atendimento só podem ser marcados a partir do horário de início. | RN-AGE-033 |
+| `REVERSAL_REASON_REQUIRED` | `BusinessRule` | Informe o motivo para desfazer o atendimento. | Atendido → Confirmado sem motivo, campo `reason` (RN-AGE-036) |
+| `REMINDER_NOT_ALLOWED` | `BusinessRule` | O lembrete só vale para agendamentos agendados ou confirmados. | RN-AGE-031 |
+| `BLOCK_NOT_FOUND` | `NotFound` | Bloqueio não encontrado. | Bloqueio desconhecido ou de outra clínica (ADR-0004) |
+| `BLOCK_HOURS_INCOMPLETE` | `BusinessRule` | Informe o início e o fim do bloqueio, ou nenhum dos dois para o dia inteiro. | RN-AGE-022 |
+| `BLOCK_END_BEFORE_START` | `BusinessRule` | O fim do bloqueio vem depois do início. | RN-AGE-022 |
+| `BLOCK_DATES_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | RN-AGE-022 |
+| `BLOCK_TOO_LONG` | `BusinessRule` | Um bloqueio dura no máximo 366 dias. | T-171 |
+| `BLOCK_IN_PAST` | `BusinessRule` | O bloqueio começa hoje ou numa data futura. | T-171 |
+| `HOLIDAY_BLOCKED` | `BusinessRule` | A agenda está fechada neste feriado. | RN-AGE-040; um motivo por feriado da clínica que fecha o dia, com `holiday_id`, `date` e `name` (T-174) |
+| `HOLIDAY_NOT_FOUND` | `NotFound` | Feriado não encontrado. | Feriado desconhecido ou de outra clínica (ADR-0004) |
+| `HOLIDAY_DATES_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | RN-AGE-040 |
+| `HOLIDAY_TOO_LONG` | `BusinessRule` | Um feriado dura no máximo 366 dias. | T-174 |
+| `HOLIDAY_IN_PAST` | `BusinessRule` | O feriado começa hoje ou numa data futura. | T-174 |
+| `PERIOD_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | Consulta por período (T-175) |
+| `PERIOD_TOO_LONG` | `BusinessRule` | Consulte no máximo 366 dias de cada vez. | Consulta por período (T-175) |
+| `REPEAT_INTERVAL_INVALID` | `BusinessRule` | Escolha toda semana, a cada 2 ou 4 semanas, ou todo mês. | `repeat.every` do atendimento fora de `week`, `2_weeks`, `4_weeks`, `month` (RN-AGE-017) |
+| `REPEAT_TIMES_INVALID` | `BusinessRule` | Repita de 2 a 12 vezes, contando a primeira. | `repeat.times` (RN-AGE-017, D-048) |
+| `REPEAT_UNTIL_NOT_AFTER_DATE` | `BusinessRule` | O último dia vem depois da data do compromisso. | `repeat.until` do compromisso (RN-AGE-012) |
+| `REPEAT_UNTIL_TOO_FAR` | `BusinessRule` | Repita por no máximo um ano. | `repeat.until` mais de 365 dias depois da data (T-176) |
+| `DATE_NOT_IN_MONTH` | — (motivo) | Este mês não tem o dia {n}. | Data pulada da repetição mensal, com `month` (RN-AGE-017, T-177) |
+| `TIME_OFF_SLOT` | — (motivo) | Este horário não cai nos horários da grade deste dia. | Data pulada da repetição, quando a grade daquele dia tem outro slot (T-177) |
+| `AGENDA_PERIOD_TOO_LONG` | `BusinessRule` | Veja no máximo 31 dias da agenda de cada vez. | `GET agendas/{professional}/days` (T-179) |
+| `PROFESSIONALS_REQUIRED` | `BusinessRule` | Escolha ao menos um profissional. | Visão lado a lado sem profissional (RN-AGE-046) |
+| `PROFESSIONALS_TOO_MANY` | `BusinessRule` | Escolha no máximo 10 profissionais. | Visão lado a lado (T-179) |
+| `AGENDA_SEARCH_LENGTH` | `BusinessRule` | Busque com 3 a 100 caracteres. | `q` da busca na agenda, depois de juntar os espaços (RN-AGE-045, T-181) |
+| `AGENDA_VIEW_INVALID` | `BusinessRule` | Escolha semana, dia ou lado a lado. | `view` das preferências da agenda fora de `week`, `day`, `side_by_side` (T-182) |
+| `WAITLIST_SHIFT_INVALID` | `BusinessRule` | Escolha qualquer horário, manhã ou tarde. | `shift` do pedido fora de `any`, `morning`, `afternoon` (RN-AGE-050) |
+| `WAITLIST_UNTIL_IN_PAST` | `BusinessRule` | A data limite é hoje ou uma data futura. | `until` do pedido (RN-AGE-050) |
+| `WAITLIST_REQUEST_NOT_FOUND` | `NotFound` | Pedido da lista de espera não encontrado. | Pedido inexistente ou de outra clínica: 404 nas rotas `waitlist/{waitlistRequest}`; no agendamento, violação em `waitlist_request_id` (T-185) |
+| `WAITLIST_REQUEST_CLOSED` | `BusinessRule` | Este pedido já saiu da lista de espera. | Editar, encerrar ou encaixar um pedido encaixado, encerrado ou vencido (RN-AGE-052) |
+| `WAITLIST_PATIENT_MISMATCH` | `BusinessRule` | O pedido da lista de espera é de outro paciente. | Agendamento com `waitlist_request_id` de outro paciente (T-185) |
+| `SERIES_WITHOUT_FREE_DATE` | `BusinessRule` | Nenhuma das datas está livre. | Repetição sem nenhuma data livre; `reasons[]` traz o motivo de cada data pulada (T-178) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 

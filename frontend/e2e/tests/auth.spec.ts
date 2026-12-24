@@ -30,42 +30,49 @@ async function fakeSession(page: Page) {
 }
 
 /*
- * What Configurações › Usuários asks after the login. Without these, the real
- * backend answers 401 (there is no real session) and the app goes back to the
- * login, which made the tests depend on catching the screen before that (T-135).
+ * What the agenda, the start page (T-189), asks after the login. Without these,
+ * the real backend answers 401 (there is no real session) and the app goes back
+ * to the login, which made the tests depend on catching the screen before that
+ * (T-135).
  */
-async function fakeUsersScreen(page: Page) {
-  await page.route('**/api/v1/me/permissions', (route) => json(route, 200, { data: ['users.view', 'users.create', 'users.edit', 'users.delete'] }));
-  await page.route('**/api/v1/users', (route) =>
-    json(route, 200, {
-      data: {
-        users: [
-          {
-            user_id: MARIA.id,
-            name: MARIA.name,
-            email: MARIA.email,
-            kind: MARIA.kind,
-            titular: true,
-            agenda_color: MARIA.agenda_color,
-            cro_number: MARIA.cro.number,
-            cro_state: MARIA.cro.state,
-            joined_at: '2026-12-01T12:00:00Z',
-            removed_at: null,
-            may_remove: false,
-            may_reactivate: false,
-          },
-        ],
-        invitations: [],
-      },
-    }),
+async function fakeStartScreen(page: Page) {
+  await page.route('**/api/v1/me/permissions', (route) => json(route, 200, { data: ['schedule.manage'] }));
+  await page.route('**/api/v1/professionals', (route) => json(route, 200, { data: [{ user_id: MARIA.id, name: MARIA.name, agenda_color: MARIA.agenda_color }] }));
+  await page.route('**/api/v1/agenda-preferences', (route) =>
+    json(route, 200, { data: { view: 'week', date: null, professional_id: null, side_by_side: [] } }),
   );
+  await page.route('**/api/v1/waitlist', (route) => json(route, 200, { data: [] }));
+  await page.route('**/api/v1/removed-professional-appointments', (route) => json(route, 200, { data: [] }));
+  await page.route('**/api/v1/agendas/*/days?*', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const days = [];
+    for (let date = new Date(`${query.get('from')}T00:00:00Z`); date <= new Date(`${query.get('to')}T00:00:00Z`); date.setUTCDate(date.getUTCDate() + 1)) {
+      const weekday = date.getUTCDay() || 7;
+      const working = weekday <= 5;
+      days.push({
+        date: date.toISOString().slice(0, 10),
+        weekday,
+        working,
+        hours: working ? { start: '08:00', end: '18:00' } : null,
+        slot_minutes: 30,
+        closed: false,
+        holidays: [],
+        weekly_blocks: [],
+        blocks: [],
+        appointments: [],
+        released: [],
+      });
+    }
+
+    return json(route, 200, { data: { today: query.get('from'), professional_id: MARIA.id, days } });
+  });
 }
 
-/** Signed in, the users screen shows its data and stays: no 401 sent it back to the login. */
-async function expectUsersScreen(page: Page) {
-  await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeVisible();
-  await expect(page.getByText(MARIA.email).first()).toBeVisible();
-  await expect(page).toHaveURL(/\/configuracoes\/usuarios$/);
+/** Signed in, the agenda shows the professional's week and stays: no 401 sent it back to the login. */
+async function expectStartScreen(page: Page) {
+  await expect(page.getByRole('heading', { level: 1, name: 'Agenda' })).toBeVisible();
+  await expect(page.getByText(`${MARIA.name} · semana de`, { exact: false })).toBeVisible();
+  await expect(page).toHaveURL(/\/agenda$/);
 }
 
 test.describe('RN-IAM-017: login (real backend)', () => {
@@ -115,7 +122,7 @@ test.describe('RN-IAM-017: login (real backend)', () => {
 });
 
 test.describe('RN-IAM-017: login flows', () => {
-  test('RN-IAM-017: signing in opens Configurações › Usuários with the signed-in user', async ({ page }) => {
+  test('RN-IAM-017: signing in opens the agenda with the signed-in user (T-189)', async ({ page }) => {
     let signedIn = false;
     await fakeSession(page);
     await page.route('**/api/v1/auth/login', (route) => {
@@ -123,7 +130,7 @@ test.describe('RN-IAM-017: login flows', () => {
 
       return route.fulfill({ status: 204 });
     });
-    await fakeUsersScreen(page);
+    await fakeStartScreen(page);
     await page.route('**/api/v1/me', (route) =>
       signedIn ? json(route, 200, { data: MARIA, meta: { time_zone: 'America/Sao_Paulo' } }) : problem(route, 401, 'UNAUTHENTICATED', 'Não autenticado.'),
     );
@@ -133,7 +140,7 @@ test.describe('RN-IAM-017: login flows', () => {
     await page.getByLabel('Senha', { exact: true }).fill('senha-ficticia');
     await page.getByRole('button', { name: 'Entrar' }).click();
 
-    await expectUsersScreen(page);
+    await expectStartScreen(page);
     await expect(page.getByText('Clínica Sorriso Vivo', { exact: true })).toBeVisible();
   });
 
@@ -154,7 +161,7 @@ test.describe('RN-IAM-017: login flows', () => {
           ]);
     });
     await page.route('**/api/v1/me', (route) => json(route, 200, { data: MARIA, meta: { time_zone: 'America/Sao_Paulo' } }));
-    await fakeUsersScreen(page);
+    await fakeStartScreen(page);
 
     await page.goto('/entrar');
     expect(await page.evaluate(() => window.isSecureContext && typeof crypto.subtle?.digest === 'function')).toBe(true);
@@ -162,9 +169,9 @@ test.describe('RN-IAM-017: login flows', () => {
     await page.getByLabel('Senha', { exact: true }).fill('senha-ficticia');
     await page.getByRole('button', { name: 'Entrar' }).click();
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' }).or(page.getByRole('alert'))).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Agenda' }).or(page.getByRole('alert'))).toBeVisible();
     expect(await page.getByRole('alert').allTextContents()).toEqual([]);
-    await expectUsersScreen(page);
+    await expectStartScreen(page);
     expect(bodies).toHaveLength(2);
     const solved = bodies[1]?.captcha;
     expect(solved?.challenge).toBe('desafio-ficticio-e2e');

@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OdontoApp\Patients\Infrastructure\Persistence;
+
+use Illuminate\Database\DatabaseManager;
+use OdontoApp\Patients\Contracts\ClinicPatients;
+use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use stdClass;
+
+/** patients.patients under RLS: a patient of another clinic is never found (ADR-0004). */
+final readonly class PostgresClinicPatients implements ClinicPatients
+{
+    public function __construct(private DatabaseManager $db) {}
+
+    public function isActivePatient(Uuid $patientId): bool
+    {
+        return $this->db->connection()->table('patients.patients')
+            ->where('patient_id', $patientId->value)
+            ->whereNull('removed_at')
+            ->exists();
+    }
+
+    public function activeNames(array $patientIds): array
+    {
+        if ($patientIds === []) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($this->db->connection()->table('patients.patients')
+            ->whereIn('patient_id', array_values(array_unique(array_map(static fn (Uuid $id): string => $id->value, $patientIds))))
+            ->whereNull('removed_at')
+            ->get(['patient_id', 'name']) as $row) {
+            /** @var stdClass $row */
+            $names[(string) $row->patient_id] = (string) $row->name;
+        }
+
+        return $names;
+    }
+
+    public function activeContacts(array $patientIds): array
+    {
+        if ($patientIds === []) {
+            return [];
+        }
+
+        $contacts = [];
+
+        foreach ($this->db->connection()->table('patients.patients')
+            ->whereIn('patient_id', array_values(array_unique(array_map(static fn (Uuid $id): string => $id->value, $patientIds))))
+            ->whereNull('removed_at')
+            ->get(['patient_id', 'name', 'mobile', 'phone']) as $row) {
+            /** @var stdClass $row */
+            $phone = $row->mobile ?? $row->phone;
+            $contacts[(string) $row->patient_id] = ['name' => (string) $row->name, 'phone' => $phone === null ? null : (string) $phone];
+        }
+
+        return $contacts;
+    }
+
+    public function withNameContaining(string $text, int $limit): array
+    {
+        $contains = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $text).'%';
+        $names = [];
+
+        foreach ($this->db->connection()->table('patients.patients')
+            ->whereNull('removed_at')
+            ->whereRaw('unaccent(lower(name)) LIKE unaccent(lower(?))', [$contains])
+            ->orderBy('name')
+            ->orderBy('patient_id')
+            ->limit($limit)
+            ->get(['patient_id', 'name']) as $row) {
+            /** @var stdClass $row */
+            $names[(string) $row->patient_id] = (string) $row->name;
+        }
+
+        return $names;
+    }
+}

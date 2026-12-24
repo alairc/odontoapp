@@ -36,8 +36,8 @@ describe('RN-IAM-017: login screen', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Entrar' })).toBeInTheDocument();
     await fillAndSubmit();
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Usuários' })).toBeInTheDocument();
-    expect(history.location.pathname).toBe('/configuracoes/usuarios');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agenda' })).toBeInTheDocument();
+    expect(history.location.pathname).toBe('/agenda');
     expect(paths(requests).slice(0, 2)).toEqual(['GET /sanctum/csrf-cookie', 'POST /api/v1/auth/login']);
     expect(await bodyOf(requests[1])).toEqual({ email: 'maria.teles@exemplo.com', password: 'senha-ficticia' });
   });

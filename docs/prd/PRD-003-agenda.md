@@ -27,7 +27,7 @@ Módulo: `Scheduling`. Sigla: `RN-AGE`.
 | ID | Regra | Status |
 |---|---|---|
 | RN-AGE-001 | Cada profissional tem a própria agenda. Agendar sempre exige um profissional. | Mantida |
-| RN-AGE-002 | A grade de cada profissional define **dias da semana de atendimento**, **horário de início e fim do expediente** e **duração do slot** (padrão: segunda a sexta, 08:00–19:00, 30 min). | Corrigida (legado: fixo no código) |
+| RN-AGE-002 | A grade de cada profissional define **dias da semana de atendimento**, **horário de início e fim do expediente** e **duração do slot** (padrão: segunda a sexta, 08:00–19:00, 30 min). Mudar a duração do slot segue a RN-AGE-007: vale a partir de uma data, e os agendamentos que não cabem nos limites novos são listados para remarcar. | Corrigida (legado: fixo no código) + D-064 |
 | RN-AGE-003 | Início e fim de um agendamento caem em limites de slot; o fim é maior que o início. Duração padrão de um novo agendamento = 1 slot. | Mantida |
 | RN-AGE-004 | O horário final é **exclusivo**: um atendimento 09:00–10:00 ocupa os slots 09:00 e 09:30, e 10:00 fica livre. | Corrigida (legado: inclusivo até o id 702 e exclusivo depois) |
 | RN-AGE-005 | Um agendamento começa e termina no mesmo dia. | Mantida |
@@ -40,7 +40,7 @@ Módulo: `Scheduling`. Sigla: `RN-AGE`.
 |---|---|---|
 | RN-AGE-010 | Não pode haver dois registros ativos sobrepostos na agenda do mesmo profissional. "Ativo" = qualquer status exceto Cancelado e Faltou. A verificação é feita no servidor, de forma segura contra concorrência. | Corrigida (legado: só o navegador evitava) |
 | RN-AGE-011 | Agendamento do tipo **atendimento** exige paciente ativo da clínica. | Mantida |
-| RN-AGE-012 | **Compromisso** não tem paciente; exige descrição (até 300 caracteres). Pode se repetir diariamente até uma data final, gerando um registro por dia; se algum dia tiver conflito, nada é criado e os conflitos são listados. | Mantida + Corrigida (tudo ou nada) |
+| RN-AGE-012 | **Compromisso** não tem paciente; exige descrição (até 300 caracteres). Pode se repetir diariamente até uma data final, gerando um registro por dia; se algum dia tiver conflito, nada é criado e os conflitos são listados. Dias sem atendimento do profissional são pulados e não contam como conflito; num dia de atendimento, horário fora do expediente é conflito. | Mantida + Corrigida (tudo ou nada) + D-063 |
 | RN-AGE-013 | **Remarcar** aplica as mesmas verificações de conflito, bloqueio e expediente; não é possível remarcar agendamento Cancelado ou Faltou. | Corrigida |
 | RN-AGE-014 | Agendar no passado é permitido (registro retroativo), mas exige confirmação explícita: sem ela, o servidor responde com o aviso `APPOINTMENT_IN_PAST` e nada é criado. | Nova (D-048) |
 | RN-AGE-015 | A observação de um agendamento tem até 300 caracteres e pode ser editada em qualquer status. | Mantida |
@@ -83,13 +83,15 @@ Máquina de estados do agendamento:
 
 | ID | Regra | Status |
 |---|---|---|
-| RN-AGE-040 | **Feriados** nacionais são carregados pela plataforma todo ano; estaduais e municipais valem para clínicas daquela UF/cidade; a clínica pode cadastrar os próprios (ex.: recesso). Feriado é informativo e, se a clínica quiser, bloqueia o dia. | Corrigida (legado: tabela global fixa 2024–2025) |
+| RN-AGE-040 | **Feriados** nacionais são carregados pela plataforma todo ano; estaduais e municipais valem para clínicas daquela UF/cidade; a clínica pode cadastrar os próprios (ex.: recesso). Feriado é informativo e, se a clínica quiser, bloqueia o dia. **Na v1 (D-061):** os nacionais são calculados pelo sistema (fixos e Sexta-feira Santa) e a clínica cadastra os próprios, cada um com "bloqueia a agenda" ou "só aviso"; estaduais e municipais vêm depois, mantidos pelo backoffice, e até lá a clínica cadastra os da cidade. | Corrigida (legado: tabela global fixa 2024–2025) + D-061 |
 | RN-AGE-041 | A agenda semanal começa na segunda-feira e mostra só os dias de atendimento do profissional; o dia atual é destacado. Também há visão diária. | Mantida + Nova (visão diária) |
 | RN-AGE-042 | A semana e o profissional escolhidos são lembrados para o usuário. | Mantida |
 | RN-AGE-043 | Agendamentos de pacientes excluídos não aparecem na agenda. | Mantida |
 | RN-AGE-044 | Na grade, o compromisso mostra a descrição; o atendimento mostra o nome do paciente e o status (cor); o bloqueio mostra cadeado e motivo. | Mantida |
 | RN-AGE-045 | Busca na agenda por nome do paciente, restrita ao profissional e à clínica. | Corrigida |
 | RN-AGE-046 | **Visão do dia com vários profissionais lado a lado**: uma coluna por profissional escolhido, na mesma régua de horários. Cada coluna segue a grade, os bloqueios e os feriados do próprio profissional (horário fora do expediente dele aparece fechado). Clicar num horário livre abre o novo agendamento já com o profissional da coluna. A escolha dos profissionais é lembrada para o usuário (como a RN-AGE-042). | Nova (D-053, P-01) |
+| RN-AGE-047 | **Profissional removido** (RN-IAM-036): a remoção não é barrada pelos agendamentos. A agenda dele sai da escolha de profissional, e os agendamentos futuros ativos dele aparecem num aviso para a recepção remarcar ou cancelar. Nada é cancelado sozinho. | Nova (D-065) |
+| RN-AGE-048 | **Quem vê e quem mexe**: todo usuário da clínica vê todas as agendas, sem chave. Agendar, remarcar, mudar status, observação e lembrete e a lista de espera pedem `schedule.manage`; grade, bloqueios e feriados pedem `schedule.configure`. O profissional não tem exceção na própria agenda. | Nova (D-062) |
 
 ### 2.6 Lista de espera
 
@@ -113,7 +115,7 @@ Máquina de estados do agendamento:
 - CA-AGE-009: com sábado 08:00–12:00 na grade, agendar sábado 09:00 funciona e sábado 13:00 falha com `OUTSIDE_WORKING_HOURS`; a semana mostra o sábado só para essa agenda.
 - CA-AGE-010: reduzir o expediente de sexta para 08:00–12:00 a partir de uma data mantém um atendimento já marcado às 15:00 e o lista como fora do expediente.
 - CA-AGE-011: atendimento repetido a cada 4 semanas, 6 vezes, com conflito na terceira data cria 5 agendamentos e informa a data pulada; cancelar o segundo não altera os outros.
-- CA-AGE-012: agendar Mariana Lopes às 09:00 na agenda de Dr. Rafael Couto, com ela já marcada às 09:00 com Dra. Marina Teles, responde `PATIENT_DOUBLE_BOOKED` sem confirmação e cria com confirmação.
+- CA-AGE-012: agendar Mariana Lopes às 09:00 na agenda de Dr. Rafael Couto, com ela já marcada às 09:00 com Dra. Maria Teles, responde `PATIENT_DOUBLE_BOOKED` sem confirmação e cria com confirmação.
 - CA-AGE-013: na visão lado a lado de 09/12/2026, com Dra. Maria Teles e Dr. Rafael Couto, clicar às 14:00 na coluna do Dr. Rafael abre o novo agendamento com ele já escolhido; um horário fora do expediente dele aparece fechado só na coluna dele.
 - CA-AGE-014: com Joana Ribeiro na lista de espera para "qualquer profissional, manhã", cancelar um atendimento de quinta às 09:00 mostra 1 pedido nesse horário; agendá-la ali encerra o pedido como "Encaixado"; um pedido com data limite vencida não aparece.
 

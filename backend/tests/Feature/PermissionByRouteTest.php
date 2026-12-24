@@ -37,6 +37,21 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'POST api/v1/patients patients.manage',
         'PUT api/v1/patients/{patient} patients.manage',
         'DELETE api/v1/patients/{patient} patients.delete',
+        'PUT api/v1/agendas/{professional}/working-hours schedule.configure',
+        'POST api/v1/agendas/{professional}/appointments schedule.manage',
+        'POST api/v1/agendas/{professional}/appointment-series/preview schedule.manage',
+        'POST api/v1/agendas/{professional}/appointment-series schedule.manage',
+        'POST api/v1/agendas/{professional}/blocks schedule.configure',
+        'DELETE api/v1/agenda-blocks/{block} schedule.configure',
+        'POST api/v1/clinic-holidays schedule.configure',
+        'DELETE api/v1/clinic-holidays/{holiday} schedule.configure',
+        'PUT api/v1/appointments/{appointment}/time schedule.manage',
+        'PUT api/v1/appointments/{appointment}/status schedule.manage',
+        'PUT api/v1/appointments/{appointment}/reminder schedule.manage',
+        'PUT api/v1/appointments/{appointment}/note schedule.manage',
+        'POST api/v1/waitlist schedule.manage',
+        'PUT api/v1/waitlist/{waitlistRequest} schedule.manage',
+        'POST api/v1/waitlist/{waitlistRequest}/close schedule.manage',
     ]);
 });
 

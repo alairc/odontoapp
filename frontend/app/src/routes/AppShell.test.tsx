@@ -15,11 +15,15 @@ function renderApp(path: string, handlers: Parameters<typeof fakeApi>[0]) {
 }
 
 describe('D-050: application shell', () => {
-  it('D-050: the start page is Configurações › Usuários, with the clinic and the signed-in user on top', async () => {
-    const { history } = renderApp('/', { 'GET /me': meResponse(MARIA) });
+  it('D-050: the start page is the Agenda (T-189), with the clinic and the signed-in user on top', async () => {
+    const { history } = renderApp('/', {
+      'GET /me': meResponse(MARIA),
+      'GET /professionals': () => Response.json({ data: [] }),
+      'GET /agenda-preferences': () => Response.json({ data: { view: 'week', date: null, professional_id: null, side_by_side: [] } }),
+    });
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Usuários' })).toBeInTheDocument();
-    expect(history.location.pathname).toBe('/configuracoes/usuarios');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agenda' })).toBeInTheDocument();
+    expect(history.location.pathname).toBe('/agenda');
     expect(screen.getByText('Clínica Sorriso Vivo')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Dra\. Maria Teles\s*Titular da conta/ })).toBeInTheDocument();
   });
@@ -29,11 +33,11 @@ describe('D-050: application shell', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Menu principal' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Pacientes', 'Configurações']);
-    expect(links[1]).toHaveAttribute('aria-current', 'page');
+    expect(links.map((link) => link.textContent)).toEqual(['Agenda', 'Pacientes', 'Configurações']);
+    expect(links[2]).toHaveAttribute('aria-current', 'page');
     expect(links[0]).not.toHaveAttribute('aria-current');
     expect(within(nav).getByRole('button', { name: /Buscar paciente/ })).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
-    for (const hidden of ['Painel', 'Agenda', 'Planos', 'Relatórios']) {
+    for (const hidden of ['Painel', 'Planos', 'Relatórios']) {
       expect(screen.queryByText(hidden)).not.toBeInTheDocument();
     }
   });

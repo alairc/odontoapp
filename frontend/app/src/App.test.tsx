@@ -38,6 +38,6 @@ describe('ADR-0006: routes of the application', () => {
 
     await userEvent.click(await screen.findByRole('link', { name: 'Voltar ao início' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Usuários' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Agenda' })).toBeInTheDocument();
   });
 });

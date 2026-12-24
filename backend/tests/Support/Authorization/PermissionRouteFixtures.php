@@ -4,13 +4,27 @@ declare(strict_types=1);
 
 namespace Tests\Support\Authorization;
 
+use Tests\Support\Authorization\Fixtures\AddWaitlistRequestFixture;
+use Tests\Support\Authorization\Fixtures\CreateClinicHolidayFixture;
 use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
+use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
+use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
+use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
+use Tests\Support\Isolation\Fixtures\RemoveClinicHolidayFixture;
 use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
+use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
+use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
 use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
@@ -38,6 +52,21 @@ final class PermissionRouteFixtures
             'POST api/v1/patients' => RegisterPatientFixture::class,
             'PUT api/v1/patients/{patient}' => UpdatePatientFixture::class,
             'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
+            'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
+            'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,
+            'POST api/v1/agendas/{professional}/appointment-series/preview' => AppointmentSeriesFixture::class,
+            'POST api/v1/agendas/{professional}/appointment-series' => AppointmentSeriesFixture::class,
+            'POST api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
+            'DELETE api/v1/agenda-blocks/{block}' => RemoveAgendaBlockFixture::class,
+            'POST api/v1/clinic-holidays' => CreateClinicHolidayFixture::class,
+            'DELETE api/v1/clinic-holidays/{holiday}' => RemoveClinicHolidayFixture::class,
+            'PUT api/v1/appointments/{appointment}/time' => RescheduleAppointmentFixture::class,
+            'PUT api/v1/appointments/{appointment}/status' => AppointmentStatusFixture::class,
+            'PUT api/v1/appointments/{appointment}/reminder' => AppointmentReminderFixture::class,
+            'PUT api/v1/appointments/{appointment}/note' => AppointmentNoteFixture::class,
+            'POST api/v1/waitlist' => AddWaitlistRequestFixture::class,
+            'PUT api/v1/waitlist/{waitlistRequest}' => EditWaitlistRequestFixture::class,
+            'POST api/v1/waitlist/{waitlistRequest}/close' => CloseWaitlistRequestFixture::class,
         ];
     }
 }

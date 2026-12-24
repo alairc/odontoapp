@@ -86,4 +86,16 @@ describe('D-050: Modal', () => {
 
     expect(screen.getByRole('dialog', { name: 'Aviso' })).toHaveFocus();
   });
+
+  it('D-050: the wide window has a subtitle under the title', () => {
+    render(
+      <Modal wide title="Novo registro na agenda" subtitle="Dra. Maria Teles · quinta-feira, 10/12/2026" onClose={() => undefined}>
+        Formulário.
+      </Modal>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Novo registro na agenda' });
+    expect(dialog).toHaveClass('max-w-[980px]');
+    expect(dialog).toHaveTextContent('Dra. Maria Teles · quinta-feira, 10/12/2026');
+  });
 });

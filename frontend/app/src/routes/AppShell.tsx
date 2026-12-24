@@ -6,10 +6,16 @@ import { GlobalSearch, useSearchShortcut } from './GlobalSearch';
 
 
 /**
- * Items of the sidebar. Only what exists: the other modules (Painel, Agenda,
- * Planos, Relatórios) enter with their screens.
+ * Items of the sidebar. Only what exists: the other modules (Painel, Planos,
+ * Relatórios) enter with their screens.
  */
 export const NAV_ITEMS = [
+  {
+    label: 'Agenda',
+    to: '/agenda',
+    section: '/agenda',
+    icon: 'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4',
+  },
   {
     label: 'Pacientes',
     to: '/pacientes',
@@ -219,6 +225,8 @@ export function AppShell() {
 /** Tabs of Configurações: only the screens of this phase. */
 export const SETTINGS_TABS = [
   { label: 'Usuários', to: '/configuracoes/usuarios' },
+  { label: 'Horários da agenda', to: '/configuracoes/horarios' },
+  { label: 'Feriados', to: '/configuracoes/feriados' },
   { label: 'Dados da clínica', to: '/configuracoes/clinica' },
 ] as const;
 

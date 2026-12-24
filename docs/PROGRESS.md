@@ -628,6 +628,9 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-22 — RN-AGE-005 entrou na lista de RNs obrigatórias (já tinha teste). Fase 4 sem RN pendente: RN-AGE-035 fica com o Reporting e RN-AGE-037 com o ETL do legado.
 - 2026-12-22 — Fase 4, entrega 4: chave "Dia inteiro" no bloqueio e cadastro rápido de paciente no agendamento, alinhado ao protótipo CadastroRapido; T-194.
 - 2026-12-23 — Fase 4, entrega 4 fechada: `make ci` verde (mutação 80,20%; e2e 18). Fase 4 concluída.
+- 2026-12-23 — `make ci` passa a rodar `make migrate` logo depois do `make up`. Com `CI=1`, o banco de desenvolvimento fica em tmpfs e começa vazio, e o e2e de login contra o backend real (T-122) recebia 500 ("schema identity does not exist"). Antes, o teste só passava quando o banco local já estava migrado.
+- 2026-12-23 — `feat/fase-2-identidade-clinicas` (até `d3cbc65`, com a correção do `make ci`) mesclada aqui antes do push e do PR da fase 3; conflito só nesta lista.
+- 2026-12-23 — `feat/fase-3-pacientes` (até `822d895`) mesclada aqui antes do push e do PR da fase 4; conflito só nesta lista.
 - 2026-12-23 — Fase 5 iniciada: branch `feat/fase-5-prontuario`; decisões D-070 a D-079; ADR-0007 (arquivos em S3 privado) e ADR-0008 (PDF pelo Gotenberg) aceitos; PRD-004 ajustado.
 - 2026-12-23 — ADR-0010 aceito (prontuário imutável, versões e auditoria). Fase 5, entrega 1, passo 1: módulo `ClinicalRecords` e evoluções com adendo, correção em 24 h, anulação e auditoria de leitura (RN-PRO-001, 002, 004, 005, 007, D-073); T-195.
 - 2026-12-23 — Fase 5, entrega 1, passo 2: modelos de evolução (RN-PRO-003) e vínculo da evolução com o agendamento do dia (RN-PRO-006, contrato novo do Scheduling); instantes da lista no fuso da clínica; T-196.
@@ -639,3 +642,4 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-23 — Fase 5, entrega 2, passo 2b: alertas da anamnese na agenda pelo contrato `PatientAlerts`, só com `clinical.view` (RN-PRO-011, D-076, D-081); T-201.
 - 2026-12-23 — Fase 5, entrega 2, passo 3: telas da anamnese (aba da ficha, link do paciente, página pública, alertas na ficha e na agenda); T-202.
 - 2026-12-24 — `make ci` completo verde (1.503 back-end, 336 front-end, mutação 81,52%, E2E 18/18). Fase 5, entrega 2 fechada.
+- 2026-12-24 — `feat/fase-4-agenda` (até `774bed9`, com o `make migrate` no `make ci`) mesclada aqui; conflito só nesta lista.

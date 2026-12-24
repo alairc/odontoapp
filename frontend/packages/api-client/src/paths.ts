@@ -301,6 +301,8 @@ export interface AgendaDays {
   today: string;
   professional_id: string;
   days: AgendaDay[];
+  /** Anamnesis alerts by patient (RN-PRO-011); null without clinical.view (D-081). */
+  patient_alerts?: Record<string, string[]> | null;
 }
 
 /** GET /appointments/{appointment}: the appointment with its history (RN-AGE-034, T-188). */
@@ -320,6 +322,8 @@ export interface Appointment {
   version: number;
   /** Names of who appears in the history and the reminder; only in the GET. */
   people?: Record<string, string>;
+  /** Anamnesis alerts of the patient (RN-PRO-011), only in the GET; null without clinical.view (D-081). */
+  patient_alerts?: string[] | null;
 }
 
 /** POST agendas/{professional}/appointments (T-166); the series and the rescheduling share the time fields. */
@@ -411,6 +415,8 @@ export interface AgendasSideBySide {
   today: string;
   date: string;
   columns: { professional_id: string; day: AgendaDay }[];
+  /** Anamnesis alerts by patient (RN-PRO-011); null without clinical.view (D-081). */
+  patient_alerts?: Record<string, string[]> | null;
 }
 
 /** One appointment found by GET agendas/{professional}/appointments?q= (RN-AGE-045, T-181). */
@@ -562,6 +568,82 @@ export interface NoteTemplateCategoryInput {
   phrases: string[];
 }
 
+/** Answers of an anamnesis (RN-PRO-010): "yes"/"no", an option code, a list of codes or a text; details under "<key>_detail". */
+export type AnamnesisAnswers = Record<string, string | string[]>;
+
+/** A version of the anamnesis (RN-PRO-012 to 015); answers only in the current one and in GET anamnesis/{id}. */
+export interface AnamnesisVersion {
+  id: string;
+  patient_id: string;
+  questionnaire_version: number;
+  source: 'clinic' | 'patient';
+  filled_by: string | null;
+  filled_by_name: string | null;
+  filled_at: string;
+  declared_at: string;
+  alerts: string[];
+  reviewed: { by: string; by_name: string | null; at: string } | null;
+  needs_review: boolean;
+  may_review: boolean;
+  current: boolean;
+  version: number;
+  answers?: AnamnesisAnswers;
+}
+
+/** The open anamnesis link of the patient, without its URL (RN-PRO-016, T-200). */
+export interface OpenAnamnesisLink {
+  id: string;
+  issued_at: string;
+  expires_at: string;
+  expired: boolean;
+}
+
+/** GET patients/{patient}/anamnesis. */
+export interface PatientAnamnesis {
+  current: AnamnesisVersion | null;
+  versions: AnamnesisVersion[];
+  link: OpenAnamnesisLink | null;
+}
+
+export interface AnamnesisQuestion {
+  key: string;
+  group: string;
+  kind: 'yes_no' | 'choice' | 'multi' | 'text';
+  label: string;
+  options: { code: string; label: string; alert: boolean }[];
+  detail_key: string | null;
+  detail_label: string | null;
+  alert: boolean;
+}
+
+/** A version of the questionnaire (RN-PRO-010). */
+export interface AnamnesisQuestionnaire {
+  version: number;
+  sections: { key: string; title: string; questions: AnamnesisQuestion[] }[];
+}
+
+export interface AnamnesisInput {
+  answers: AnamnesisAnswers;
+  declared: boolean;
+}
+
+/** POST patients/{patient}/anamnesis-links: the URL comes only now (T-200). */
+export interface IssuedAnamnesisLink {
+  id: string;
+  url: string;
+  issued_at: string;
+  expires_at: string;
+  emailed_to: string | null;
+}
+
+/** POST anamnesis-link/inspect: what the patient's page shows (RN-PRO-016). */
+export interface AnamnesisLinkPage {
+  first_name: string;
+  clinic_name: string;
+  expires_at: string;
+  questionnaire: AnamnesisQuestionnaire;
+}
+
 /** GET removed-professional-appointments (RN-AGE-047, T-187). */
 export interface RemovedProfessionalAppointments {
   professional_id: string;
@@ -577,6 +659,8 @@ type ProfessionalPath = PathParams<{ professional: string }>;
 type HolidayPath = PathParams<{ holiday: string }>;
 type NotePath = PathParams<{ note: string }>;
 type CategoryPath = PathParams<{ category: string }>;
+type AnamnesisPath = PathParams<{ anamnesis: string }>;
+type LinkPath = PathParams<{ link: string }>;
 type NoteAppointmentsParams = { query: { date: string }; header?: never; path: { patient: string }; cookie?: never };
 type HolidaysParams = QueryParams<{ from: string; to: string }>;
 type WaitlistPath = PathParams<{ waitlistRequest: string }>;
@@ -704,6 +788,24 @@ export interface ApiPaths {
     delete: Send<{ version: number }, { 204: Empty }, CategoryPath>;
   };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
+  '/patients/{patient}/anamnesis': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: PatientAnamnesis }> }, PatientPath>;
+    post: Send<AnamnesisInput, { 201: Json<{ data: AnamnesisVersion }> }, PatientPath>;
+  };
+  '/anamnesis/{anamnesis}': { parameters: AnamnesisPath; get: Get<{ 200: Json<{ data: AnamnesisVersion }> }, AnamnesisPath> };
+  '/anamnesis/{anamnesis}/review': { parameters: AnamnesisPath; post: Bare<{ 200: Json<{ data: AnamnesisVersion }> }, AnamnesisPath> };
+  '/anamnesis-questionnaire': {
+    parameters: QueryParams<{ version?: number }>;
+    get: Get<{ 200: Json<{ data: AnamnesisQuestionnaire }> }, QueryParams<{ version?: number }>>;
+  };
+  '/patients/{patient}/anamnesis-links': { parameters: PatientPath; post: Send<{ send_email: boolean }, { 201: Json<{ data: IssuedAnamnesisLink }> }, PatientPath> };
+  '/anamnesis-links/{link}/revoke': { parameters: LinkPath; post: Bare<{ 204: Empty }, LinkPath> };
+  '/anamnesis-link/inspect': { parameters: NoParams; post: Send<{ token: string }, { 200: Json<{ data: AnamnesisLinkPage }> }> };
+  '/anamnesis-link/submit': {
+    parameters: NoParams;
+    post: Send<AnamnesisInput & { token: string }, { 201: Json<{ data: { first_name: string; clinic_name: string } }> }>;
+  };
 }
 
 /** Helpers kept for the next routes (requests with body and path parameters). */

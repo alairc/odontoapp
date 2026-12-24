@@ -10,6 +10,8 @@ import { usePatient } from './PatientFormPage';
 import { errorText, RemovePatientDialog } from './PatientsPage';
 import { Icon } from './brand';
 import { ClinicalNotesTab } from './ClinicalNotesTab';
+import { AnamnesisTab } from './AnamnesisTab';
+import { useAnamnesis } from '../anamnesis';
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
@@ -44,8 +46,9 @@ function addressText(patient: Patient): { street: string; city: string } {
 
 /**
  * The record of a patient (RN-PAC-023): the basic data and, for whoever has
- * clinical.view, the tab Evoluções (prototype FichaPaciente); the other
- * clinical tabs come with their deliveries.
+ * clinical.view, the tabs Evoluções and Anamnese and the anamnesis alerts on
+ * top (prototype FichaPaciente, RN-PRO-011); the other clinical tabs come
+ * with their deliveries.
  */
 export function PatientRecordPage() {
   const { patientId } = useParams({ strict: false }) as { patientId: string };
@@ -56,8 +59,9 @@ export function PatientRecordPage() {
   const me = useCurrentUser();
   const now = useNow();
   const [removing, setRemoving] = useState(false);
-  const [tab, setTab] = useState<'evo' | 'dad'>('evo');
+  const [tab, setTab] = useState<'evo' | 'ana' | 'dad'>('evo');
   const keys = permissions.data ?? [];
+  const anamnesis = useAnamnesis(patientId, keys.includes(CLINICAL_VIEW) && patient.data !== undefined && patient.data.removed_at === null);
 
   if (patient.isPending) {
     return (
@@ -89,6 +93,8 @@ export function PatientRecordPage() {
   const address = addressText(record);
   const timeZone = me.data?.timeZone ?? 'America/Sao_Paulo';
   const clinical = keys.includes(CLINICAL_VIEW);
+  const alerts = clinical ? (anamnesis.data?.current?.alerts ?? []) : [];
+  const reviewPending = clinical && anamnesis.data?.current?.needs_review === true;
   const dataCard = (
       <Card aria-labelledby="pf-dados" className="flex flex-col gap-4 px-5 py-[18px]">
           <h2 id="pf-dados" className="m-0 text-lg font-semibold">
@@ -147,11 +153,23 @@ export function PatientRecordPage() {
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-2">
           <h1 className="m-0 text-[30px] font-bold leading-tight tracking-[-0.02em]">{record.name}</h1>
           <span className="text-sm leading-normal text-text-muted">{summary}</span>
-          {record.guardian_missing ? (
+          {alerts.length > 0 || record.guardian_missing || reviewPending ? (
             <ul aria-label="Alertas" className="m-0 flex list-none flex-wrap gap-2 p-0">
-              <li>
-                <Tag tone="warning">Responsável legal não informado</Tag>
-              </li>
+              {alerts.map((alert) => (
+                <li key={alert}>
+                  <Tag tone="danger">{alert}</Tag>
+                </li>
+              ))}
+              {reviewPending ? (
+                <li>
+                  <Tag tone="warning">Anamnese não revisada</Tag>
+                </li>
+              ) : null}
+              {record.guardian_missing ? (
+                <li>
+                  <Tag tone="warning">Responsável legal não informado</Tag>
+                </li>
+              ) : null}
             </ul>
           ) : null}
         </div>
@@ -178,6 +196,7 @@ export function PatientRecordPage() {
             {(
               [
                 ['evo', 'Evoluções'],
+                ['ana', 'Anamnese'],
                 ['dad', 'Dados'],
               ] as const
             ).map(([key, label]) => (
@@ -195,6 +214,12 @@ export function PatientRecordPage() {
           </div>
           {tab === 'evo' ? (
             <ClinicalNotesTab patientId={record.patient_id} canRecord={!removed && keys.includes(CLINICAL_WRITE) && me.data?.user.kind === 'professional'} clock={{ timeZone, now }} today={clinicNow(timeZone, now).date} />
+          ) : tab === 'ana' ? (
+            removed ? (
+              <p className="m-0 px-5 py-[18px] text-sm text-text-muted">Paciente excluído: a anamnese não fica disponível.</p>
+            ) : (
+              <AnamnesisTab patient={record} canWrite={keys.includes(CLINICAL_WRITE)} timeZone={timeZone} />
+            )
           ) : (
             dataCard
           )}

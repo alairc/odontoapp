@@ -283,4 +283,32 @@ describe('RN-AGE-030: the details of an appointment', () => {
     expect(within(panel).getByRole('switch', { name: 'Lembrete feito' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Marcar atendido' })).not.toBeInTheDocument();
   });
+
+  it('RN-PRO-011: the card of a patient with anamnesis alerts shows the mark, and the details list them (D-076)', async () => {
+    renderAgenda({
+      handlers: {
+        [`GET /agendas/${MARIA.id}/days`]: () => Response.json({ data: { today: TODAY, professional_id: MARIA.id, days: week(), patient_alerts: { [MARIANA_NOW.patient_id ?? '']: ['Alergia: penicilina', 'Gravidez'] } } }),
+        [`GET /appointments/${MARIANA_NOW.id}`]: () => Response.json({ data: appointmentOf(MARIANA_NOW, TODAY, { patient_alerts: ['Alergia: penicilina', 'Gravidez'] }) }),
+      },
+    });
+
+    const grid = await screen.findByRole('group', { name: 'Agenda de Dra. Maria Teles' });
+    const card = within(grid).getByRole('button', { name: 'Mariana Lopes, Qua, 09 de dezembro, 10:00 a 11:00, Confirmado, alertas: Alergia: penicilina, Gravidez' });
+    expect(within(card).getByTestId('patient-alert')).toBeInTheDocument();
+    expect(within(grid).queryAllByTestId('patient-alert')).toHaveLength(week().flatMap((item) => item.appointments).filter((item) => item.patient_id === MARIANA_NOW.patient_id).length);
+    await userEvent.click(card);
+
+    const list = await within(await screen.findByRole('complementary', { name: 'Detalhes do agendamento' })).findByRole('list', { name: 'Alertas da anamnese' });
+    expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Alergia: penicilina', 'Gravidez']);
+  });
+
+  it('D-081: without clinical.view the agenda has no alerts', async () => {
+    renderAgenda({ handlers: { [`GET /appointments/${MARIANA_NOW.id}`]: () => Response.json({ data: appointmentOf(MARIANA_NOW, TODAY, { patient_alerts: null }) }) } });
+
+    const grid = await screen.findByRole('group', { name: 'Agenda de Dra. Maria Teles' });
+    expect(within(grid).queryAllByTestId('patient-alert')).toHaveLength(0);
+    await userEvent.click(within(grid).getByRole('button', { name: 'Mariana Lopes, Qua, 09 de dezembro, 10:00 a 11:00, Confirmado' }));
+    await screen.findByRole('complementary', { name: 'Detalhes do agendamento' });
+    expect(screen.queryByRole('list', { name: 'Alertas da anamnese' })).not.toBeInTheDocument();
+  });
 });

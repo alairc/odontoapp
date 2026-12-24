@@ -8,6 +8,7 @@ import { NoteTemplatesPage } from './routes/NoteTemplatesPage';
 import { NOTE_TEMPLATES_PATH } from './clinical';
 import { WorkingHoursPage, WORKING_HOURS_PATH } from './routes/WorkingHoursPage';
 import { InvitationPage, INVITATION_PATH } from './routes/InvitationPage';
+import { ANAMNESIS_LINK_PATH, PatientAnamnesisPage } from './routes/PatientAnamnesisPage';
 import { LoginPage } from './routes/LoginPage';
 import { UserPermissionsPage, USER_PERMISSIONS_PATH } from './routes/UserPermissionsPage';
 import { UsersPage } from './routes/UsersPage';
@@ -31,6 +32,7 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 const invitationRoute = createRoute({ getParentRoute: () => rootRoute, path: INVITATION_PATH, component: InvitationPage });
+const anamnesisLinkRoute = createRoute({ getParentRoute: () => rootRoute, path: ANAMNESIS_LINK_PATH, component: PatientAnamnesisPage });
 const recoverRoute = createRoute({ getParentRoute: () => rootRoute, path: RECOVER_PASSWORD_PATH, component: RecoverPasswordPage });
 const resetRoute = createRoute({ getParentRoute: () => rootRoute, path: RESET_PASSWORD_PATH, component: ResetPasswordPage });
 const suspendedRoute = createRoute({ getParentRoute: () => rootRoute, path: SUSPENDED_PATH, component: SuspendedAccountPage });
@@ -89,6 +91,7 @@ const noteTemplatesRoute = createRoute({ getParentRoute: () => settingsRoute, pa
 const routeTree = rootRoute.addChildren([
   loginRoute,
   invitationRoute,
+  anamnesisLinkRoute,
   recoverRoute,
   resetRoute,
   suspendedRoute,

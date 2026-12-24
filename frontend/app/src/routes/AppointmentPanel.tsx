@@ -1,5 +1,5 @@
 import type { Appointment, AppointmentStatus } from '@odontoapp/api-client';
-import { Button, ErrorBox, statusColors } from '@odontoapp/ui';
+import { Button, ErrorBox, statusColors, Tag } from '@odontoapp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
@@ -150,6 +150,19 @@ export function AppointmentPanel({
             <span className="text-[13.5px] text-text-muted">{professionalName}</span>
           </div>
         </div>
+
+        {data.patient_alerts && data.patient_alerts.length > 0 ? (
+          <div className="flex flex-col gap-1.5 rounded-xl border border-[#F3C8C2] bg-danger-soft px-3.5 py-3">
+            <span className="text-[13px] font-semibold text-danger-strong">Alertas da anamnese</span>
+            <ul aria-label="Alertas da anamnese" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+              {data.patient_alerts.map((alert) => (
+                <li key={alert}>
+                  <Tag tone="danger">{alert}</Tag>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         {change.isError ? <ErrorBox title={errorText(change.error)} messages={Object.values(errors)} /> : null}
 

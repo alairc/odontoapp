@@ -1,0 +1,57 @@
+# CI override (ADR-0005): "ci" image with the code copied in, no bind mounts,
+# no published ports, throwaway database. Used as: docker compose -f compose.yaml -f compose.ci.yaml
+services:
+  nginx:
+    ports: !reset []
+
+  app:
+    build:
+      target: ci
+    image: odontoapp-backend:ci
+    volumes: !reset []
+    restart: "no"
+
+  horizon:
+    build:
+      target: ci
+    image: odontoapp-backend:ci
+    volumes: !reset []
+    restart: "no"
+
+  scheduler:
+    build:
+      target: ci
+    image: odontoapp-backend:ci
+    volumes: !reset []
+    restart: "no"
+
+  postgres:
+    volumes: !override
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/postgresql
+    restart: "no"
+
+  redis:
+    volumes: !reset []
+    restart: "no"
+
+  mailpit:
+    ports: !reset []
+    restart: "no"
+
+  frontend:
+    build:
+      target: ci
+    image: odontoapp-frontend:ci
+    user: !reset null
+    volumes: !reset []
+    ports: !reset []
+
+  frontend-site:
+    build:
+      target: ci
+    image: odontoapp-frontend:ci
+    user: !reset null
+    volumes: !reset []
+    ports: !reset []

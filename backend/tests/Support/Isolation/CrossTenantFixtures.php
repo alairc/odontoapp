@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Isolation;
+
+use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
+use Tests\Support\Isolation\Fixtures\AgendaDaysFixture;
+use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
+use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
+use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
+use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
+use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\PatientFixture;
+use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
+use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
+use Tests\Support\Isolation\Fixtures\RemoveClinicHolidayFixture;
+use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
+use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
+use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
+use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
+use Tests\Support\Isolation\Fixtures\SearchAgendaFixture;
+use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
+use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
+use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
+use Tests\Support\Isolation\Fixtures\WaitlistMatchesFixture;
+
+/**
+ * The fixture of every API route with a resource parameter, keyed by
+ * "METHOD uri" exactly as `php artisan route:list` shows it. The S-02 test fails
+ * for a route missing here, so a module that adds such a route adds its fixture
+ * in the same change (RN-IAM-001).
+ */
+final class CrossTenantFixtures
+{
+    /**
+     * @return array<string, class-string<CrossTenantFixture>>
+     */
+    public static function all(): array
+    {
+        return [
+            'GET api/v1/users/{user}/permissions' => UserPermissionsFixture::class,
+            'PUT api/v1/users/{user}/permissions' => ChangeUserPermissionsFixture::class,
+            'PUT api/v1/users/{user}/kind' => ChangeUserKindFixture::class,
+            'PUT api/v1/users/{user}/profile' => UpdateUserProfileFixture::class,
+            'DELETE api/v1/users/{user}' => RemoveUserFixture::class,
+            'POST api/v1/users/{user}/reactivation' => ReactivateUserFixture::class,
+            'DELETE api/v1/users/invitations/{invitation}' => PendingInvitationFixture::class,
+            'POST api/v1/users/invitations/{invitation}/resend' => PendingInvitationFixture::class,
+            'GET api/v1/patients/{patient}' => PatientFixture::class,
+            'PUT api/v1/patients/{patient}' => UpdatePatientFixture::class,
+            'DELETE api/v1/patients/{patient}' => RemovePatientFixture::class,
+            'GET api/v1/agendas/{professional}/days' => AgendaDaysFixture::class,
+            'GET api/v1/agendas/{professional}/appointments' => SearchAgendaFixture::class,
+            'PUT api/v1/waitlist/{waitlistRequest}' => EditWaitlistRequestFixture::class,
+            'POST api/v1/waitlist/{waitlistRequest}/close' => CloseWaitlistRequestFixture::class,
+            'GET api/v1/agendas/{professional}/waitlist-matches' => WaitlistMatchesFixture::class,
+            'GET api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
+            'PUT api/v1/agendas/{professional}/working-hours' => AgendaWorkingHoursFixture::class,
+            'POST api/v1/agendas/{professional}/appointments' => ScheduleAppointmentFixture::class,
+            'POST api/v1/agendas/{professional}/appointment-series/preview' => AppointmentSeriesFixture::class,
+            'POST api/v1/agendas/{professional}/appointment-series' => AppointmentSeriesFixture::class,
+            'GET api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
+            'POST api/v1/agendas/{professional}/blocks' => AgendaBlocksFixture::class,
+            'DELETE api/v1/agenda-blocks/{block}' => RemoveAgendaBlockFixture::class,
+            'DELETE api/v1/clinic-holidays/{holiday}' => RemoveClinicHolidayFixture::class,
+            'GET api/v1/appointments/{appointment}' => AppointmentFixture::class,
+            'PUT api/v1/appointments/{appointment}/time' => RescheduleAppointmentFixture::class,
+            'PUT api/v1/appointments/{appointment}/status' => AppointmentStatusFixture::class,
+            'PUT api/v1/appointments/{appointment}/reminder' => AppointmentReminderFixture::class,
+            'PUT api/v1/appointments/{appointment}/note' => AppointmentNoteFixture::class,
+        ];
+    }
+}

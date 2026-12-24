@@ -1,0 +1,103 @@
+import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router';
+import { AGENDA_PATH } from './agenda';
+import { AgendaPage } from './routes/AgendaPage';
+import { AppShell, SettingsLayout } from './routes/AppShell';
+import { ClinicDataPage, CLINIC_DATA_PATH } from './routes/ClinicDataPage';
+import { HolidaysPage, HOLIDAYS_PATH } from './routes/HolidaysPage';
+import { WorkingHoursPage, WORKING_HOURS_PATH } from './routes/WorkingHoursPage';
+import { InvitationPage, INVITATION_PATH } from './routes/InvitationPage';
+import { LoginPage } from './routes/LoginPage';
+import { UserPermissionsPage, USER_PERMISSIONS_PATH } from './routes/UserPermissionsPage';
+import { UsersPage } from './routes/UsersPage';
+import { MyAccountPage, MY_ACCOUNT_PATH } from './routes/MyAccountPage';
+import { NotFoundPage, SuspendedAccountPage } from './routes/pages';
+import { EditPatientPage, NewPatientPage } from './routes/PatientFormPage';
+import { PatientRecordPage } from './routes/PatientRecordPage';
+import { PatientsPage } from './routes/PatientsPage';
+import { EDIT_PATIENT_PATH, NEW_PATIENT_PATH, PATIENT_PATH, PATIENTS_PATH } from './patients';
+import { RecoverPasswordPage, ResetPasswordPage, RESET_PASSWORD_PATH } from './routes/RecoverPasswordPage';
+import { LOGIN_PATH, RECOVER_PASSWORD_PATH, SUSPENDED_PATH, type LoginSearch } from './session';
+
+/** Typed routes in code (TanStack Router, ADR-0006 §4). */
+const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
+
+/* Public screens: no session needed. */
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: LOGIN_PATH,
+  validateSearch: (search: Record<string, unknown>): LoginSearch => (search.sessao === 'expirada' ? { sessao: 'expirada' } : {}),
+  component: LoginPage,
+});
+const invitationRoute = createRoute({ getParentRoute: () => rootRoute, path: INVITATION_PATH, component: InvitationPage });
+const recoverRoute = createRoute({ getParentRoute: () => rootRoute, path: RECOVER_PASSWORD_PATH, component: RecoverPasswordPage });
+const resetRoute = createRoute({ getParentRoute: () => rootRoute, path: RESET_PASSWORD_PATH, component: ResetPasswordPage });
+const suspendedRoute = createRoute({ getParentRoute: () => rootRoute, path: SUSPENDED_PATH, component: SuspendedAccountPage });
+
+/* Signed-in application: the shell asks GET /me, and a 401 leads to the login. */
+const appRoute = createRoute({ getParentRoute: () => rootRoute, id: 'app', component: AppShell });
+
+const homeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/',
+  beforeLoad: () => {
+    // The agenda is the start page since it exists (T-189; before, Configurações, T-119).
+    throw redirect({ to: AGENDA_PATH, replace: true });
+  },
+});
+
+const myAccountRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: MY_ACCOUNT_PATH,
+  component: MyAccountPage,
+});
+
+/* Agenda (PRD-003). */
+const agendaRoute = createRoute({ getParentRoute: () => appRoute, path: AGENDA_PATH, component: AgendaPage });
+
+/* Patients (PRD-002). */
+const patientsRoute = createRoute({ getParentRoute: () => appRoute, path: PATIENTS_PATH, component: PatientsPage });
+const newPatientRoute = createRoute({ getParentRoute: () => appRoute, path: NEW_PATIENT_PATH, component: NewPatientPage });
+const patientRoute = createRoute({ getParentRoute: () => appRoute, path: PATIENT_PATH, component: PatientRecordPage });
+const editPatientRoute = createRoute({ getParentRoute: () => appRoute, path: EDIT_PATIENT_PATH, component: EditPatientPage });
+
+const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/configuracoes', component: SettingsLayout });
+
+const usersRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/usuarios',
+  component: UsersPage,
+});
+
+const userPermissionsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: USER_PERMISSIONS_PATH,
+  component: UserPermissionsPage,
+});
+
+const clinicRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: CLINIC_DATA_PATH,
+  component: ClinicDataPage,
+});
+
+const workingHoursRoute = createRoute({ getParentRoute: () => settingsRoute, path: WORKING_HOURS_PATH, component: WorkingHoursPage });
+const holidaysRoute = createRoute({ getParentRoute: () => settingsRoute, path: HOLIDAYS_PATH, component: HolidaysPage });
+
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  invitationRoute,
+  recoverRoute,
+  resetRoute,
+  suspendedRoute,
+  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, workingHoursRoute, holidaysRoute, clinicRoute])]),
+]);
+
+export function createAppRouter(history?: RouterHistory) {
+  return createRouter({ routeTree, ...(history ? { history } : {}) });
+}
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof createAppRouter>;
+  }
+}

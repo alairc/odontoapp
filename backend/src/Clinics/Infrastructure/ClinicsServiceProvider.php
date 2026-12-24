@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OdontoApp\Clinics\Infrastructure;
+
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use OdontoApp\Clinics\Contracts\Accounts\ClinicAccounts;
+use OdontoApp\Clinics\Contracts\ClinicDirectory;
+use OdontoApp\Clinics\Domain\ClinicRepository;
+use OdontoApp\Clinics\Infrastructure\Accounts\PostgresClinicAccounts;
+use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicDirectory;
+use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicRepository;
+
+/** Wiring of the Clinics module (ADR-0001 §8). */
+final class ClinicsServiceProvider extends ServiceProvider
+{
+    /** @var array<class-string, class-string> */
+    public array $singletons = [
+        ClinicRepository::class => PostgresClinicRepository::class,
+        ClinicDirectory::class => PostgresClinicDirectory::class,
+    ];
+
+    /** @var array<class-string, class-string> */
+    public array $bindings = [
+        // Not a singleton: the use cases behind it take the operator of each request.
+        ClinicAccounts::class => PostgresClinicAccounts::class,
+    ];
+
+    public function boot(): void
+    {
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('api')->prefix('api/v1')->group(__DIR__.'/../Interfaces/Http/routes.php');
+        }
+    }
+}

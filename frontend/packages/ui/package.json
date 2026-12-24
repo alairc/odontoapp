@@ -1,0 +1,14 @@
+{
+  "name": "@odontoapp/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "react": "19.3.1",
+    "tailwindcss": "4.3.5"
+  }
+}

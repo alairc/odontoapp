@@ -1,0 +1,618 @@
+/**
+ * Types of the API routes the screens use, in the shape openapi-typescript
+ * generates. Written by hand until the OpenAPI document exists (T-056, T-118):
+ * then this file gives way to the generated one, with the same names.
+ */
+
+import type { Reason } from './problem';
+
+type NoParams = { query?: never; header?: never; path?: never; cookie?: never };
+type PathParams<P> = { query?: never; header?: never; path: P; cookie?: never };
+type QueryParams<Q> = { query?: Q; header?: never; path?: never; cookie?: never };
+type Json<T> = { headers: Record<string, unknown>; content: { 'application/json': T } };
+type Empty = { headers: Record<string, unknown>; content?: never };
+type Body<T> = { content: { 'application/json': T } };
+
+export type UserKind = 'professional' | 'collaborator';
+export type AgendaColorName = 'dark_green' | 'gray' | 'green' | 'blue' | 'yellow' | 'red';
+
+/** GET /me */
+export interface CurrentUser {
+  id: string;
+  name: string;
+  email: string;
+  kind: UserKind;
+  titular: boolean;
+  agenda_color: AgendaColorName | null;
+  cro: { number: string; state: string } | null;
+  clinic: { id: string; name: string };
+}
+
+/** PUT /me/password (RN-IAM-018). */
+export interface ChangePasswordRequest {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface CurrentUserResponse {
+  data: CurrentUser;
+  meta: { time_zone: string };
+}
+
+/** GET /auth/captcha: proof of work of the login (D-032, RN-IAM-017). */
+export interface CaptchaChallenge {
+  challenge: string;
+  difficulty: number;
+  expires_at: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+  captcha?: { challenge: string; solution: string };
+}
+
+/** POST /invitations/inspect: what the invitation screen shows (RN-IAM-010). */
+export interface InvitationView {
+  name: string;
+  email: string;
+  kind: UserKind;
+  titular: boolean;
+  clinic_name: string;
+  expires_at: string;
+}
+
+export interface AcceptInvitationRequest {
+  token: string;
+  password: string;
+  password_confirmation: string;
+}
+
+/** GET /permissions: the catalog, by area of the screen (RN-IAM-029). */
+export interface PermissionArea {
+  area: string;
+  permissions: { key: string; description: string }[];
+}
+
+/** GET /users: a member of the clinic (RN-IAM-015, RN-IAM-016). */
+export interface Member {
+  user_id: string;
+  name: string;
+  email: string;
+  kind: UserKind;
+  titular: boolean;
+  agenda_color: AgendaColorName | null;
+  cro_number: string | null;
+  cro_state: string | null;
+  joined_at: string;
+  removed_at: string | null;
+  /** The viewer may remove this user, keys aside (RN-IAM-036, T-132). */
+  may_remove: boolean;
+  /** The viewer may bring this removed user back (RN-IAM-036, T-132). */
+  may_reactivate: boolean;
+}
+
+export interface PendingInvitation {
+  invitation_id: string;
+  name: string;
+  email: string;
+  kind: UserKind;
+  issued_at: string;
+  expires_at: string;
+  expired: boolean;
+}
+
+/** GET /users/{user}/permissions: the keys and what the viewer may change (RN-IAM-022 to 024). */
+export interface UserPermissions {
+  user_id: string;
+  titular: boolean;
+  permissions: string[];
+  may_change_permissions: boolean;
+  may_change_kind: boolean;
+}
+
+export interface ChangeKindRequest {
+  kind: UserKind;
+  agenda_color?: AgendaColorName | null;
+  cro_number?: string | null;
+  cro_state?: string | null;
+}
+
+/** POST /users/invitations (RN-IAM-010, RN-IAM-016). */
+export interface InviteUserRequest {
+  name: string;
+  email: string;
+  kind: UserKind;
+  agenda_color?: AgendaColorName | null;
+  cro_number?: string | null;
+  cro_state?: string | null;
+}
+
+export interface UpdateProfileRequest {
+  name: string;
+  agenda_color?: AgendaColorName | null;
+  cro_number?: string | null;
+  cro_state?: string | null;
+}
+
+/** An address of the clinic, as GET /clinic gives it and PUT /clinic takes it (RN-IAM-007). */
+export interface ClinicAddress {
+  cep: string;
+  street: string;
+  number: string;
+  complement: string | null;
+  district: string;
+  city: string;
+  state: string;
+}
+
+export type ContractorType = 'company' | 'individual';
+
+/** GET /clinic: every member reads it; only the titular gets `editable` (RN-IAM-007). */
+export interface ClinicData {
+  trade_name: string;
+  commercial_phone: string;
+  time_zone: string;
+  commercial_address: ClinicAddress;
+  /** The contract of the subscription: read only in the application (backoffice). */
+  contractor: {
+    type: ContractorType;
+    legal_name: string;
+    /** CNPJ or CPF without the mask. */
+    document: string;
+    municipal_registration: string | null;
+    fiscal_address: ClinicAddress;
+    invoice_email: string;
+  };
+  editable: boolean;
+}
+
+/** PUT /clinic (RN-IAM-007): what the titular changes. */
+export interface UpdateClinicDataRequest {
+  trade_name: string;
+  commercial_phone: string;
+  time_zone: string;
+  commercial_address: ClinicAddress;
+}
+
+/** Patients (PRD-002) */
+export type Gender = 'female' | 'male' | 'other' | 'not_informed';
+export type MaritalStatus = 'single' | 'married' | 'stable_union' | 'divorced' | 'widowed';
+
+export interface PatientAddress {
+  cep: string | null;
+  street: string | null;
+  number: string | null;
+  complement: string | null;
+  district: string | null;
+  city: string | null;
+  state: string | null;
+}
+
+export interface LegalGuardian {
+  name: string | null;
+  cpf: string | null;
+  relationship: string | null;
+}
+
+/** What the form sends to register or edit a patient; only the name is required (RN-PAC-002). */
+export interface PatientInput {
+  name: string;
+  cpf?: string | null;
+  birth_date?: string | null;
+  gender?: Gender | null;
+  marital_status?: MaritalStatus | null;
+  rg?: string | null;
+  profession?: string | null;
+  email?: string | null;
+  mobile?: string | null;
+  phone?: string | null;
+  referral?: string | null;
+  address?: Partial<PatientAddress>;
+  reference_dentist_id?: string | null;
+  guardian?: Partial<LegalGuardian>;
+}
+
+/** GET /patients/{patient}: the basic record (RN-PAC-023), digits as stored. */
+export interface Patient {
+  patient_id: string;
+  name: string;
+  cpf: string | null;
+  birth_date: string | null;
+  age: number | null;
+  gender: Gender | null;
+  marital_status: MaritalStatus | null;
+  rg: string | null;
+  profession: string | null;
+  email: string | null;
+  mobile: string | null;
+  phone: string | null;
+  referral: string | null;
+  address: PatientAddress;
+  reference_dentist_id: string | null;
+  guardian: LegalGuardian | null;
+  guardian_missing: boolean;
+  version: number;
+  registered_at: string;
+  updated_at: string;
+  removed_at: string | null;
+}
+
+/** A patient of the list or of the autocomplete: never the full CPF (RN-PAC-021). */
+export interface PatientSummary {
+  patient_id: string;
+  name: string;
+  masked_cpf: string | null;
+  mobile: string | null;
+  birth_date: string | null;
+  age: number | null;
+  registered_at: string;
+}
+
+export interface PatientPage {
+  data: PatientSummary[];
+  meta: { next_cursor: string | null; per_page: number };
+}
+
+/** GET /professionals: active professionals of the clinic (T-151). */
+export interface Professional {
+  user_id: string;
+  name: string;
+  agenda_color: AgendaColorName | null;
+}
+
+/** Scheduling (PRD-003) */
+export type AppointmentStatus = 'scheduled' | 'confirmed' | 'cancelled' | 'missed' | 'attended';
+export type AppointmentKind = 'treatment' | 'commitment';
+export type AgendaView = 'week' | 'day' | 'side_by_side';
+
+/** An appointment as the grid draws it (RN-AGE-044). */
+export interface AgendaAppointment {
+  id: string;
+  kind: AppointmentKind;
+  status: AppointmentStatus;
+  start: string;
+  end: string;
+  patient_id: string | null;
+  patient_name: string | null;
+  description: string | null;
+  reminder_done: boolean;
+  version: number;
+}
+
+/** One day of one agenda (RN-AGE-041, T-179): grid, blocks, holidays, appointments, released times. */
+export interface AgendaDay {
+  date: string;
+  /** ISO weekday: 1 is Monday, 7 is Sunday. */
+  weekday: number;
+  working: boolean;
+  hours: { start: string; end: string } | null;
+  slot_minutes: number;
+  closed: boolean;
+  holidays: { name: string; source: string; blocks_agenda: boolean }[];
+  weekly_blocks: { start: string; end: string }[];
+  blocks: { id: string; start: string | null; end: string | null; reason: string | null }[];
+  appointments: AgendaAppointment[];
+  released: { start: string; end: string; waitlist: number }[];
+}
+
+export interface AgendaDays {
+  today: string;
+  professional_id: string;
+  days: AgendaDay[];
+}
+
+/** GET /appointments/{appointment}: the appointment with its history (RN-AGE-034, T-188). */
+export interface Appointment {
+  id: string;
+  professional_id: string;
+  kind: AppointmentKind;
+  patient_id: string | null;
+  description: string | null;
+  note: string | null;
+  date: string;
+  start: string;
+  end: string;
+  status: AppointmentStatus;
+  reminder: { done_at: string; done_by: string } | null;
+  status_history: { from: AppointmentStatus; to: AppointmentStatus; changed_by: string; changed_at: string; reason: string | null }[];
+  version: number;
+  /** Names of who appears in the history and the reminder; only in the GET. */
+  people?: Record<string, string>;
+}
+
+/** POST agendas/{professional}/appointments (T-166); the series and the rescheduling share the time fields. */
+export interface ScheduleAppointmentInput {
+  kind: AppointmentKind;
+  date: string;
+  start: string;
+  end: string;
+  patient_id?: string | null;
+  description?: string | null;
+  note?: string | null;
+  /** Warnings the user confirmed (T-164): APPOINTMENT_IN_PAST, PATIENT_DOUBLE_BOOKED. */
+  confirmations?: string[];
+  /** A treatment booked from the waitlist closes the request as fitted (T-185). */
+  waitlist_request_id?: string | null;
+}
+
+export type RepeatEvery = 'week' | '2_weeks' | '4_weeks' | 'month';
+
+/** POST agendas/{professional}/appointment-series[/preview] (T-176): a treatment repeats every/times, a commitment until a date. */
+export interface AppointmentSeriesInput extends ScheduleAppointmentInput {
+  repeat: { every?: RepeatEvery; times?: number; until?: string; except?: string[] };
+}
+
+export type SeriesDateStatus = 'free' | 'skipped' | 'left_out' | 'conflict';
+
+/** One date of the preview (T-177); `date` is null when the month lacks the day. */
+export interface SeriesDate {
+  position: number;
+  date: string | null;
+  month: string;
+  status: SeriesDateStatus;
+  reasons: Reason[];
+  warnings: Reason[];
+  holidays: { name: string; source: string }[];
+}
+
+export interface SeriesPreview {
+  dates: SeriesDate[];
+  to_book: number;
+  bookable: boolean;
+}
+
+/** POST agendas/{professional}/blocks (T-171): a period of days, the same times each day, or the whole day without times. */
+export interface AgendaBlockInput {
+  from: string;
+  to?: string | null;
+  start?: string | null;
+  end?: string | null;
+  reason?: string | null;
+}
+
+export interface AgendaBlock {
+  id: string;
+  professional_id: string;
+  from: string;
+  to: string;
+  start: string | null;
+  end: string | null;
+  reason: string | null;
+}
+
+/** An active appointment a new block, grid or holiday now meets (T-172, T-193). */
+export interface AffectedAppointment {
+  id: string;
+  professional_id: string;
+  kind: AppointmentKind;
+  patient_id: string | null;
+  /** Null for a commitment or a removed patient. */
+  patient_name: string | null;
+  description: string | null;
+  date: string;
+  start: string;
+  end: string;
+  status: AppointmentStatus;
+  problems: string[];
+}
+
+/** GET and PUT /agenda-preferences (RN-AGE-042, T-182). */
+export interface AgendaPreferences {
+  view: AgendaView;
+  date: string | null;
+  professional_id: string | null;
+  side_by_side: string[];
+}
+
+/** GET agendas?date=&professionals[]= (RN-AGE-046, T-179): one day, one column per professional. */
+export interface AgendasSideBySide {
+  today: string;
+  date: string;
+  columns: { professional_id: string; day: AgendaDay }[];
+}
+
+/** One appointment found by GET agendas/{professional}/appointments?q= (RN-AGE-045, T-181). */
+export interface FoundAppointment extends AgendaAppointment {
+  date: string;
+}
+
+export type WaitlistShift = 'any' | 'morning' | 'afternoon';
+export type WaitlistStatus = 'open' | 'fitted' | 'closed' | 'expired';
+
+/** A request of the waitlist (RN-AGE-050, T-183). */
+export interface WaitlistRequest {
+  id: string;
+  patient_id: string;
+  patient_name: string | null;
+  patient_phone: string | null;
+  /** Null is "any professional". */
+  professional_id: string | null;
+  /** ISO weekdays; empty is any day. */
+  weekdays: number[];
+  shift: WaitlistShift;
+  until: string | null;
+  note: string | null;
+  status: WaitlistStatus;
+  appointment_id: string | null;
+  created_at: string;
+  closed_at: string | null;
+  version: number;
+}
+
+/** POST /waitlist and PUT /waitlist/{waitlistRequest} (the patient does not change). */
+export interface WaitlistRequestInput {
+  patient_id?: string | null;
+  professional_id: string | null;
+  weekdays: number[];
+  shift: WaitlistShift;
+  until: string | null;
+  note: string | null;
+}
+
+/** One version of the grid (RN-AGE-002, 006, 021, T-158): days with their hours and the slots closed every week. */
+export interface WorkingHoursGrid {
+  /** Null on the default grid nobody changed. */
+  effective_from: string | null;
+  slot_minutes: number;
+  days: { weekday: number; start: string; end: string }[];
+  weekly_blocks: { weekday: number; start: string }[];
+}
+
+/** PUT agendas/{professional}/working-hours: the whole grid, from a day on (RN-AGE-007). */
+export interface WorkingHoursInput {
+  effective_from: string | null;
+  slot_minutes: number;
+  days: { weekday: number; start: string; end: string }[];
+  weekly_blocks: { weekday: number; start: string }[];
+}
+
+/** GET holidays?from=&to=: one entry per day, national or of the clinic (RN-AGE-040, T-174). */
+export interface HolidayDay {
+  date: string;
+  name: string;
+  source: 'national' | 'clinic';
+  blocks_agenda: boolean;
+  holiday_id: string | null;
+}
+
+export interface ClinicHoliday {
+  id: string;
+  from: string;
+  to: string;
+  name: string;
+  blocks_agenda: boolean;
+}
+
+export interface ClinicHolidayInput {
+  from: string | null;
+  to: string | null;
+  name: string | null;
+  blocks_agenda: boolean;
+}
+
+/** GET removed-professional-appointments (RN-AGE-047, T-187). */
+export interface RemovedProfessionalAppointments {
+  professional_id: string;
+  professional_name: string;
+  appointments: FoundAppointment[];
+}
+
+type PatientPath = PathParams<{ patient: string }>;
+type UserPath = PathParams<{ user: string }>;
+type InvitationPath = PathParams<{ invitation: string }>;
+type AppointmentPath = PathParams<{ appointment: string }>;
+type ProfessionalPath = PathParams<{ professional: string }>;
+type HolidayPath = PathParams<{ holiday: string }>;
+type HolidaysParams = QueryParams<{ from: string; to: string }>;
+type WaitlistPath = PathParams<{ waitlistRequest: string }>;
+type SideBySideParams = QueryParams<{ date: string; 'professionals[]': string[] }>;
+type SearchParams = { query: { q: string }; header?: never; path: { professional: string }; cookie?: never };
+type MatchesParams = { query: { date: string; start: string; end: string }; header?: never; path: { professional: string }; cookie?: never };
+type AgendaDaysParams = { query: { from: string; to: string }; header?: never; path: { professional: string }; cookie?: never };
+
+type Get<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
+type Send<B, R, P = NoParams> = { parameters: P; requestBody: Body<B>; responses: R };
+type Bare<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
+
+export interface ApiPaths {
+  '/me': { parameters: NoParams; get: Get<{ 200: Json<CurrentUserResponse> }> };
+  '/clinic': { parameters: NoParams; get: Get<{ 200: Json<{ data: ClinicData }> }>; put: Send<UpdateClinicDataRequest, { 204: Empty }> };
+  '/auth/logout': { parameters: NoParams; post: Bare<{ 204: Empty }> };
+  '/auth/captcha': { parameters: NoParams; get: Get<{ 200: Json<{ data: CaptchaChallenge }> }> };
+  '/auth/login': { parameters: NoParams; post: Send<LoginRequest, { 204: Empty }> };
+  '/auth/password/forgot': { parameters: NoParams; post: Send<{ email: string }, { 202: Empty }> };
+  '/auth/password/inspect': { parameters: NoParams; post: Send<{ token: string }, { 200: Json<{ data: { name: string } }> }> };
+  '/auth/password/reset': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 204: Empty }> };
+  '/invitations/inspect': { parameters: NoParams; post: Send<{ token: string }, { 200: Json<{ data: InvitationView }> }> };
+  '/permissions': { parameters: NoParams; get: Get<{ 200: Json<{ data: PermissionArea[] }> }> };
+  '/me/password': { parameters: NoParams; put: Send<ChangePasswordRequest, { 204: Empty }> };
+  '/me/permissions': { parameters: NoParams; get: Get<{ 200: Json<{ data: string[] }> }> };
+  '/users': { parameters: NoParams; get: Get<{ 200: Json<{ data: { users: Member[]; invitations: PendingInvitation[] } }> }> };
+  '/users/{user}': { parameters: UserPath; delete: Bare<{ 204: Empty }, UserPath> };
+  '/users/{user}/reactivation': { parameters: UserPath; post: Bare<{ 204: Empty }, UserPath> };
+  '/users/invitations': { parameters: NoParams; post: Send<InviteUserRequest, { 201: Json<{ data: { invitation_id: string } }> }> };
+  '/users/invitations/{invitation}': { parameters: InvitationPath; delete: Bare<{ 204: Empty }, InvitationPath> };
+  '/users/invitations/{invitation}/resend': { parameters: InvitationPath; post: Bare<{ 201: Json<{ data: { invitation_id: string } }> }, InvitationPath> };
+  '/users/{user}/permissions': {
+    parameters: UserPath;
+    get: Get<{ 200: Json<{ data: UserPermissions }> }, UserPath>;
+    put: Send<{ permissions: string[] }, { 204: Empty }, UserPath>;
+  };
+  '/users/{user}/kind': { parameters: UserPath; put: Send<ChangeKindRequest, { 204: Empty }, UserPath> };
+  '/users/{user}/profile': { parameters: UserPath; put: Send<UpdateProfileRequest, { 204: Empty }, UserPath> };
+  '/professionals': { parameters: NoParams; get: Get<{ 200: Json<{ data: Professional[] }> }> };
+  '/patients': {
+    parameters: QueryParams<{ q?: string; cursor?: string }>;
+    get: Get<{ 200: Json<PatientPage> }, QueryParams<{ q?: string; cursor?: string }>>;
+    post: Send<PatientInput, { 201: Json<{ data: { patient_id: string } }> }>;
+  };
+  '/patients/autocomplete': { parameters: QueryParams<{ q: string }>; get: Get<{ 200: Json<{ data: PatientSummary[] }> }, QueryParams<{ q: string }>> };
+  '/patients/{patient}': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: Patient }> }, PatientPath>;
+    put: Send<PatientInput & { version: number }, { 204: Empty }, PatientPath>;
+    delete: Bare<{ 204: Empty }, PatientPath>;
+  };
+  '/agendas/{professional}/days': { parameters: AgendaDaysParams; get: Get<{ 200: Json<{ data: AgendaDays }> }, AgendaDaysParams> };
+  '/agenda-preferences': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: AgendaPreferences }> }>;
+    put: Send<AgendaPreferences, { 200: Json<{ data: AgendaPreferences }> }>;
+  };
+  '/agendas': { parameters: SideBySideParams; get: Get<{ 200: Json<{ data: AgendasSideBySide }> }, SideBySideParams> };
+  '/agendas/{professional}/appointments': {
+    parameters: ProfessionalPath;
+    get: Get<{ 200: Json<{ data: { upcoming: FoundAppointment[]; past: FoundAppointment[] } }> }, SearchParams>;
+    post: Send<ScheduleAppointmentInput, { 201: Json<{ data: Appointment }> }, ProfessionalPath>;
+  };
+  '/agendas/{professional}/appointment-series/preview': {
+    parameters: ProfessionalPath;
+    post: Send<AppointmentSeriesInput, { 200: Json<{ data: SeriesPreview }> }, ProfessionalPath>;
+  };
+  '/agendas/{professional}/appointment-series': {
+    parameters: ProfessionalPath;
+    post: Send<AppointmentSeriesInput, { 201: Json<{ data: Appointment[]; skipped: SeriesDate[] }> }, ProfessionalPath>;
+  };
+  '/agendas/{professional}/blocks': {
+    parameters: ProfessionalPath;
+    post: Send<AgendaBlockInput, { 201: Json<{ data: AgendaBlock; affected: AffectedAppointment[] }> }, ProfessionalPath>;
+  };
+  '/appointments/{appointment}': { parameters: AppointmentPath; get: Get<{ 200: Json<{ data: Appointment }> }, AppointmentPath> };
+  '/appointments/{appointment}/time': {
+    parameters: AppointmentPath;
+    put: Send<{ version: number; date: string; start: string; end: string; confirmations?: string[] }, { 200: Json<{ data: Appointment }> }, AppointmentPath>;
+  };
+  '/appointments/{appointment}/status': {
+    parameters: AppointmentPath;
+    put: Send<{ version: number; status: AppointmentStatus; reason?: string | null }, { 200: Json<{ data: Appointment }> }, AppointmentPath>;
+  };
+  '/appointments/{appointment}/reminder': { parameters: AppointmentPath; put: Send<{ version: number; done: boolean }, { 200: Json<{ data: Appointment }> }, AppointmentPath> };
+  '/appointments/{appointment}/note': { parameters: AppointmentPath; put: Send<{ version: number; note: string | null }, { 200: Json<{ data: Appointment }> }, AppointmentPath> };
+  '/waitlist': {
+    parameters: QueryParams<{ patient_id?: string }>;
+    get: Get<{ 200: Json<{ data: WaitlistRequest[] }> }, QueryParams<{ patient_id?: string }>>;
+    post: Send<WaitlistRequestInput, { 201: Json<{ data: WaitlistRequest }> }>;
+  };
+  '/waitlist/{waitlistRequest}': { parameters: WaitlistPath; put: Send<WaitlistRequestInput & { version: number }, { 200: Json<{ data: WaitlistRequest }> }, WaitlistPath> };
+  '/waitlist/{waitlistRequest}/close': { parameters: WaitlistPath; post: Send<{ version: number }, { 200: Json<{ data: WaitlistRequest }> }, WaitlistPath> };
+  '/agendas/{professional}/waitlist-matches': { parameters: MatchesParams; get: Get<{ 200: Json<{ data: WaitlistRequest[] }> }, MatchesParams> };
+  '/agendas/{professional}/working-hours': {
+    parameters: ProfessionalPath;
+    get: Get<{ 200: Json<{ data: { current: WorkingHoursGrid; scheduled: WorkingHoursGrid[] } }> }, ProfessionalPath>;
+    put: Send<WorkingHoursInput, { 200: Json<{ data: { affected: AffectedAppointment[] } }> }, ProfessionalPath>;
+  };
+  '/holidays': { parameters: HolidaysParams; get: Get<{ 200: Json<{ data: HolidayDay[] }> }, HolidaysParams> };
+  '/clinic-holidays': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: ClinicHoliday[] }> }>;
+    post: Send<ClinicHolidayInput, { 201: Json<{ data: ClinicHoliday; affected: AffectedAppointment[] }> }>;
+  };
+  '/clinic-holidays/{holiday}': { parameters: HolidayPath; delete: Bare<{ 204: Empty }, HolidayPath> };
+  '/removed-professional-appointments': { parameters: NoParams; get: Get<{ 200: Json<{ data: RemovedProfessionalAppointments[] }> }> };
+  '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
+}
+
+/** Helpers kept for the next routes (requests with body and path parameters). */
+export type { Body, Bare, Empty, Get, Json, NoParams, PathParams, QueryParams, Send };

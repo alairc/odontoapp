@@ -1,0 +1,93 @@
+/*
+ * Shared styles of app and site: Tailwind with the tokens of direction A
+ * (D-026) and the modern style (D-050). Values repeat src/tokens.ts;
+ * tokens.test.ts keeps them in step.
+ * The font is bundled by the build (no Google Fonts: strict CSP, ADR-0006 §6).
+ */
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans/700.css';
+
+@source './';
+
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+
+  --color-primary: #0B6E7F;
+  --color-primary-strong: #08525F;
+  --color-primary-soft: #E6F2F4;
+  --color-danger: #B42318;
+  --color-text: #12202B;
+  --color-text-muted: #4A5B68;
+  --color-border: #D9E1E6;
+  --color-border-input: #B9C6CF;
+  --color-surface: #FFFFFF;
+  --color-background: #F5F8FA;
+  --color-deep: #053038;
+  --color-deep-mid: #0A5866;
+  --color-accent: #7FD9CB;
+  --color-on-dark: #D5ECF0;
+  --color-table-head: #F7FAFB;
+  --color-neutral-soft: #EEF2F6;
+  --color-neutral-strong: #3B4A5A;
+  --color-success-soft: #E4F4EA;
+  --color-success-strong: #1D6B3A;
+  --color-warning-soft: #FFF6E5;
+  --color-warning-strong: #7A3E00;
+  --color-danger-soft: #FDECEA;
+  --color-danger-strong: #8A1C12;
+
+  /* Above 800 px the sidebar is fixed; up to 800 px it is a drawer (D-050). */
+  --breakpoint-wide: 50.0625rem;
+
+  /* D-050: corners. */
+  --radius-control-sm: 6px;
+  --radius-control: 8px;
+  --radius-card: 16px;
+  --radius-panel: 20px;
+  --radius-tag: 999px;
+
+  /* D-050: shadows. */
+  --shadow-soft: 0 1px 2px rgba(16,40,48,.04), 0 4px 16px rgba(16,40,48,.06);
+  --shadow-float: 0 30px 80px rgba(2,24,29,.45);
+}
+
+/* D-050: gradients (sidebar, public screens, smaller panels). */
+@utility bg-gradient-dark {
+  background-image: linear-gradient(160deg, #053038 0%, #0A5866 55%, #0B6E7F 100%);
+}
+
+@utility bg-gradient-dark-alt {
+  background-image: linear-gradient(135deg, #053038, #0B6E7F);
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-[15px] text-text antialiased;
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+
+  /* D-050: on dark backgrounds the focus uses the accent. */
+  .on-dark :focus-visible {
+    @apply outline-accent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

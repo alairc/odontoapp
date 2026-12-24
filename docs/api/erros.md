@@ -1,0 +1,279 @@
+# Catálogo de erros
+
+Todo `code` de erro da API está aqui (ADR-0002 §3). O front traduz pelo `code`, nunca pelo texto.
+
+## Regras
+
+- `code` estável, em `SCREAMING_SNAKE_CASE`. Um código publicado não muda de sentido; se a regra mudar, cria-se outro.
+- O domínio lança `DomainException` com um `ErrorKind`; a borda traduz o tipo em status HTTP.
+- Erros de validação trazem **todas** as violações de uma vez em `violations[]`, cada uma com `field`, `code` e `message` (RN-GER-008).
+- Mensagens em pt-BR, para o usuário final.
+
+## Tipos (`ErrorKind`) e status HTTP
+
+| `ErrorKind` | HTTP | Quando |
+|---|---|---|
+| `BusinessRule` | 422 | Uma regra de negócio recusou a operação |
+| `NotAllowed` | 403 | Falta permissão (RN-IAM-020) |
+| `NotFound` | 404 | Não existe, ou é de outra conta (RN-IAM-001) |
+| `Conflict` | 409 | Versão desatualizada, duplicidade, idempotência |
+| `PaymentRequired` | 402 | Conta inadimplente (RN-ASS-062) |
+| `Unavailable` | 503 | Dependência externa fora do ar |
+
+Não autenticado é 401, respondido pelo framework.
+
+## Formato da resposta
+
+Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), montado pelo `ProblemDetails` (`OdontoApp\Shared\Interfaces\Http`).
+
+```json
+{
+  "type": "about:blank",
+  "title": "Dados inválidos",
+  "status": 422,
+  "detail": "Há dados inválidos. Corrija os campos indicados.",
+  "code": "VALIDATION_FAILED",
+  "reasons": [],
+  "violations": [
+    { "field": "cpf", "code": "CPF_INVALID", "message": "CPF inválido." }
+  ],
+  "correlation_id": "0193b4c2-7e10-7a3f-9c1d-2e3f4a5b6c7d"
+}
+```
+
+- `title`: nome do status em pt-BR. `detail`: a mensagem para o usuário.
+- `violations` vem sempre, vazio quando o erro não é de campo.
+- `reasons` vem sempre, vazio quando não há motivo a detalhar. Cada motivo tem `code`, `message` e campos próprios do motivo, em `snake_case`. Hoje há um só: `MISSING_PERMISSION`, com `missing_permission` (a chave que falta). O front usa a chave para explicar a recusa (RN-IAM-020).
+
+```json
+{
+  "status": 403,
+  "detail": "Você não tem permissão para esta ação.",
+  "code": "FORBIDDEN",
+  "reasons": [
+    { "code": "MISSING_PERMISSION", "message": "Falta a permissão “Ver usuários da conta”.", "missing_permission": "users.view" }
+  ],
+  "violations": []
+}
+```
+- `correlation_id` é o mesmo do cabeçalho `X-Correlation-Id` da resposta. Serve para achar o erro nos logs.
+- Erro inesperado (500) nunca mostra a mensagem, o SQL nem o caminho do arquivo.
+- Cabeçalhos do erro HTTP são mantidos (`Retry-After` no 429, `Allow` no 405).
+
+## Códigos
+
+### Shared kernel
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `VALIDATION_FAILED` | `BusinessRule` | Há dados inválidos. Corrija os campos indicados. | Agrupa as violações (`Violations`) |
+| `VERSION_CONFLICT` | `Conflict` | Este registro foi alterado por outra pessoa. Recarregue e tente de novo. | Versão esperada diferente da atual (`AggregateRoot`) |
+| `UUID_INVALID` | `BusinessRule` | Identificador inválido. | `Uuid` |
+| `MONEY_OUT_OF_RANGE` | `BusinessRule` | Valor fora do limite permitido. | `Money` |
+| `CPF_INVALID` | `BusinessRule` | CPF inválido. | `Cpf` |
+| `CNPJ_INVALID` | `BusinessRule` | CNPJ inválido. | `Cnpj` |
+| `CEP_INVALID` | `BusinessRule` | CEP inválido. | `Cep` |
+| `PHONE_INVALID` | `BusinessRule` | Telefone inválido. Informe o DDD e o número. | `Phone` |
+| `EMAIL_INVALID` | `BusinessRule` | E-mail inválido. | `Email` |
+| `PERSON_NAME_REQUIRED` | `BusinessRule` | Informe o nome. | `PersonName` |
+| `PERSON_NAME_TOO_LONG` | `BusinessRule` | O nome pode ter no máximo 150 caracteres. | `PersonName` |
+| `PERSON_NAME_INVALID` | `BusinessRule` | O nome só pode ter letras, espaços, apóstrofo, hífen e ponto. | `PersonName` |
+| `STATE_INVALID` | `BusinessRule` | UF inválida. | Fora das 27 UFs (`StateCode`). Passou de Clinics para o Shared na entrega 2 (T-062) |
+| `TEXT_REQUIRED` | `BusinessRule` | Preencha este campo. | Texto obrigatório em branco (`FreeText`, `MunicipalRegistration`) |
+| `TEXT_TOO_LONG` | `BusinessRule` | Use no máximo N caracteres. | Texto acima do limite do campo (`FreeText`) |
+| `TEXT_INVALID` | `BusinessRule` | Texto inválido. | Texto que não é UTF-8 válido (`FreeText`). O `FreeText` passou de Clinics para o Shared na fase 3 (T-062) |
+
+### Clinics (PRD-001, PRD-009)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `MUNICIPAL_REGISTRATION_INVALID` | `BusinessRule` | Inscrição municipal inválida: use letras, números, ponto, hífen, barra ou espaço (até 30). | RN-ASS-027 (`MunicipalRegistration`) |
+| `CONTRACTOR_TYPE_INVALID` | `BusinessRule` | Escolha pessoa jurídica ou pessoa física. | RN-ASS-025a (`Contractor`) |
+| `TIME_ZONE_INVALID` | `BusinessRule` | Fuso horário inválido. | Fuso que não existe (`ClinicProfile`) |
+| `CLINIC_DOCUMENT_IN_USE` | `Conflict` | Já existe uma conta com este CNPJ/CPF. | RN-ASS-022: o documento já tem conta. Só o backoffice vê este código; o cadastro pelo site (fase 3) responde com a mensagem genérica da regra |
+| `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | Clínica inexistente ou de outra conta (RN-IAM-001) |
+| `CLINIC_DATA_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta altera os dados da clínica. | `PUT /clinic` por quem não é o titular, com qualquer permissão (RN-IAM-007) |
+
+Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.cep`, `commercial_address.state` etc.
+
+### Patients (PRD-002)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `NAME_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | RN-PAC-001 (`PatientName`) |
+| `PATIENT_CPF_DUPLICATED` | `BusinessRule` | Este CPF já é do paciente {nome}. | RN-PAC-003: o CPF já é de outro paciente da clínica; a mensagem diz quem. Vem como violação do campo `cpf` |
+| `MOBILE_INVALID` | `BusinessRule` | Informe um celular com DDD e 9 dígitos. | RN-PAC-004: telefone fixo no campo do celular |
+| `BIRTH_DATE_INVALID` | `BusinessRule` | Data de nascimento inválida. | RN-PAC-006: não é uma data `AAAA-MM-DD` (`BirthDate`) |
+| `BIRTH_DATE_IN_FUTURE` | `BusinessRule` | A data de nascimento não pode ser futura. | RN-PAC-006: depois do hoje da clínica (`BirthDate`) |
+| `GENDER_INVALID` | `BusinessRule` | Gênero inválido. | RN-PAC-007: fora de `female`, `male`, `other`, `not_informed` |
+| `MARITAL_STATUS_INVALID` | `BusinessRule` | Estado civil inválido. | RN-PAC-007: fora de `single`, `married`, `stable_union`, `divorced`, `widowed` |
+| `EMAIL_TOO_LONG` | `BusinessRule` | O e-mail pode ter no máximo 150 caracteres. | RN-PAC-010 |
+| `REFERENCE_DENTIST_INVALID` | `BusinessRule` | Escolha um profissional da clínica. | RN-PAC-009: não é um profissional ativo da clínica |
+| `PATIENT_NOT_FOUND` | `NotFound` | Paciente não encontrado. | Paciente inexistente ou de outra conta (RN-IAM-001) |
+| `CURSOR_INVALID` | `BusinessRule` | A página pedida não existe. Recarregue a lista. | Cursor de paginação que o servidor não deu (ADR-0002 §2) |
+| `PATIENT_REMOVED` | `Conflict` | Este paciente foi excluído. | Editar ou excluir de novo um paciente excluído (RN-PAC-030, T-150) |
+| `PATIENT_HAS_UPCOMING_APPOINTMENTS` | `BusinessRule` | O paciente tem agendamentos futuros. Cancele ou remarque antes de excluir. | RN-PAC-031; um motivo por agendamento em `reasons[]`, com `appointment_id`, `professional_id`, `date`, `start`, `end` (T-173) |
+
+### Scheduling
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PROFESSIONAL_NOT_FOUND` | `NotFound` | Profissional não encontrado. | A agenda pedida não é de um profissional ativo da clínica: colaborador, profissional removido ou usuário de outra clínica (RN-AGE-001, RN-AGE-047, ADR-0004) |
+| `TIME_INVALID` | `BusinessRule` | Informe um horário no formato HH:MM. | Horário fora de 00:00 a 23:59 |
+| `DATE_INVALID` | `BusinessRule` | Informe uma data válida. | Data que não existe ou fora do formato AAAA-MM-DD |
+| `SLOT_DURATION_INVALID` | `BusinessRule` | A duração do horário é de 15, 30 ou 60 minutos. | RN-AGE-002, T-158 |
+| `TIME_OFF_SLOT` | `BusinessRule` | O horário cai em múltiplos de {n} minutos. | Início ou fim fora dos limites do slot (RN-AGE-003) |
+| `WEEKDAY_INVALID` | `BusinessRule` | Escolha um dia da semana. | Dia fora de 1 (segunda) a 7 (domingo) |
+| `WEEKDAY_DUPLICATED` | `BusinessRule` | Este dia já está na grade. | O mesmo dia duas vezes na grade (RN-AGE-006) |
+| `WORKING_DAYS_REQUIRED` | `BusinessRule` | Escolha ao menos um dia de atendimento. | Grade sem nenhum dia (RN-AGE-006) |
+| `WORKING_DAY_END_BEFORE_START` | `BusinessRule` | O fim do expediente vem depois do início. | RN-AGE-006 |
+| `BLOCK_OUTSIDE_WORKING_HOURS` | `BusinessRule` | O bloqueio fica dentro do expediente do dia. | Bloqueio semanal em dia sem atendimento ou fora do horário (RN-AGE-021) |
+| `EFFECTIVE_FROM_IN_PAST` | `BusinessRule` | A nova grade vale a partir de hoje ou de uma data futura. | RN-AGE-021: a mudança de grade não afeta o passado |
+| `APPOINTMENT_KIND_INVALID` | `BusinessRule` | Escolha atendimento ou compromisso. | Campo `kind` diferente de `treatment` e `commitment` |
+| `APPOINTMENT_END_BEFORE_START` | `BusinessRule` | O fim do agendamento vem depois do início. | RN-AGE-003; também barra passar da meia-noite (RN-AGE-005) |
+| `PATIENT_REQUIRED` | `BusinessRule` | Escolha o paciente. | Atendimento sem `patient_id` (RN-AGE-011) |
+| `PATIENT_NOT_FOUND` | `BusinessRule` | Escolha um paciente ativo da clínica. | Paciente removido, de outra clínica ou desconhecido, no campo `patient_id` (RN-AGE-011, T-165) |
+| `OUTSIDE_WORKING_HOURS` | `BusinessRule` | Este horário fica fora do expediente do profissional. | RN-AGE-006; em `reasons[]`, com `date`, `start`, `end` (T-163) |
+| `SLOT_BLOCKED` | `BusinessRule` | Este horário está bloqueado na agenda. | RN-AGE-020; um motivo por bloqueio, com o horário dele (T-163); o bloqueio pontual traz também `block_id` e `reason` (T-171) |
+| `APPOINTMENT_CONFLICT` | `BusinessRule` | Já existe um agendamento neste horário. | RN-AGE-010; um motivo por agendamento sobreposto, com `appointment_id`. Quem perde a corrida (CA-AGE-003) recebe o código sem motivos |
+| `CONFIRMATION_REQUIRED` | `BusinessRule` | Confirme os avisos para continuar. | Avisos pendentes em `reasons[]`; confirme cada um em `confirmations[]` (T-164) |
+| `APPOINTMENT_IN_PAST` | — (aviso) | Este horário já passou. Confirme para registrar mesmo assim. | RN-AGE-014, dentro de `CONFIRMATION_REQUIRED` |
+| `PATIENT_DOUBLE_BOOKED` | — (aviso) | O paciente já tem atendimento neste horário em outra agenda. | RN-AGE-016, dentro de `CONFIRMATION_REQUIRED`, com o agendamento existente |
+| `APPOINTMENT_NOT_FOUND` | `NotFound` | Agendamento não encontrado. | Agendamento desconhecido ou de outra clínica (ADR-0004) |
+| `APPOINTMENT_NOT_RESCHEDULABLE` | `BusinessRule` | Agendamento cancelado ou com falta não pode ser remarcado. | RN-AGE-013 |
+| `STATUS_INVALID` | `BusinessRule` | Escolha um status válido. | Campo `status` fora de `scheduled`, `confirmed`, `cancelled`, `missed`, `attended` |
+| `INVALID_STATUS_TRANSITION` | `BusinessRule` | Esta mudança de status não é permitida. | Fora da tabela da RN-AGE-030, ou desfazer atendimento depois do dia dele (RN-AGE-036); `reasons[]` traz `from` e `to` |
+| `APPOINTMENT_NOT_STARTED` | `BusinessRule` | Falta e atendimento só podem ser marcados a partir do horário de início. | RN-AGE-033 |
+| `REVERSAL_REASON_REQUIRED` | `BusinessRule` | Informe o motivo para desfazer o atendimento. | Atendido → Confirmado sem motivo, campo `reason` (RN-AGE-036) |
+| `REMINDER_NOT_ALLOWED` | `BusinessRule` | O lembrete só vale para agendamentos agendados ou confirmados. | RN-AGE-031 |
+| `BLOCK_NOT_FOUND` | `NotFound` | Bloqueio não encontrado. | Bloqueio desconhecido ou de outra clínica (ADR-0004) |
+| `BLOCK_HOURS_INCOMPLETE` | `BusinessRule` | Informe o início e o fim do bloqueio, ou nenhum dos dois para o dia inteiro. | RN-AGE-022 |
+| `BLOCK_END_BEFORE_START` | `BusinessRule` | O fim do bloqueio vem depois do início. | RN-AGE-022 |
+| `BLOCK_DATES_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | RN-AGE-022 |
+| `BLOCK_TOO_LONG` | `BusinessRule` | Um bloqueio dura no máximo 366 dias. | T-171 |
+| `BLOCK_IN_PAST` | `BusinessRule` | O bloqueio começa hoje ou numa data futura. | T-171 |
+| `HOLIDAY_BLOCKED` | `BusinessRule` | A agenda está fechada neste feriado. | RN-AGE-040; um motivo por feriado da clínica que fecha o dia, com `holiday_id`, `date` e `name` (T-174) |
+| `HOLIDAY_NOT_FOUND` | `NotFound` | Feriado não encontrado. | Feriado desconhecido ou de outra clínica (ADR-0004) |
+| `HOLIDAY_DATES_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | RN-AGE-040 |
+| `HOLIDAY_TOO_LONG` | `BusinessRule` | Um feriado dura no máximo 366 dias. | T-174 |
+| `HOLIDAY_IN_PAST` | `BusinessRule` | O feriado começa hoje ou numa data futura. | T-174 |
+| `PERIOD_INVERTED` | `BusinessRule` | A data final vem depois da inicial. | Consulta por período (T-175) |
+| `PERIOD_TOO_LONG` | `BusinessRule` | Consulte no máximo 366 dias de cada vez. | Consulta por período (T-175) |
+| `REPEAT_INTERVAL_INVALID` | `BusinessRule` | Escolha toda semana, a cada 2 ou 4 semanas, ou todo mês. | `repeat.every` do atendimento fora de `week`, `2_weeks`, `4_weeks`, `month` (RN-AGE-017) |
+| `REPEAT_TIMES_INVALID` | `BusinessRule` | Repita de 2 a 12 vezes, contando a primeira. | `repeat.times` (RN-AGE-017, D-048) |
+| `REPEAT_UNTIL_NOT_AFTER_DATE` | `BusinessRule` | O último dia vem depois da data do compromisso. | `repeat.until` do compromisso (RN-AGE-012) |
+| `REPEAT_UNTIL_TOO_FAR` | `BusinessRule` | Repita por no máximo um ano. | `repeat.until` mais de 365 dias depois da data (T-176) |
+| `DATE_NOT_IN_MONTH` | — (motivo) | Este mês não tem o dia {n}. | Data pulada da repetição mensal, com `month` (RN-AGE-017, T-177) |
+| `TIME_OFF_SLOT` | — (motivo) | Este horário não cai nos horários da grade deste dia. | Data pulada da repetição, quando a grade daquele dia tem outro slot (T-177) |
+| `AGENDA_PERIOD_TOO_LONG` | `BusinessRule` | Veja no máximo 31 dias da agenda de cada vez. | `GET agendas/{professional}/days` (T-179) |
+| `PROFESSIONALS_REQUIRED` | `BusinessRule` | Escolha ao menos um profissional. | Visão lado a lado sem profissional (RN-AGE-046) |
+| `PROFESSIONALS_TOO_MANY` | `BusinessRule` | Escolha no máximo 10 profissionais. | Visão lado a lado (T-179) |
+| `AGENDA_SEARCH_LENGTH` | `BusinessRule` | Busque com 3 a 100 caracteres. | `q` da busca na agenda, depois de juntar os espaços (RN-AGE-045, T-181) |
+| `AGENDA_VIEW_INVALID` | `BusinessRule` | Escolha semana, dia ou lado a lado. | `view` das preferências da agenda fora de `week`, `day`, `side_by_side` (T-182) |
+| `WAITLIST_SHIFT_INVALID` | `BusinessRule` | Escolha qualquer horário, manhã ou tarde. | `shift` do pedido fora de `any`, `morning`, `afternoon` (RN-AGE-050) |
+| `WAITLIST_UNTIL_IN_PAST` | `BusinessRule` | A data limite é hoje ou uma data futura. | `until` do pedido (RN-AGE-050) |
+| `WAITLIST_REQUEST_NOT_FOUND` | `NotFound` | Pedido da lista de espera não encontrado. | Pedido inexistente ou de outra clínica: 404 nas rotas `waitlist/{waitlistRequest}`; no agendamento, violação em `waitlist_request_id` (T-185) |
+| `WAITLIST_REQUEST_CLOSED` | `BusinessRule` | Este pedido já saiu da lista de espera. | Editar, encerrar ou encaixar um pedido encaixado, encerrado ou vencido (RN-AGE-052) |
+| `WAITLIST_PATIENT_MISMATCH` | `BusinessRule` | O pedido da lista de espera é de outro paciente. | Agendamento com `waitlist_request_id` de outro paciente (T-185) |
+| `SERIES_WITHOUT_FREE_DATE` | `BusinessRule` | Nenhuma das datas está livre. | Repetição sem nenhuma data livre; `reasons[]` traz o motivo de cada data pulada (T-178) |
+
+Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
+
+### IdentityAccess (PRD-001)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `USER_KIND_INVALID` | `BusinessRule` | Escolha Profissional ou Colaborador. | RN-IAM-013 (`MemberProfile`) |
+| `AGENDA_COLOR_INVALID` | `BusinessRule` | Cor de agenda inválida. | Fora das 6 cores do legado, RN-IAM-016 (`MemberProfile`) |
+| `AGENDA_COLOR_REQUIRED` | `BusinessRule` | Escolha a cor da agenda do profissional. | RN-IAM-016 (`MemberProfile`) |
+| `PROFESSIONAL_ONLY` | `BusinessRule` | Só profissionais têm cor de agenda e CRO. | Colaborador com cor ou CRO, RN-IAM-013 (`MemberProfile`) |
+| `CRO_INCOMPLETE` | `BusinessRule` | Informe o número e a UF do CRO. | Só o número ou só a UF, RN-IAM-016 (`Cro`) |
+| `CRO_INVALID` | `BusinessRule` | Número do CRO inválido: use até 8 dígitos. | RN-IAM-016 (`Cro`). A UF usa `STATE_INVALID`, no campo `cro_state` |
+| `PASSWORD_TOO_SHORT` | `BusinessRule` | A senha precisa ter pelo menos 8 caracteres. | RN-IAM-012 (`Password`) |
+| `PASSWORD_TOO_LONG` | `BusinessRule` | A senha pode ter no máximo 128 caracteres. | `Password` |
+| `PASSWORD_CONFIRMATION_MISMATCH` | `BusinessRule` | A confirmação não é igual à senha. | RN-IAM-012, campo `password_confirmation` |
+| `PASSWORD_TOO_COMMON` | `BusinessRule` | Esta senha aparece em listas de senhas vazadas. Escolha outra. | RN-IAM-012 (`PasswordPolicy`, lista local) |
+| `CURRENT_PASSWORD_INVALID` | `BusinessRule` | A senha atual não confere. | Troca de senha, campo `current_password`. Vem junto com as violações da senha nova |
+| `INVITATION_NOT_FOUND` | `NotFound` | Convite não encontrado. Confira o link ou peça um novo convite. | Token malformado ou desconhecido. Não diz qual dos dois |
+| `INVITATION_EXPIRED` | `BusinessRule` | Este convite expirou. Peça um novo convite a quem convidou você. | Mais de 72 h, RN-IAM-010 |
+| `INVITATION_ALREADY_USED` | `Conflict` | Este convite já foi usado. Faça login com o seu e-mail e senha. | Link de uso único, RN-IAM-010 |
+| `INVITATION_REVOKED` | `BusinessRule` | Este convite não vale mais: foi cancelado ou trocado por um mais recente. Use o link do último e-mail que você recebeu ou peça um novo convite a quem convidou você. | O convite foi cancelado ou reenviado, na clínica (RN-IAM-036) ou no backoffice (RN-BKO-021); o link anterior deixa de valer |
+| `EMAIL_IN_USE` | `Conflict` | Este e-mail já tem acesso ao OdontoApp. Use outro e-mail. | RN-IAM-011 e RN-IAM-019: um login por e-mail em toda a plataforma (D-027) |
+| `TITULAR_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um titular. A troca de titular é feita pelo backoffice. | RN-IAM-014. Também no reenvio do convite depois que o titular aceitou (RN-BKO-021) |
+| `USER_NOT_FOUND` | `NotFound` | Usuário não encontrado. | Usuário inexistente ou de outra conta (RN-IAM-001) |
+| `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | O mesmo código de Clinics: convite do titular para clínica inexistente |
+| `INVALID_CREDENTIALS` | `BusinessRule` | E-mail ou senha incorretos. | Login. A mesma resposta para e-mail desconhecido e senha errada (RN-IAM-017) |
+| `CAPTCHA_REQUIRED` | `BusinessRule` | Confirme que você não é um robô para continuar. | Login após 3 falhas em 15 min sem o desafio (D-032). Violação no campo `captcha` |
+| `CAPTCHA_INVALID` | `BusinessRule` | O desafio de segurança expirou ou não foi resolvido. Tente de novo. | Desafio adulterado, vencido, não resolvido ou já usado (D-032). Violação no campo `captcha` |
+| `ACCOUNT_NOT_ACTIVE` | `NotAllowed` | Esta conta está {situação}. Fale com o suporte do OdontoApp. | Login com a senha certa em conta pendente, recusada, suspensa ou encerrada (RN-IAM-005, D-033) |
+| `FORBIDDEN` | `NotAllowed` | Você não tem permissão para esta ação. | Falta a permissão que o caso de uso exige (RN-IAM-020, ADR-0015). `reasons[0]` é `MISSING_PERMISSION` com a chave em `missing_permission` |
+| `PERMISSION_UNKNOWN` | `BusinessRule` | Permissão desconhecida. | Chave fora do catálogo ao alterar permissões (RN-IAM-028). Violação no campo `permissions.N` |
+| `PERMISSION_CHANGE_NOT_ALLOWED` | `NotAllowed` | Ninguém altera as próprias permissões. / As permissões do titular não podem ser alteradas: ele tem todas, sempre. | As próprias permissões ou as do titular (RN-IAM-023, CA-IAM-005) |
+| `PERMISSION_MANAGEMENT_NOT_ALLOWED` | `NotAllowed` | Só o titular e os profissionais alteram permissões de outros usuários. / Só o titular altera as permissões de outro profissional. | Colaborador alterando permissões, ou profissional alterando as de outro profissional (RN-IAM-022, D-031, CA-IAM-004) |
+| `USER_KIND_CHANGE_NOT_ALLOWED` | `NotAllowed` | Só o titular e os profissionais mudam o tipo de um usuário. / Só o titular muda o tipo de um profissional. | Mudança de tipo fora da prerrogativa (RN-IAM-024, D-031) |
+| `USER_REMOVAL_NOT_ALLOWED` | `NotAllowed` | Ninguém remove o próprio usuário. / O titular da conta não pode ser removido. / Só o titular remove um profissional. | Remoção fora da prerrogativa (RN-IAM-036, D-057); além disso, remover exige `users.delete` |
+| `USER_REACTIVATION_NOT_ALLOWED` | `NotAllowed` | Só o titular reativa um usuário removido. | Reativação por quem não é o titular (RN-IAM-036) |
+| `USER_ALREADY_REMOVED` | `Conflict` | Este usuário já foi removido. | Remover de novo (RN-IAM-036) |
+| `USER_NOT_REMOVED` | `Conflict` | Este usuário está ativo. | Reativar um usuário ativo (RN-IAM-036) |
+| `PASSWORD_RESET_NOT_FOUND` | `NotFound` | Link de recuperação não encontrado. Confira o link ou peça um novo na tela de login. | Token malformado ou desconhecido (RN-IAM-035). Não diz qual dos dois |
+| `PASSWORD_RESET_INVALID` | `BusinessRule` | Este link de recuperação não vale mais. Peça um novo na tela de login. | Link usado, vencido (60 min), trocado por um pedido mais novo, ou de usuário removido (RN-IAM-035, RN-IAM-036) |
+
+**Login bloqueado.** Após 5 falhas em 1 minuto para o mesmo e-mail e IP, o login responde **429 `TOO_MANY_REQUESTS`** (código da borda HTTP), com `Retry-After` em segundos (RN-IAM-017). O bloqueio vem antes de conferir a senha.
+
+**Recuperação de senha limitada.** Mais de 5 pedidos em 1 minuto para o mesmo e-mail e IP, ou para o mesmo IP com qualquer e-mail, respondem **429 `TOO_MANY_REQUESTS`** com `Retry-After` (RN-IAM-035). Fora isso, o pedido responde sempre 202, exista ou não o e-mail.
+
+### Backoffice (PRD-008, ADR-0016)
+
+Estes códigos aparecem nas telas do backoffice e nos comandos de operador, não na API. Cada tela mostra a violação no campo; o que não tem campo vira aviso com o código.
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `INVALID_CREDENTIALS` | `BusinessRule` | E-mail ou senha incorretos. | Login do operador. A mesma resposta para e-mail desconhecido, senha errada e operador desativado (RN-BKO-006) |
+| `OPERATOR_LOCKED` | `NotAllowed` | Acesso bloqueado por excesso de tentativas. Tente de novo em N min. | 5 falhas (senha ou código) bloqueiam por 15 min, mesmo com a senha certa (RN-BKO-006, CA-BKO-005) |
+| `LOGIN_EXPIRED` | `NotAllowed` | Sua entrada expirou. Digite o e-mail e a senha de novo. | Etapa do login sem entrada em andamento, ou parada há 10 min (RN-BKO-009) |
+| `LOGIN_STEP_INVALID` | `Conflict` | Esta etapa da entrada não vale agora. Siga a etapa indicada. | Etapa fora de ordem: código antes da troca de senha, por exemplo (CA-BKO-012) |
+| `SECOND_FACTOR_INVALID` | `BusinessRule` | Código inválido ou já usado. | Código errado, de outra janela ou já usado; código de recuperação usado. Conta para o bloqueio (RN-BKO-013) |
+| `SECOND_FACTOR_ALREADY_ACTIVE` | `Conflict` | O autenticador já está ativo. | Cadastro de autenticador com outro já ativo (RN-BKO-011) |
+| `STEP_UP_REQUIRED` | `NotAllowed` | Digite de novo o código do autenticador para confirmar esta ação. | Ação sensível com o último código há mais de 15 min (RN-BKO-016) |
+| `OPERATOR_SESSION_ENDED` | `NotAllowed` | Sua sessão terminou. Entre de novo. | Sessão sem operador, ou operador desativado ou com 2FA redefinido (RN-BKO-008, RN-BKO-014) |
+| `OPERATOR_PASSWORD_TOO_SHORT` | `BusinessRule` | A senha precisa ter pelo menos 12 caracteres. | RN-BKO-005, campo `password` |
+| `PASSWORD_TOO_LONG` | `BusinessRule` | A senha pode ter no máximo 128 caracteres. | O mesmo código de IdentityAccess, campo `password` |
+| `PASSWORD_CONFIRMATION_MISMATCH` | `BusinessRule` | A confirmação não é igual à senha. | O mesmo código de IdentityAccess, campo `password_confirmation` |
+| `PASSWORD_TOO_COMMON` | `BusinessRule` | Esta senha aparece em listas de senhas vazadas. Escolha outra. | RN-BKO-005. A mesma lista local de IdentityAccess, agora no Shared |
+| `PASSWORD_UNCHANGED` | `BusinessRule` | A nova senha precisa ser diferente da provisória. | Primeiro acesso (RN-BKO-011), campo `password` |
+| `OPERATOR_PASSWORD_ALREADY_CHANGED` | `Conflict` | A senha provisória já foi trocada. | Troca de senha provisória repetida (RN-BKO-011) |
+| `OPERATOR_EMAIL_IN_USE` | `Conflict` | Já existe um operador com este e-mail. | Comando `create` (RN-BKO-008) |
+| `OPERATOR_NOT_FOUND` | `NotFound` | Operador não encontrado. | Comandos de operador com e-mail desconhecido |
+| `REASON_REQUIRED` | `BusinessRule` | Informe o motivo. | Comandos `deactivate`, `reset-password` e `reset-2fa`, troca de contratante e troca de titular sem motivo (RN-BKO-010, RN-BKO-016). Violação no campo `reason` |
+| `REASON_TOO_LONG` | `BusinessRule` | O motivo pode ter no máximo 500 caracteres. | Idem, campo `reason` |
+| `OPERATOR_REQUIRED` | `NotAllowed` | Esta ação é feita só no backoffice, por um operador conectado. | Caso de uso `#[RequiresOperator]` chamado sem operador na sessão do backoffice (T-099) |
+| `TITULAR_NOT_FOUND` | `Conflict` | Esta conta ainda não tem titular. Envie de novo o convite do titular. | Troca de titular em conta sem titular (RN-BKO-025) |
+| `TITULAR_UNCHANGED` | `BusinessRule` | Este usuário já é o titular da conta. | Troca de titular para o próprio titular (RN-BKO-025) |
+
+Nas telas de contas também aparecem códigos dos módulos: `VALIDATION_FAILED` com as violações de cada campo, `CLINIC_DOCUMENT_IN_USE`, `CLINIC_NOT_FOUND`, `EMAIL_IN_USE`, `TITULAR_ALREADY_EXISTS`, `USER_NOT_FOUND` e `VERSION_CONFLICT`. A troca de contratante e a troca de titular pedem o código do autenticador e respondem `STEP_UP_REQUIRED` sem ele.
+
+Pelo HTTP, o host do backoffice responde **404** a IP fora da lista e a rota que não é do painel (RN-BKO-002). Não há corpo `problem+json`: o host parece não existir.
+
+### Borda HTTP
+
+Erros levantados pelo framework, antes ou fora do domínio.
+
+| `code` | HTTP | Mensagem | Quando |
+|---|---|---|---|
+| `VALIDATION_FAILED` | 422 | Há dados inválidos. Corrija os campos indicados. | Form Request recusou a forma da entrada (as violações vêm em `violations[]`) |
+| `UNAUTHENTICATED` | 401 | Faça login para continuar. | Rota protegida sem sessão |
+| `FORBIDDEN` | 403 | Você não tem permissão para esta ação. | Recusa do framework (política, origem), sem `reasons`. A falta de permissão do domínio usa o mesmo código, com `reasons[]` (ver IdentityAccess) |
+| `NOT_FOUND` | 404 | Não encontrado. | Rota inexistente ou registro não encontrado pelo framework |
+| `METHOD_NOT_ALLOWED` | 405 | Esta operação não é aceita neste endereço. | Método HTTP errado |
+| `BAD_REQUEST` | 400 | A requisição não pôde ser entendida. | Requisição malformada |
+| `PAYLOAD_TOO_LARGE` | 413 | O conteúdo enviado é grande demais. | Corpo acima do limite |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Formato de conteúdo não suportado. | `Content-Type` não aceito |
+| `SESSION_EXPIRED` | 419 | Sua sessão expirou. Recarregue a página e tente de novo. | Token CSRF inválido ou vencido |
+| `TOO_MANY_REQUESTS` | 429 | Muitas tentativas. Aguarde um pouco e tente de novo. | Limite de requisições |
+| `SERVICE_UNAVAILABLE` | 503 | Serviço indisponível no momento. Tente de novo em instantes. | Modo de manutenção |
+| `HTTP_ERROR` | o do erro | A requisição não pôde ser atendida. | Outro 4xx sem código próprio |
+| `INTERNAL_ERROR` | 500 | Ocorreu um erro inesperado. Tente de novo; se continuar, informe o código de correlação ao suporte. | Qualquer erro não previsto, e todo 5xx que não seja 503 |
+
+**Violações da validação de forma.** No `VALIDATION_FAILED` do Form Request, o `code` de cada violação é o nome da regra do Laravel em `SCREAMING_SNAKE_CASE`: `REQUIRED`, `EMAIL`, `MAX`, `INTEGER`, `REQUIRED_IF`, `UUID` etc. Regra em objeto vira `INVALID`. A mensagem vem de `lang/pt_BR/validation.php`. Regra de negócio não usa esses códigos: ela é validada no domínio, com código próprio.
+
+Os módulos acrescentam suas seções aqui, na mesma mudança que cria o código.

@@ -11,9 +11,11 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\AnamnesisLinkSettings;
+use OdontoApp\ClinicalRecords\Application\Anamnesis\CurrentPatientAlerts;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkLocator;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkMailer;
 use OdontoApp\ClinicalRecords\Application\Templates\SeedDefaultNoteTemplates;
+use OdontoApp\ClinicalRecords\Contracts\PatientAlerts;
 use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisLinkRepository;
 use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisRepository;
 use OdontoApp\ClinicalRecords\Domain\ClinicalNoteRepository;
@@ -37,6 +39,7 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
         AnamnesisLinkRepository::class => PostgresAnamnesisLinkRepository::class,
         AnamnesisLinkLocator::class => PostgresAnamnesisLinkLocator::class,
         AnamnesisLinkMailer::class => MailAnamnesisLinkMailer::class,
+        PatientAlerts::class => CurrentPatientAlerts::class,
         NoteTemplateRepository::class => PostgresNoteTemplateRepository::class,
     ];
 

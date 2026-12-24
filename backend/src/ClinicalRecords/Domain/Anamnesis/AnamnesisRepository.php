@@ -23,4 +23,12 @@ interface AnamnesisRepository
      * @return list<Anamnesis> newest first; the first is the current (RN-PRO-012)
      */
     public function ofPatient(Uuid $patientId): array;
+
+    /**
+     * The current version of each given patient that has one (RN-PRO-012).
+     *
+     * @param  list<Uuid>  $patientIds
+     * @return array<string, Anamnesis> patient id => current version
+     */
+    public function currentOf(array $patientIds): array;
 }

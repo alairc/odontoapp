@@ -89,6 +89,30 @@ final readonly class PostgresAnamnesisRepository implements AnamnesisRepository
         return $versions;
     }
 
+    public function currentOf(array $patientIds): array
+    {
+        if ($patientIds === []) {
+            return [];
+        }
+
+        $rows = $this->db->connection()->table(self::TABLE)
+            ->selectRaw('DISTINCT ON (patient_id) *')
+            ->whereIn('patient_id', array_values(array_unique(array_map(static fn (Uuid $id): string => $id->value, $patientIds))))
+            ->orderBy('patient_id')
+            ->orderByDesc('filled_at')
+            ->orderByDesc('anamnesis_id')
+            ->get();
+
+        $current = [];
+
+        foreach ($rows as $row) {
+            /** @var stdClass $row */
+            $current[(string) $row->patient_id] = self::restore($row);
+        }
+
+        return $current;
+    }
+
     private static function restore(stdClass $row): Anamnesis
     {
         /** @var array<mixed> $answers */

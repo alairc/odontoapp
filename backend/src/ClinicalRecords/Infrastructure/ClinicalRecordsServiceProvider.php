@@ -14,17 +14,20 @@ use OdontoApp\ClinicalRecords\Application\Anamnesis\AnamnesisLinkSettings;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\CurrentPatientAlerts;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkLocator;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkMailer;
+use OdontoApp\ClinicalRecords\Application\Exams\SeedDefaultExamGroups;
 use OdontoApp\ClinicalRecords\Application\Templates\SeedDefaultNoteTemplates;
 use OdontoApp\ClinicalRecords\Contracts\PatientAlerts;
 use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisLinkRepository;
 use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisRepository;
 use OdontoApp\ClinicalRecords\Domain\ClinicalNoteRepository;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamGroupRepository;
 use OdontoApp\ClinicalRecords\Domain\Templates\NoteTemplateRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Mail\MailAnamnesisLinkMailer;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkLocator;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresClinicalNoteRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamGroupRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresNoteTemplateRepository;
 use OdontoApp\Clinics\Contracts\Events\V1\ClinicRegistered;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
@@ -41,6 +44,7 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
         AnamnesisLinkMailer::class => MailAnamnesisLinkMailer::class,
         PatientAlerts::class => CurrentPatientAlerts::class,
         NoteTemplateRepository::class => PostgresNoteTemplateRepository::class,
+        ExamGroupRepository::class => PostgresExamGroupRepository::class,
     ];
 
     /** Requests a minute, per IP, to the page of an anamnesis link (RN-PRO-016, D-081). */
@@ -58,6 +62,7 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
     {
         RateLimiter::for('anamnesis-link', static fn (Request $request): Limit => Limit::perMinute(self::LINK_REQUESTS_PER_MINUTE)->by((string) $request->ip()));
         $this->app->make(EventSubscriptions::class)->subscribe(ClinicRegistered::name(), SeedDefaultNoteTemplates::class);
+        $this->app->make(EventSubscriptions::class)->subscribe(ClinicRegistered::name(), SeedDefaultExamGroups::class);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('api')->prefix('api/v1')->group(__DIR__.'/../Interfaces/Http/routes.php');

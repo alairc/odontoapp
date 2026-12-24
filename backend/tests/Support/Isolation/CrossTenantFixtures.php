@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Isolation;
 
+use Tests\Support\Isolation\Fixtures\AddCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
 use Tests\Support\Isolation\Fixtures\AgendaDaysFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
@@ -15,6 +16,7 @@ use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
+use Tests\Support\Isolation\Fixtures\ChangeCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNoteAddendumFixture;
@@ -22,6 +24,7 @@ use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\ExamGroupFixture;
 use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
@@ -96,6 +99,10 @@ final class CrossTenantFixtures
             'POST api/v1/clinical-notes/{note}/addenda' => ClinicalNoteAddendumFixture::class,
             'PUT api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
             'DELETE api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
+            'PUT api/v1/exam-groups/{group}' => ExamGroupFixture::class,
+            'DELETE api/v1/exam-groups/{group}' => ExamGroupFixture::class,
+            'POST api/v1/exam-groups/{group}/exams' => AddCatalogExamFixture::class,
+            'PUT api/v1/exam-groups/{group}/exams/{exam}' => ChangeCatalogExamFixture::class,
             'GET api/v1/patients/{patient}/anamnesis' => AnamnesisFixture::class,
             'POST api/v1/patients/{patient}/anamnesis' => RecordAnamnesisFixture::class,
             'GET api/v1/anamnesis/{anamnesis}' => AnamnesisVersionFixture::class,

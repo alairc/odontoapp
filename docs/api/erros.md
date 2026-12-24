@@ -204,6 +204,15 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `TEMPLATE_TEXT_REQUIRED` | `BusinessRule` | Preencha o texto. | Nome da categoria (`name`) ou frase (`phrases.N`) vazios (RN-PRO-003) |
 | `TEMPLATE_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo N caracteres. | Nome com mais de 100 ou frase com mais de 250 caracteres (RN-PRO-003, T-196) |
 | `TEMPLATE_CATEGORY_DUPLICATED` | `BusinessRule` | Já existe uma categoria com este nome. | Nome igual ao de outra categoria da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-003) |
+| `EXAM_GROUP_NOT_FOUND` | `NotFound` | Grupo de exames não encontrado. | Grupo que não existe ou é de outra clínica (RN-PRO-020) |
+| `CATALOG_EXAM_NOT_FOUND` | `NotFound` | Exame não encontrado. | Exame que não existe ou é de outro grupo (RN-PRO-020) |
+| `CATALOG_NAME_REQUIRED` | `BusinessRule` | Informe o nome. | Nome do grupo ou do exame vazio, campo `name` (RN-PRO-020) |
+| `CATALOG_NAME_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | Nome do exame com menos de 5 caracteres, campo `name` (RN-PRO-020) |
+| `CATALOG_NAME_TOO_LONG` | `BusinessRule` | O nome pode ter no máximo N caracteres. | Grupo com mais de 100 ou exame com mais de 200 caracteres, campo `name` (RN-PRO-020) |
+| `EXAM_GROUP_DUPLICATED` | `BusinessRule` | Já existe um grupo com este nome. | Nome igual ao de outro grupo da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-020) |
+| `CATALOG_EXAM_DUPLICATED` | `BusinessRule` | Já existe um exame com este nome neste grupo. | Nome igual ao de outro exame do grupo, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-020, T-208) |
+| `EXAM_GROUP_EXAMS_LIMIT` | `BusinessRule` | Um grupo pode ter no máximo 200 exames. | T-208 |
+| `EXAM_GROUP_NOT_EMPTY` | `BusinessRule` | Só é possível remover um grupo sem exames. Inative os exames que não usa mais. | Remover grupo com exames, ativos ou inativos (D-082) |
 | `TEMPLATE_PHRASES_LIMIT` | `BusinessRule` | Uma categoria pode ter no máximo 200 frases. | RN-PRO-003, T-196 |
 | `ANAMNESIS_NOT_FOUND` | `NotFound` | Anamnese não encontrada. | Versão que não existe, de outra clínica ou de paciente removido |
 | `ANAMNESIS_QUESTIONNAIRE_NOT_FOUND` | `NotFound` | Questionário de anamnese não encontrado. | Versão do questionário que não existe (RN-PRO-010) |

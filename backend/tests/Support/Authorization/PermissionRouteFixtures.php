@@ -6,11 +6,13 @@ namespace Tests\Support\Authorization;
 
 use Tests\Support\Authorization\Fixtures\AddWaitlistRequestFixture;
 use Tests\Support\Authorization\Fixtures\CreateClinicHolidayFixture;
+use Tests\Support\Authorization\Fixtures\CreateExamGroupFixture;
 use Tests\Support\Authorization\Fixtures\CreateNoteTemplateCategoryFixture;
 use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
+use Tests\Support\Isolation\Fixtures\AddCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
 use Tests\Support\Isolation\Fixtures\AnamnesisFixture;
@@ -20,11 +22,13 @@ use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
+use Tests\Support\Isolation\Fixtures\ChangeCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNoteAddendumFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\ExamGroupFixture;
 use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
@@ -90,6 +94,11 @@ final class PermissionRouteFixtures
             'POST api/v1/note-templates' => CreateNoteTemplateCategoryFixture::class,
             'PUT api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
             'DELETE api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
+            'POST api/v1/exam-groups' => CreateExamGroupFixture::class,
+            'PUT api/v1/exam-groups/{group}' => ExamGroupFixture::class,
+            'DELETE api/v1/exam-groups/{group}' => ExamGroupFixture::class,
+            'POST api/v1/exam-groups/{group}/exams' => AddCatalogExamFixture::class,
+            'PUT api/v1/exam-groups/{group}/exams/{exam}' => ChangeCatalogExamFixture::class,
             'GET api/v1/patients/{patient}/anamnesis' => AnamnesisFixture::class,
             'POST api/v1/patients/{patient}/anamnesis' => RecordAnamnesisFixture::class,
             'GET api/v1/anamnesis/{anamnesis}' => AnamnesisVersionFixture::class,

@@ -22,6 +22,9 @@ final class Rules
     public const string BACKOFFICE_PANEL = 'src/Backoffice/Interfaces/Filament/BackofficePanelProvider.php';
 
     /** S-03: methods whose first argument is SQL, whatever the receiver. */
+    /** The only folder that may touch the filesystem layer (ADR-0007, ADR-0017). */
+    public const string STORAGE_ADAPTERS = 'src/Shared/Infrastructure/Storage/';
+
     public const array RAW_SQL_METHODS = [
         'raw', 'selectRaw', 'whereRaw', 'orWhereRaw', 'havingRaw', 'orHavingRaw', 'orderByRaw', 'groupByRaw', 'fromRaw',
         'statement', 'unprepared', 'affectingStatement', 'selectOne', 'selectResultSets', 'scalar',
@@ -139,6 +142,29 @@ final class Rules
     public static function systemConnectionUses(array $files): array
     {
         return Codebase::scanner()->stringsMatching($files, '/^pgsql_system$/');
+    }
+
+    /**
+     * ADR-0007, ADR-0017: Laravel's filesystem, Flysystem and the AWS SDK, by
+     * import, qualified name, the Storage facade or the container key. The caller
+     * allows only the adapter folder (STORAGE_ADAPTERS).
+     *
+     * @param  list<string>  $files
+     * @return list<string>
+     */
+    public static function filesystemAccess(array $files): array
+    {
+        $scanner = Codebase::scanner();
+        $qualified = array_filter(
+            $scanner->tokensOf($files, [T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED]),
+            static fn (string $finding): bool => preg_match('/  \\\\?(Illuminate\\\\Support\\\\Facades\\\\Storage\\b|Illuminate\\\\(Contracts\\\\)?Filesystem\\\\|League\\\\Flysystem\\\\|Aws\\\\)/', $finding) === 1,
+        );
+
+        return [
+            ...array_values($qualified),
+            ...$scanner->tokensOf($files, [], ['Storage']),
+            ...$scanner->stringsMatching($files, '/^filesystem(\\.disk|\\.cloud)?$/'),
+        ];
     }
 
     /**

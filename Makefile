@@ -45,8 +45,9 @@ setup: ## Cria o .env, constrói as imagens, instala dependências e sobe o ambi
 build: ## Reconstrói as imagens
 	$(DC) build
 
-up: ## Sobe todos os serviços e espera ficarem saudáveis
+up: ## Sobe todos os serviços, espera ficarem saudáveis e prepara os buckets do Garage
 	$(DC) up -d --wait
+	DC="$(DC)" ./scripts/garage-init.sh
 
 down: ## Para os serviços
 	$(DC) down

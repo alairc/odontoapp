@@ -70,6 +70,8 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `VERSION_CONFLICT` | `Conflict` | Este registro foi alterado por outra pessoa. Recarregue e tente de novo. | Versão esperada diferente da atual (`AggregateRoot`) |
 | `UUID_INVALID` | `BusinessRule` | Identificador inválido. | `Uuid` |
 | `MONEY_OUT_OF_RANGE` | `BusinessRule` | Valor fora do limite permitido. | `Money` |
+| `FILE_STORAGE_UNAVAILABLE` | `Unavailable` | O armazenamento de arquivos não respondeu. | `FileStorage`: o S3 falhou ou está fora do ar (ADR-0017) |
+| `FILE_NOT_STORED` | `NotFound` | Arquivo não encontrado. | `FileStorage::read` sem objeto na chave (ADR-0017) |
 | `CPF_INVALID` | `BusinessRule` | CPF inválido. | `Cpf` |
 | `CNPJ_INVALID` | `BusinessRule` | CNPJ inválido. | `Cnpj` |
 | `CEP_INVALID` | `BusinessRule` | CEP inválido. | `Cep` |

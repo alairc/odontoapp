@@ -169,6 +169,7 @@ ci: ## Tudo o que a CI roda, na mesma ordem
 	$(MAKE) images-check
 	$(DC) build
 	$(MAKE) up
+	$(MAKE) migrate
 	$(MAKE) lint
 	$(MAKE) stan
 	$(MAKE) rn-coverage

@@ -582,3 +582,6 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-22 — RN-AGE-005 entrou na lista de RNs obrigatórias (já tinha teste). Fase 4 sem RN pendente: RN-AGE-035 fica com o Reporting e RN-AGE-037 com o ETL do legado.
 - 2026-12-22 — Fase 4, entrega 4: chave "Dia inteiro" no bloqueio e cadastro rápido de paciente no agendamento, alinhado ao protótipo CadastroRapido; T-194.
 - 2026-12-23 — Fase 4, entrega 4 fechada: `make ci` verde (mutação 80,20%; e2e 18). Fase 4 concluída.
+- 2026-12-23 — `make ci` passa a rodar `make migrate` logo depois do `make up`. Com `CI=1`, o banco de desenvolvimento fica em tmpfs e começa vazio, e o e2e de login contra o backend real (T-122) recebia 500 ("schema identity does not exist"). Antes, o teste só passava quando o banco local já estava migrado.
+- 2026-12-23 — `feat/fase-2-identidade-clinicas` (até `d3cbc65`, com a correção do `make ci`) mesclada aqui antes do push e do PR da fase 3; conflito só nesta lista.
+- 2026-12-23 — `feat/fase-3-pacientes` (até `822d895`) mesclada aqui antes do push e do PR da fase 4; conflito só nesta lista.

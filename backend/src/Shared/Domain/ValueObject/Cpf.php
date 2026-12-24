@@ -41,6 +41,12 @@ final readonly class Cpf
         return sprintf('%s.%s.%s-%s', substr($this->value, 0, 3), substr($this->value, 3, 3), substr($this->value, 6, 3), substr($this->value, 9));
     }
 
+    /** "***.444.777-**": the middle digits only, for lists and events (RN-PAC-021, PRD-002 §3). */
+    public function masked(): string
+    {
+        return sprintf('***.%s.%s-**', substr($this->value, 3, 3), substr($this->value, 6, 3));
+    }
+
     public function equals(self $other): bool
     {
         return $this->value === $other->value;

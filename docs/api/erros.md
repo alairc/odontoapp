@@ -79,14 +79,14 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `PERSON_NAME_TOO_LONG` | `BusinessRule` | O nome pode ter no máximo 150 caracteres. | `PersonName` |
 | `PERSON_NAME_INVALID` | `BusinessRule` | O nome só pode ter letras, espaços, apóstrofo, hífen e ponto. | `PersonName` |
 | `STATE_INVALID` | `BusinessRule` | UF inválida. | Fora das 27 UFs (`StateCode`). Passou de Clinics para o Shared na entrega 2 (T-062) |
+| `TEXT_REQUIRED` | `BusinessRule` | Preencha este campo. | Texto obrigatório em branco (`FreeText`, `MunicipalRegistration`) |
+| `TEXT_TOO_LONG` | `BusinessRule` | Use no máximo N caracteres. | Texto acima do limite do campo (`FreeText`) |
+| `TEXT_INVALID` | `BusinessRule` | Texto inválido. | Texto que não é UTF-8 válido (`FreeText`). O `FreeText` passou de Clinics para o Shared na fase 3 (T-062) |
 
 ### Clinics (PRD-001, PRD-009)
 
 | `code` | Tipo | Mensagem | Origem |
 |---|---|---|---|
-| `TEXT_REQUIRED` | `BusinessRule` | Preencha este campo. | Texto obrigatório em branco (`FreeText`, `MunicipalRegistration`) |
-| `TEXT_TOO_LONG` | `BusinessRule` | Use no máximo N caracteres. | Texto acima do limite do campo (`FreeText`) |
-| `TEXT_INVALID` | `BusinessRule` | Texto inválido. | Texto que não é UTF-8 válido (`FreeText`) |
 | `MUNICIPAL_REGISTRATION_INVALID` | `BusinessRule` | Inscrição municipal inválida: use letras, números, ponto, hífen, barra ou espaço (até 30). | RN-ASS-027 (`MunicipalRegistration`) |
 | `CONTRACTOR_TYPE_INVALID` | `BusinessRule` | Escolha pessoa jurídica ou pessoa física. | RN-ASS-025a (`Contractor`) |
 | `TIME_ZONE_INVALID` | `BusinessRule` | Fuso horário inválido. | Fuso que não existe (`ClinicProfile`) |
@@ -95,6 +95,25 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `CLINIC_DATA_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta altera os dados da clínica. | `PUT /clinic` por quem não é o titular, com qualquer permissão (RN-IAM-007) |
 
 Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.cep`, `commercial_address.state` etc.
+
+### Patients (PRD-002)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `NAME_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | RN-PAC-001 (`PatientName`) |
+| `PATIENT_CPF_DUPLICATED` | `BusinessRule` | Este CPF já é do paciente {nome}. | RN-PAC-003: o CPF já é de outro paciente da clínica; a mensagem diz quem. Vem como violação do campo `cpf` |
+| `MOBILE_INVALID` | `BusinessRule` | Informe um celular com DDD e 9 dígitos. | RN-PAC-004: telefone fixo no campo do celular |
+| `BIRTH_DATE_INVALID` | `BusinessRule` | Data de nascimento inválida. | RN-PAC-006: não é uma data `AAAA-MM-DD` (`BirthDate`) |
+| `BIRTH_DATE_IN_FUTURE` | `BusinessRule` | A data de nascimento não pode ser futura. | RN-PAC-006: depois do hoje da clínica (`BirthDate`) |
+| `GENDER_INVALID` | `BusinessRule` | Gênero inválido. | RN-PAC-007: fora de `female`, `male`, `other`, `not_informed` |
+| `MARITAL_STATUS_INVALID` | `BusinessRule` | Estado civil inválido. | RN-PAC-007: fora de `single`, `married`, `stable_union`, `divorced`, `widowed` |
+| `EMAIL_TOO_LONG` | `BusinessRule` | O e-mail pode ter no máximo 150 caracteres. | RN-PAC-010 |
+| `REFERENCE_DENTIST_INVALID` | `BusinessRule` | Escolha um profissional da clínica. | RN-PAC-009: não é um profissional ativo da clínica |
+| `PATIENT_NOT_FOUND` | `NotFound` | Paciente não encontrado. | Paciente inexistente ou de outra conta (RN-IAM-001) |
+| `CURSOR_INVALID` | `BusinessRule` | A página pedida não existe. Recarregue a lista. | Cursor de paginação que o servidor não deu (ADR-0002 §2) |
+| `PATIENT_REMOVED` | `Conflict` | Este paciente foi excluído. | Editar ou excluir de novo um paciente excluído (RN-PAC-030, T-150) |
+
+Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
 
 ### IdentityAccess (PRD-001)
 

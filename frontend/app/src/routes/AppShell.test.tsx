@@ -24,14 +24,16 @@ describe('D-050: application shell', () => {
     expect(screen.getByRole('button', { name: /Dra\. Maria Teles\s*Titular da conta/ })).toBeInTheDocument();
   });
 
-  it('D-050: the sidebar shows only what exists in phase 2, marking the current section', async () => {
+  it('D-050: the sidebar shows only what exists, with the patient search, marking the current section', async () => {
     renderApp('/configuracoes/clinica', { 'GET /me': meResponse(MARIA) });
 
     const nav = await screen.findByRole('navigation', { name: 'Menu principal' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Configurações']);
-    expect(links[0]).toHaveAttribute('aria-current', 'page');
-    for (const hidden of ['Painel', 'Agenda', 'Pacientes', 'Planos', 'Relatórios', 'Buscar paciente']) {
+    expect(links.map((link) => link.textContent)).toEqual(['Pacientes', 'Configurações']);
+    expect(links[1]).toHaveAttribute('aria-current', 'page');
+    expect(links[0]).not.toHaveAttribute('aria-current');
+    expect(within(nav).getByRole('button', { name: /Buscar paciente/ })).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
+    for (const hidden of ['Painel', 'Agenda', 'Planos', 'Relatórios']) {
       expect(screen.queryByText(hidden)).not.toBeInTheDocument();
     }
   });

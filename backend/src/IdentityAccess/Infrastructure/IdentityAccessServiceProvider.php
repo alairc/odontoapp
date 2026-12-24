@@ -31,7 +31,9 @@ use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMembers;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
 use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
 use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
+use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionDefinition;
 use OdontoApp\IdentityAccess\Contracts\Authorization\ResourceRules;
+use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\IdentityAccess\Contracts\Permissions;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
 use OdontoApp\IdentityAccess\Domain\PasswordResetRepository;
@@ -46,6 +48,7 @@ use OdontoApp\IdentityAccess\Infrastructure\Auth\SessionCurrentActor;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailInvitationMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailPasswordResetMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailTitularChangeMailer;
+use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresClinicProfessionals;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresCredentialDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationLocator;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationRepository;
@@ -58,6 +61,7 @@ use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresUserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Security\CacheLoginThrottle;
 use OdontoApp\IdentityAccess\Infrastructure\Security\HmacCaptchaChallenges;
 use OdontoApp\IdentityAccess\Interfaces\Http\Middleware\StartAuthorizationScope;
+use OdontoApp\Patients\Contracts\Permissions as PatientsPermissions;
 use OdontoApp\Shared\Domain\Time\Clock;
 
 /**
@@ -80,6 +84,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         MemberDirectory::class => PostgresMemberDirectory::class,
         PasswordResetRepository::class => PostgresPasswordResetRepository::class,
         PasswordResetLocator::class => PostgresPasswordResetLocator::class,
+        ClinicProfessionals::class => PostgresClinicProfessionals::class,
     ];
 
     /** @var array<class-string, class-string> */
@@ -98,7 +103,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         // own keys here when it is created; the planned ones leave the list then (T-079).
         $this->app->singleton(PermissionCatalog::class, static function (): PermissionCatalog {
             $catalog = new PermissionCatalog;
-            $catalog->declare(...PlannedModulePermissions::definitions(), ...Permissions::definitions());
+            $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...Permissions::definitions());
 
             return $catalog;
         });

@@ -9,6 +9,7 @@ use OdontoApp\IdentityAccess\Application\ListUsers\ListUsers;
 use OdontoApp\IdentityAccess\Application\ListUsers\MemberView;
 use OdontoApp\IdentityAccess\Application\ListUsers\PendingInvitationView;
 use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
+use OdontoApp\Shared\Interfaces\Http\Iso8601;
 
 /** GET /api/v1/users: the users of the clinic and the open invitations, with users.view. */
 final readonly class ListUsersController

@@ -4,6 +4,7 @@ declare(strict_types=1);
 use OdontoApp\Backoffice\Infrastructure\BackofficeServiceProvider;
 use OdontoApp\Clinics\Infrastructure\ClinicsServiceProvider;
 use OdontoApp\IdentityAccess\Infrastructure\IdentityAccessServiceProvider;
+use OdontoApp\Patients\Infrastructure\PatientsServiceProvider;
 use OdontoApp\Shared\Infrastructure\SharedServiceProvider;
 
 /*
@@ -37,6 +38,7 @@ return [
     'modules' => [
         'Clinics' => ['schema' => 'clinics', 'provider' => ClinicsServiceProvider::class],
         'IdentityAccess' => ['schema' => 'identity', 'provider' => IdentityAccessServiceProvider::class],
+        'Patients' => ['schema' => 'patients', 'provider' => PatientsServiceProvider::class],
         // Operators and audit of the backoffice, on the odonto_backoffice role (ADR-0016).
         'Backoffice' => ['schema' => 'backoffice', 'provider' => BackofficeServiceProvider::class],
     ],

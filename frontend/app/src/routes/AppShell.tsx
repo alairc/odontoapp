@@ -2,13 +2,20 @@ import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { initials, roleLabel, useCurrentUser, useLogout } from '../currentUser';
 import { Brand, Icon } from './brand';
+import { GlobalSearch, useSearchShortcut } from './GlobalSearch';
 
 
 /**
- * Items of the sidebar. Only what exists in this phase: the other modules
- * (Painel, Agenda, Pacientes, Planos, Relatórios) enter with their screens.
+ * Items of the sidebar. Only what exists: the other modules (Painel, Agenda,
+ * Planos, Relatórios) enter with their screens.
  */
 export const NAV_ITEMS = [
+  {
+    label: 'Pacientes',
+    to: '/pacientes',
+    section: '/pacientes',
+    icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M17 11a3 3 0 1 0 0-6M22 21c0-3-1.8-5.4-4.5-6.4',
+  },
   {
     label: 'Configurações',
     to: '/configuracoes/usuarios',
@@ -18,7 +25,9 @@ export const NAV_ITEMS = [
 ] as const;
 
 /** Sidebar on the gradient; up to 800 px it is a drawer opened from the top bar. */
-function Sidebar({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
+const SEARCH_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
+
+function Sidebar({ id, open, onClose, onSearch }: { id: string; open: boolean; onClose: () => void; onSearch: () => void }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   return (
@@ -40,6 +49,21 @@ function Sidebar({ id, open, onClose }: { id: string; open: boolean; onClose: ()
           <Icon path="M6 6l12 12M18 6 6 18" size={20} />
         </button>
       </div>
+      <button
+        type="button"
+        onClick={() => {
+          onClose();
+          onSearch();
+        }}
+        aria-keyshortcuts="Control+K Meta+K"
+        className="flex min-h-11 items-center gap-2.5 rounded-[10px] border border-white/24 bg-white/8 pl-3 pr-2.5 text-left text-sm text-surface hover:bg-white/16 wide:min-h-10"
+      >
+        <Icon path={SEARCH_ICON} />
+        Buscar paciente
+        <kbd aria-hidden="true" className="ml-auto rounded-[6px] border border-white/30 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-on-dark">
+          Ctrl K
+        </kbd>
+      </button>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         {NAV_ITEMS.map((item) => {
           const current = pathname.startsWith(item.section);
@@ -138,8 +162,10 @@ function UserMenu({ name, role }: { name: string; role: string }) {
 export function AppShell() {
   const me = useCurrentUser();
   const [drawer, setDrawer] = useState(false);
+  const [searching, setSearching] = useState(false);
   const navId = useId();
   const close = () => setDrawer(false);
+  useSearchShortcut(() => setSearching(true));
 
   if (!me.data) {
     return (
@@ -165,9 +191,18 @@ export function AppShell() {
           <Icon path="M4 7h16M4 12h16M4 17h16" size={22} />
         </button>
         <Brand size="sm" />
+        <button
+          type="button"
+          onClick={() => setSearching(true)}
+          aria-label="Buscar paciente"
+          className="ml-auto flex size-11 items-center justify-center rounded-[10px] bg-white/12"
+        >
+          <Icon path={SEARCH_ICON} size={20} />
+        </button>
       </div>
       {drawer ? <button type="button" aria-label="Fechar menu" onClick={close} className="fixed inset-0 z-45 bg-[rgba(2,24,29,.55)] wide:hidden" /> : null}
-      <Sidebar id={navId} open={drawer} onClose={close} />
+      <Sidebar id={navId} open={drawer} onClose={close} onSearch={() => setSearching(true)} />
+      {searching ? <GlobalSearch onClose={() => setSearching(false)} /> : null}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex min-h-16 flex-wrap items-center gap-4 border-b border-border bg-surface px-4 py-3 wide:px-6">
           <span className="text-[15px] font-semibold">{user.clinic.name}</span>

@@ -7,6 +7,7 @@ namespace OdontoApp\Clinics\Domain\ValueObject;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\Violations;
 use OdontoApp\Shared\Domain\ValueObject\Cep;
+use OdontoApp\Shared\Domain\ValueObject\FreeText;
 use OdontoApp\Shared\Domain\ValueObject\StateCode;
 
 /**

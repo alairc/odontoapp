@@ -32,10 +32,23 @@ final readonly class PostgresExamRequestRepository implements ExamRequestReposit
 
     public function get(Uuid $id): ExamRequest
     {
-        $row = $this->db->connection()->table(self::TABLE)
+        return $this->find($id, false);
+    }
+
+    public function getForUpdate(Uuid $id): ExamRequest
+    {
+        return $this->find($id, true);
+    }
+
+    /**
+     * @throws DomainException EXAM_REQUEST_NOT_FOUND
+     */
+    private function find(Uuid $id, bool $forUpdate): ExamRequest
+    {
+        $query = $this->db->connection()->table(self::TABLE)
             ->where('request_id', $id->value)
-            ->whereNull('removed_at')
-            ->first();
+            ->whereNull('removed_at');
+        $row = ($forUpdate ? $query->lockForUpdate() : $query)->first();
 
         if (! $row instanceof stdClass) {
             throw DomainException::notFound('EXAM_REQUEST_NOT_FOUND', 'Solicitação de exames não encontrada.');

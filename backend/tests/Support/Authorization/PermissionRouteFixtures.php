@@ -29,6 +29,8 @@ use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\ExamFileContentFixture;
+use Tests\Support\Isolation\Fixtures\ExamFileFixture;
 use Tests\Support\Isolation\Fixtures\ExamGroupFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestsFixture;
@@ -49,6 +51,7 @@ use Tests\Support\Isolation\Fixtures\RevokeAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
+use Tests\Support\Isolation\Fixtures\UploadExamFileFixture;
 use Tests\Support\Isolation\Fixtures\UserPermissionsFixture;
 
 /**
@@ -108,6 +111,11 @@ final class PermissionRouteFixtures
             'GET api/v1/exam-requests/{request}' => ExamRequestFixture::class,
             'DELETE api/v1/exam-requests/{request}' => ExamRequestFixture::class,
             'POST api/v1/exam-requests/{request}/annul' => AnnulExamRequestFixture::class,
+            'POST api/v1/exam-requests/{request}/files' => UploadExamFileFixture::class,
+            'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
+            'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
+            'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,
+            'GET api/v1/exam-storage' => EmptyCallFixture::class,
             'GET api/v1/patients/{patient}/anamnesis' => AnamnesisFixture::class,
             'POST api/v1/patients/{patient}/anamnesis' => RecordAnamnesisFixture::class,
             'GET api/v1/anamnesis/{anamnesis}' => AnamnesisVersionFixture::class,

@@ -66,14 +66,14 @@ final class PermissionRouteProbe
                 : $instance->create($account['clinic'], $account['user']);
             $uri = app(UrlGenerator::class)->toRoute($route, $call->parameters, false);
 
-            $without = $test->actingAs(CrossTenantProbe::sessionUser($caller))->json($method, $uri, $call->payload);
+            $without = $call->send($test->actingAs(CrossTenantProbe::sessionUser($caller)), $method, $uri);
 
             if ($without->status() !== 403 || $without->json('code') !== 'FORBIDDEN' || $without->json('reasons.0.missing_permission') !== $permission) {
                 $failures[] = trim("{$key}: sem {$permission} recebeu {$without->status()} ".$without->json('code', '')).' (esperado 403 FORBIDDEN com missing_permission)';
             }
 
             self::store($account['clinic'], fn (PermissionStore $store) => $store->grant($caller, [$permission], null, app(Clock::class)->now()));
-            $with = $test->actingAs(CrossTenantProbe::sessionUser($caller))->json($method, $uri, $call->payload);
+            $with = $call->send($test->actingAs(CrossTenantProbe::sessionUser($caller)), $method, $uri);
 
             if (! $with->isSuccessful()) {
                 $failures[] = "{$key}: com {$permission} recebeu {$with->status()}; a fixture não alcança o caso de uso e o teste não prova nada";

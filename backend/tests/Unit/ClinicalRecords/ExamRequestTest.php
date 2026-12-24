@@ -111,3 +111,26 @@ test('RN-PRO-023: a request with results is annulled with a reason, once; one wi
         ->and(requestError(fn () => $request->remove(1, requestUuid(7), $at)))->toBe('EXAM_REQUEST_ANNULLED')
         ->and(requestError(fn () => storedRequest()->annul(1, requestUuid(7), $reason, $at)))->toBe('EXAM_REQUEST_WITHOUT_RESULTS');
 });
+
+test('RN-PRO-031: a request counts its files; an annulled one takes and loses none (D-082, T-210)', function (): void {
+    $request = storedRequest(0);
+    $request->attachResult();
+    $request->attachResult();
+
+    expect($request->resultFiles())->toBe(2)
+        ->and($request->version())->toBe(1);
+
+    $request->detachResult();
+    expect($request->resultFiles())->toBe(1);
+
+    $empty = storedRequest(0);
+    $empty->detachResult();
+    expect($empty->resultFiles())->toBe(0);
+
+    $annulled = storedRequest(1);
+    $annulled->annul(1, requestUuid(7), new ChangeReason('Paciente errado.'), new DateTimeImmutable);
+
+    expect(requestError(fn () => $annulled->attachResult()))->toBe('EXAM_REQUEST_ANNULLED')
+        ->and(requestError(fn () => $annulled->detachResult()))->toBe('EXAM_REQUEST_ANNULLED')
+        ->and($annulled->resultFiles())->toBe(1);
+});

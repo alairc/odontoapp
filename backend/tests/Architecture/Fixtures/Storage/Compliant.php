@@ -10,6 +10,7 @@ use OdontoApp\Shared\Domain\ValueObject\StorageKey;
 use Illuminate\Support\Facades\StorageLink;
 
 $storage->put($key, $stream, 'image/png');
+$this->storage->delete($key);
 $path = storage_path('logs');
 $text = 'Storage of the clinic';
 $config = 'filesystems';

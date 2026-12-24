@@ -17,14 +17,18 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CorrectClinicalNoteCon
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CreateExamGroupController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CreateNoteTemplateCategoryController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamCatalogController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamFileContentController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamFileLinkController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamRequestController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamRequestsController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamStorageController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\InspectAnamnesisLinkController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\IssueAnamnesisLinkController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteAppointmentsController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteTemplatesController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordAnamnesisController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordClinicalNoteController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveExamFileController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveExamGroupController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveExamRequestController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveNoteTemplateCategoryController;
@@ -33,6 +37,7 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RequestExamsController
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ReviewAnamnesisController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RevokeAnamnesisLinkController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\SubmitAnamnesisLinkController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\UploadExamFileController;
 use OdontoApp\Shared\Interfaces\Http\Middleware\ResolveTenant;
 
 /*
@@ -70,6 +75,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('exam-requests/{request}', ExamRequestController::class);
     Route::delete('exam-requests/{request}', RemoveExamRequestController::class);
     Route::post('exam-requests/{request}/annul', AnnulExamRequestController::class);
+    Route::post('exam-requests/{request}/files', UploadExamFileController::class);
+    Route::get('exam-files/{file}/link', ExamFileLinkController::class);
+    Route::get('exam-files/{file}/content', ExamFileContentController::class);
+    Route::delete('exam-files/{file}', RemoveExamFileController::class);
+    Route::get('exam-storage', ExamStorageController::class);
     Route::get('patients/{patient}/anamnesis', AnamnesisController::class);
     Route::post('patients/{patient}/anamnesis', RecordAnamnesisController::class);
     Route::get('anamnesis/{anamnesis}', AnamnesisVersionController::class);

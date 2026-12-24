@@ -16,6 +16,14 @@ interface ExamRequestRepository
     public function get(Uuid $id): ExamRequest;
 
     /**
+     * The request, its row held until the transaction ends: uploads and
+     * removals of its files count one at a time.
+     *
+     * @throws DomainException EXAM_REQUEST_NOT_FOUND (404), also for a removed request
+     */
+    public function getForUpdate(Uuid $id): ExamRequest;
+
+    /**
      * @throws DomainException VERSION_CONFLICT when another write came first
      */
     public function save(ExamRequest $request): void;

@@ -162,7 +162,8 @@ final class Rules
 
         return [
             ...array_values($qualified),
-            ...$scanner->tokensOf($files, [], ['Storage']),
+            // The facade by its short name; a property or method called "storage" is not it.
+            ...array_values(array_filter($scanner->tokensOf($files, [], ['Storage']), static fn (string $finding): bool => str_ends_with($finding, '  Storage'))),
             ...$scanner->stringsMatching($files, '/^filesystem(\\.disk|\\.cloud)?$/'),
         ];
     }

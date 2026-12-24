@@ -20,16 +20,21 @@ use OdontoApp\ClinicalRecords\Contracts\PatientAlerts;
 use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisLinkRepository;
 use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisRepository;
 use OdontoApp\ClinicalRecords\Domain\ClinicalNoteRepository;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamFileRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamGroupRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamRequestRepository;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuota;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageUsage;
 use OdontoApp\ClinicalRecords\Domain\Templates\NoteTemplateRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Mail\MailAnamnesisLinkMailer;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkLocator;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresClinicalNoteRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamFileRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamGroupRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamRequestRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamStorageUsage;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresNoteTemplateRepository;
 use OdontoApp\Clinics\Contracts\Events\V1\ClinicRegistered;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
@@ -48,6 +53,8 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
         NoteTemplateRepository::class => PostgresNoteTemplateRepository::class,
         ExamGroupRepository::class => PostgresExamGroupRepository::class,
         ExamRequestRepository::class => PostgresExamRequestRepository::class,
+        ExamFileRepository::class => PostgresExamFileRepository::class,
+        ExamStorageUsage::class => PostgresExamStorageUsage::class,
     ];
 
     /** Requests a minute, per IP, to the page of an anamnesis link (RN-PRO-016, D-081). */
@@ -58,6 +65,9 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
         $this->app->singleton(AnamnesisLinkSettings::class, static fn (Application $app): AnamnesisLinkSettings => new AnamnesisLinkSettings(
             (int) $app->make('config')->get('clinical.anamnesis_link_hours'),
             (string) $app->make('config')->get('app.url'),
+        ));
+        $this->app->singleton(ExamStorageQuota::class, static fn (Application $app): ExamStorageQuota => new ExamStorageQuota(
+            (int) $app->make('config')->get('clinical.exam_storage_bytes'),
         ));
     }
 

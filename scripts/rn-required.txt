@@ -134,3 +134,8 @@ RN-PRO-018 link enviado por e-mail ao paciente
 RN-PRO-020 catálogo de exames em grupos: exame de 5 a 200 caracteres, inativa sem sumir das solicitações antigas
 RN-PRO-021 solicitação de exames: profissional solicitante, data não futura, pelo menos 1 exame ativo com o nome copiado, observação
 RN-PRO-023 solicitação com resultado só é anulada com motivo; sem resultado é excluída
+RN-PRO-030 arquivos em armazenamento privado; download por link assinado de 5 minutos, só com clinical.view
+RN-PRO-031 tipos JPEG, PNG, HEIC, PDF e DICOM pelo conteúdo; até 50 MB por arquivo
+RN-PRO-032 original guardado sem perda; miniatura só de JPEG e PNG
+RN-PRO-033 remover arquivo é lógico e auditado; o objeto fica guardado
+RN-PRO-034 cota de armazenamento de exames por clínica (5 GB); acima dela PLAN_LIMIT_REACHED

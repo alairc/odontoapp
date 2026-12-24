@@ -6,6 +6,7 @@ namespace OdontoApp\ClinicalRecords\Application\Exams;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamFile;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamRequest;
 use OdontoApp\ClinicalRecords\Domain\Exams\RequestedExam;
 
@@ -15,6 +16,8 @@ use OdontoApp\ClinicalRecords\Domain\Exams\RequestedExam;
  * (RN-PRO-023) and whether it may still be removed (no results) or annulled
  * (with results, D-082). Instants are shown on the clinic's clock, the time
  * zone of `now`.
+ *
+ * @phpstan-import-type ExamFileData from ExamFileView
  *
  * @phpstan-type ExamRequestData array{
  *     id: string,
@@ -28,6 +31,7 @@ use OdontoApp\ClinicalRecords\Domain\Exams\RequestedExam;
  *     recorded_by_name: string|null,
  *     recorded_at: string,
  *     result_files: int,
+ *     files: list<ExamFileData>,
  *     annulled: array{by: string, by_name: string|null, at: string, reason: string}|null,
  *     may_remove: bool,
  *     may_annul: bool,
@@ -37,10 +41,11 @@ use OdontoApp\ClinicalRecords\Domain\Exams\RequestedExam;
 final class ExamRequestView
 {
     /**
+     * @param  list<ExamFile>  $files  the files not removed of the request
      * @param  array<string, string>  $names  user id => name
      * @return ExamRequestData
      */
-    public static function of(ExamRequest $request, array $names, DateTimeImmutable $now): array
+    public static function of(ExamRequest $request, array $files, array $names, DateTimeImmutable $now): array
     {
         $local = static fn (DateTimeImmutable $instant): string => $instant->setTimezone($now->getTimezone())->format(DateTimeInterface::ATOM);
         $annulledBy = $request->annulledBy();
@@ -60,6 +65,7 @@ final class ExamRequestView
             'recorded_by_name' => $names[$request->recordedBy()->value] ?? null,
             'recorded_at' => $local($request->recordedAt()),
             'result_files' => $request->resultFiles(),
+            'files' => array_map(static fn (ExamFile $file): array => ExamFileView::of($file, $names, $now, ! $open), $files),
             'annulled' => $annulledBy === null || $annulledAt === null || $annulReason === null ? null : [
                 'by' => $annulledBy->value,
                 'by_name' => $names[$annulledBy->value] ?? null,
@@ -73,14 +79,22 @@ final class ExamRequestView
     }
 
     /**
-     * Every user a list of requests names: requesters, recorders and who annulled.
+     * Every user a list of requests names: requesters, recorders, who annulled
+     * and who sent the files.
      *
      * @param  list<ExamRequest>  $requests
+     * @param  array<string, list<ExamFile>>  $files
      * @return list<string>
      */
-    public static function userIdsOf(array $requests): array
+    public static function userIdsOf(array $requests, array $files): array
     {
         $ids = [];
+
+        foreach ($files as $ofRequest) {
+            foreach ($ofRequest as $file) {
+                $ids[$file->uploadedBy()->value] = true;
+            }
+        }
 
         foreach ($requests as $request) {
             $ids[$request->requesterId()->value] = true;

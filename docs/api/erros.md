@@ -224,7 +224,14 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `EXAM_REQUEST_NOTE_TOO_LONG` | `BusinessRule` | A observação pode ter no máximo 1.000 caracteres. | T-209, campo `note` |
 | `EXAM_REQUEST_HAS_RESULTS` | `BusinessRule` | A solicitação já tem resultado: anule-a, informando o motivo. | Excluir solicitação com resultado (RN-PRO-023) |
 | `EXAM_REQUEST_WITHOUT_RESULTS` | `BusinessRule` | A solicitação não tem resultado: exclua-a. | Anular solicitação sem resultado (D-082) |
-| `EXAM_REQUEST_ANNULLED` | `BusinessRule` | Esta solicitação foi anulada. | Excluir ou anular de novo uma solicitação anulada (RN-PRO-023) |
+| `EXAM_REQUEST_ANNULLED` | `BusinessRule` | Esta solicitação foi anulada. | Excluir ou anular de novo uma solicitação anulada (RN-PRO-023); remover arquivo dela (T-210). Ao enviar arquivo: "Esta solicitação foi anulada: não recebe arquivos." (D-082) |
+| `EXAM_FILE_NOT_FOUND` | `NotFound` | Arquivo não encontrado. | Arquivo que não existe, é de outra clínica ou foi removido (RN-PRO-033) |
+| `EXAM_FILE_REQUIRED` | `BusinessRule` | Escolha um arquivo. | Envio sem o campo `file` (violação em `file`) |
+| `EXAM_FILE_EMPTY` | `BusinessRule` | O arquivo está vazio. | Arquivo de 0 byte (violação em `file`) |
+| `EXAM_FILE_TOO_LARGE` | `BusinessRule` | O arquivo pode ter no máximo 50 MB. | RN-PRO-031 (violação em `file`). Acima de 51 MB o PHP recusa antes: `VALIDATION_FAILED` genérico (T-210) |
+| `EXAM_FILE_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie JPEG, PNG, HEIC, PDF ou DICOM. | Conteúdo de outro tipo, qualquer que seja o nome (RN-PRO-031, violação em `file`) |
+| `EXAM_FILE_LINK_INVALID` | `NotAllowed` | O link do arquivo expirou ou não é válido. Abra o arquivo de novo. | Download com assinatura alterada, de outro arquivo ou vencida (RN-PRO-030, CA-PRO-003) |
+| `PLAN_LIMIT_REACHED` | `BusinessRule` | O armazenamento de exames da clínica chegou ao limite de [N] GB. Fale com o titular da conta. | Envio que passaria a cota de exames da clínica (RN-PRO-034, RN-ASS-009, D-082). `reasons[0]` traz `limit = exam_storage` e `limit_bytes` |
 | `TEMPLATE_PHRASES_LIMIT` | `BusinessRule` | Uma categoria pode ter no máximo 200 frases. | RN-PRO-003, T-196 |
 | `ANAMNESIS_NOT_FOUND` | `NotFound` | Anamnese não encontrada. | Versão que não existe, de outra clínica ou de paciente removido |
 | `ANAMNESIS_QUESTIONNAIRE_NOT_FOUND` | `NotFound` | Questionário de anamnese não encontrado. | Versão do questionário que não existe (RN-PRO-010) |

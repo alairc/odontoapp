@@ -164,6 +164,29 @@ final class ExamRequest extends AggregateRoot
         $this->annulReason = $reason;
     }
 
+    /**
+     * A result file arrived (RN-PRO-031). An annulled request takes no file (D-082).
+     *
+     * @throws DomainException EXAM_REQUEST_ANNULLED
+     */
+    public function attachResult(): void
+    {
+        $this->assertNotAnnulled();
+        $this->resultFiles++;
+    }
+
+    /**
+     * A result file was removed (RN-PRO-033). The files of an annulled
+     * request stay as they were (T-210).
+     *
+     * @throws DomainException EXAM_REQUEST_ANNULLED
+     */
+    public function detachResult(): void
+    {
+        $this->assertNotAnnulled();
+        $this->resultFiles = max(0, $this->resultFiles - 1);
+    }
+
     public function hasResults(): bool
     {
         return $this->resultFiles > 0;

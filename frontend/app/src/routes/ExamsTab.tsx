@@ -5,6 +5,7 @@ import { useId, useState, type DragEvent } from 'react';
 import { instantText, shortDate } from '../agenda';
 import { useApi, type AppApi } from '../api';
 import { EXAM_STORAGE_KEY, examRequestsKey, useExamGroups, useExamStorage } from '../clinical';
+import { openPdf } from '../documents';
 import { fileForm, formatBytes, uploadError } from '../files';
 import { fieldErrors } from '../forms';
 import { useProfessionals } from '../patients';
@@ -462,6 +463,15 @@ function AnnulRequestDialog({ request, onClose }: { request: ExamRequest; onClos
 function RequestCard({ request, canWrite, timeZone }: { request: ExamRequest; canWrite: boolean; timeZone: string }) {
   const [dialog, setDialog] = useState<'remove' | 'annul' | null>(null);
   const [removingFile, setRemovingFile] = useState<ExamFile | null>(null);
+  const api = useApi();
+  const print = useMutation({
+    mutationFn: () =>
+      openPdf(async () => {
+        const { data } = await api.GET('/exam-requests/{request}/pdf', { params: { path: { request: request.id } }, parseAs: 'blob' });
+
+        return data;
+      }),
+  });
   const annulled = request.annulled;
   const headingId = `sol-${request.id}`;
   const results = request.files.length;
@@ -492,14 +502,19 @@ function RequestCard({ request, canWrite, timeZone }: { request: ExamRequest; ca
             </span>
           ) : null}
         </div>
-        {canWrite && (request.may_remove || request.may_annul) ? (
-          <span className="flex gap-2">
-            {request.may_remove ? (
+        {annulled === null || (canWrite && (request.may_remove || request.may_annul)) ? (
+          <span className="flex flex-wrap gap-2">
+            {annulled === null ? (
+              <Button variant="secondary" className={small} busy={print.isPending} onClick={() => print.mutate()}>
+                Imprimir (PDF)
+              </Button>
+            ) : null}
+            {canWrite && request.may_remove ? (
               <Button variant="secondary" className={dangerSmall} onClick={() => setDialog('remove')}>
                 Excluir
               </Button>
             ) : null}
-            {request.may_annul ? (
+            {canWrite && request.may_annul ? (
               <Button variant="secondary" className={dangerSmall} onClick={() => setDialog('annul')}>
                 Anular
               </Button>
@@ -507,6 +522,11 @@ function RequestCard({ request, canWrite, timeZone }: { request: ExamRequest; ca
           </span>
         ) : null}
       </div>
+      {print.isError ? (
+        <div className="px-5 pb-3">
+          <ErrorBox title={errorText(print.error)} />
+        </div>
+      ) : null}
       {results > 0 ? (
         <ul aria-label={`Resultados da solicitação de ${shortDate(request.date)}`} className="m-0 list-none border-t border-[#EEF2F5] p-0">
           {request.files.map((file) => (

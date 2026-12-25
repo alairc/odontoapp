@@ -12,6 +12,8 @@ import { Icon } from './brand';
 import { ClinicalNotesTab } from './ClinicalNotesTab';
 import { AnamnesisTab } from './AnamnesisTab';
 import { ExamsTab } from './ExamsTab';
+import { CertificatesTab } from './CertificatesTab';
+import { CLINICAL_DOCUMENTS } from '../documents';
 import { useAnamnesis } from '../anamnesis';
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
@@ -47,7 +49,8 @@ function addressText(patient: Patient): { street: string; city: string } {
 
 /**
  * The record of a patient (RN-PAC-023): the basic data and, for whoever has
- * clinical.view, the tabs Evoluções, Anamnese and Exames and the anamnesis
+ * clinical.view, the tabs Evoluções, Anamnese, Exames and Receitas e
+ * atestados (certificates for now, E4-6a) and the anamnesis
  * alerts on top (prototype FichaPaciente, RN-PRO-011); the other clinical
  * tabs come with their deliveries.
  */
@@ -60,7 +63,7 @@ export function PatientRecordPage() {
   const me = useCurrentUser();
   const now = useNow();
   const [removing, setRemoving] = useState(false);
-  const [tab, setTab] = useState<'evo' | 'ana' | 'exa' | 'dad'>('evo');
+  const [tab, setTab] = useState<'evo' | 'ana' | 'exa' | 'doc' | 'dad'>('evo');
   const keys = permissions.data ?? [];
   const anamnesis = useAnamnesis(patientId, keys.includes(CLINICAL_VIEW) && patient.data !== undefined && patient.data.removed_at === null);
 
@@ -199,6 +202,7 @@ export function PatientRecordPage() {
                 ['evo', 'Evoluções'],
                 ['ana', 'Anamnese'],
                 ['exa', 'Exames'],
+                ['doc', 'Receitas e atestados'],
                 ['dad', 'Dados'],
               ] as const
             ).map(([key, label]) => (
@@ -232,6 +236,18 @@ export function PatientRecordPage() {
                 timeZone={timeZone}
                 today={clinicNow(timeZone, now).date}
                 defaultRequester={me.data?.user.kind === 'professional' ? me.data.user.id : ''}
+              />
+            )
+          ) : tab === 'doc' ? (
+            removed ? (
+              <p className="m-0 px-5 py-[18px] text-sm text-text-muted">Paciente excluído: as receitas e os atestados não ficam disponíveis.</p>
+            ) : (
+              <CertificatesTab
+                patientId={record.patient_id}
+                canDraft={keys.includes(CLINICAL_DOCUMENTS)}
+                timeZone={timeZone}
+                today={clinicNow(timeZone, now).date}
+                defaultProfessional={me.data?.user.kind === 'professional' ? me.data.user.id : ''}
               />
             )
           ) : (

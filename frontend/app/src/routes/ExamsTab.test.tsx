@@ -402,6 +402,47 @@ describe('RN-PRO-031: result files', () => {
     expect(target.close).toHaveBeenCalled();
   });
 
+  it('RN-PRO-022: a request prints as a PDF of the server, opened in a new tab', async () => {
+    const target = { location: { href: '' }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(target as unknown as Window);
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:solicitacao') });
+    const fake = renderTab({ handlers: { [`GET /exam-requests/${WITH_RESULTS.id}/pdf`]: () => new Response(new Blob(['%PDF-1.7'], { type: 'application/pdf' }), { headers: { 'Content-Type': 'application/pdf' } }) } });
+    await openTab();
+
+    const card = await screen.findByRole('listitem', { name: `Solicitação de ${WITH_RESULTS.date.split('-').reverse().join('/')}` });
+    await userEvent.click(within(card).getByRole('button', { name: 'Imprimir (PDF)' }));
+
+    await vi.waitFor(() => expect(target.location.href).toBe('blob:solicitacao'));
+    expect(requestsTo(fake.requests, 'GET', `/exam-requests/${WITH_RESULTS.id}/pdf`)).toHaveLength(1);
+  });
+
+  it('RN-PRO-022: an annulled request does not print, and a refusal of the PDF closes the tab and shows why', async () => {
+    const target = { location: { href: '' }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(target as unknown as Window);
+    renderTab({
+      requests: [WITH_RESULTS, ANNULLED],
+      handlers: { [`GET /exam-requests/${WITH_RESULTS.id}/pdf`]: () => problem(422, 'PROFESSIONAL_LICENSE_REQUIRED', 'Cadastre o CRO/UF do profissional para emitir o documento.') },
+    });
+    await openTab();
+
+    const annulled = await screen.findByRole('listitem', { name: `Solicitação de ${ANNULLED.date.split('-').reverse().join('/')}` });
+    expect(within(annulled).queryByRole('button', { name: 'Imprimir (PDF)' })).not.toBeInTheDocument();
+    const card = screen.getByRole('listitem', { name: `Solicitação de ${WITH_RESULTS.date.split('-').reverse().join('/')}` });
+    await userEvent.click(within(card).getByRole('button', { name: 'Imprimir (PDF)' }));
+
+    expect(await within(card).findByText('Cadastre o CRO/UF do profissional para emitir o documento.')).toBeInTheDocument();
+    expect(target.close).toHaveBeenCalled();
+  });
+
+  it('RN-PRO-022: whoever only reads the record prints the request too', async () => {
+    renderTab({ keys: [...ALL_KEYS, 'clinical.view'] });
+    await openTab();
+
+    const card = await screen.findByRole('listitem', { name: `Solicitação de ${WITH_RESULTS.date.split('-').reverse().join('/')}` });
+    expect(within(card).getByRole('button', { name: 'Imprimir (PDF)' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument();
+  });
+
   it('RN-PRO-033: removing a file asks first and says the file stays for the legal period', async () => {
     const fake = renderTab({ handlers: { [`DELETE /exam-files/${PANORAMICA.id}`]: () => Response.json({ data: WITH_RESULTS }) } });
     await openTab();

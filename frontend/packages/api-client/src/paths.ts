@@ -602,7 +602,18 @@ export interface PrescriptionTemplate {
   presentation: string | null;
   posology: string | null;
   description: string | null;
+  /** The item the template gives a prescription (E4-4): the description goes on a line under the posology. */
+  as_item: PrescriptionItem;
   version: number;
+}
+
+/** An item of a prescription (RN-PRO-042). */
+export interface PrescriptionItem {
+  medication: string;
+  concentration: string | null;
+  presentation: string | null;
+  posology: string | null;
+  use: PrescriptionUse;
 }
 
 export interface PrescriptionTemplateInput {
@@ -612,6 +623,65 @@ export interface PrescriptionTemplateInput {
   presentation?: string | null;
   posology?: string | null;
   description?: string | null;
+}
+
+export type CertificateStatus = 'draft' | 'issued' | 'annulled';
+export type CertificatePurpose = 'work' | 'school' | 'other';
+
+/** What an issued document stored to print (RN-PRO-049). */
+export interface IssuedDocumentData {
+  at: string;
+  patient_name: string;
+  professional_name: string;
+  license_number: string;
+  license_state: string;
+  clinic_name: string;
+  clinic_address: string;
+  clinic_city: string;
+  clinic_state: string;
+  clinic_phone: string;
+  document_date: string;
+}
+
+/** A certificate of the patient (RN-PRO-043, 046, 049, D-085). */
+export interface Certificate {
+  id: string;
+  patient_id: string;
+  status: CertificateStatus;
+  professional_id: string;
+  professional_name: string | null;
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
+  leave_days: number;
+  purpose: CertificatePurpose;
+  other_purpose: string | null;
+  cid: string | null;
+  cid_consent: { by: string; by_name: string | null; at: string } | null;
+  /** The fixed text of the certificate, as it prints. */
+  text: string;
+  created_by: string;
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+  issued: IssuedDocumentData | null;
+  annulled: { by: string; by_name: string | null; at: string; reason: string } | null;
+  may_edit: boolean;
+  may_issue: boolean;
+  may_annul: boolean;
+  version: number;
+}
+
+export interface CertificateInput {
+  professional_id?: string | null;
+  date: string;
+  start_time?: string | null;
+  end_time?: string | null;
+  leave_days?: number | null;
+  purpose: CertificatePurpose;
+  other_purpose?: string | null;
+  cid?: string | null;
+  cid_consent?: boolean | null;
 }
 
 /** Answers of an anamnesis (RN-PRO-010): "yes"/"no", an option code, a list of codes or a text; details under "<key>_detail". */
@@ -777,6 +847,9 @@ type LinkPath = PathParams<{ link: string }>;
 type GroupPath = PathParams<{ group: string }>;
 type GroupExamPath = PathParams<{ group: string; exam: string }>;
 type RequestPath = PathParams<{ request: string }>;
+type CertificatePath = PathParams<{ certificate: string }>;
+/** A PDF answer (ADR-0008): read it with parseAs: 'blob'. */
+type Pdf = { headers: Record<string, unknown>; content: { 'application/pdf': Blob } };
 type FilePath = PathParams<{ file: string }>;
 type NoteAppointmentsParams = { query: { date: string }; header?: never; path: { patient: string }; cookie?: never };
 type HolidaysParams = QueryParams<{ from: string; to: string }>;
@@ -939,6 +1012,21 @@ export interface ApiPaths {
     get: Get<{ 200: Json<{ data: ExamRequest[] }> }, PatientPath>;
     post: Send<ExamRequestInput, { 201: Json<{ data: ExamRequest }> }, PatientPath>;
   };
+  '/exam-requests/{request}/pdf': { parameters: RequestPath; get: Get<{ 200: Pdf }, RequestPath> };
+  '/patients/{patient}/certificates': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: Certificate[] }> }, PatientPath>;
+    post: Send<CertificateInput, { 201: Json<{ data: Certificate }> }, PatientPath>;
+  };
+  '/certificates/{certificate}': {
+    parameters: CertificatePath;
+    get: Get<{ 200: Json<{ data: Certificate }> }, CertificatePath>;
+    put: Send<CertificateInput & { version: number }, { 200: Json<{ data: Certificate }> }, CertificatePath>;
+    delete: Send<{ version: number }, { 204: Empty }, CertificatePath>;
+  };
+  '/certificates/{certificate}/issue': { parameters: CertificatePath; post: Send<{ version: number }, { 200: Json<{ data: Certificate }> }, CertificatePath> };
+  '/certificates/{certificate}/annul': { parameters: CertificatePath; post: Send<{ version: number; reason: string }, { 200: Json<{ data: Certificate }> }, CertificatePath> };
+  '/certificates/{certificate}/pdf': { parameters: CertificatePath; get: Get<{ 200: Pdf }, CertificatePath> };
   '/exam-requests/{request}': {
     parameters: RequestPath;
     get: Get<{ 200: Json<{ data: ExamRequest }> }, RequestPath>;

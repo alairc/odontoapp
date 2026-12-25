@@ -6,6 +6,7 @@ namespace OdontoApp\ClinicalRecords\Application\Documents\Port;
 
 use OdontoApp\ClinicalRecords\Application\Documents\CertificateSheet;
 use OdontoApp\ClinicalRecords\Application\Documents\ExamRequestSheet;
+use OdontoApp\ClinicalRecords\Application\Documents\PrescriptionSheet;
 use OdontoApp\Shared\Domain\Document\PaperSize;
 
 /**
@@ -17,4 +18,6 @@ interface DocumentSheets
     public function certificate(CertificateSheet $sheet, PaperSize $paper): string;
 
     public function examRequest(ExamRequestSheet $sheet, PaperSize $paper): string;
+
+    public function prescription(PrescriptionSheet $sheet, PaperSize $paper): string;
 }

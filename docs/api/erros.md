@@ -285,8 +285,8 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `PRESCRIPTION_PROFESSIONAL_REQUIRED` | `BusinessRule` | Escolha o profissional da receita. | Quem não é profissional cria a receita sem escolher o profissional (RN-PRO-046), campo `professional_id` |
 | `PRESCRIPTION_PROFESSIONAL_INVALID` | `BusinessRule` | A receita precisa ser de um profissional da clínica. | `professional_id` de quem não é profissional ativo da clínica (RN-PRO-046) |
 | `PRESCRIPTION_NOT_DRAFT` | `BusinessRule` | Receita emitida não se altera: anule-a e emita outra. | Alterar, excluir ou emitir de novo uma receita emitida (RN-PRO-046) |
-| `PRESCRIPTION_NOT_ISSUED` | `BusinessRule` | A receita ainda é rascunho: exclua-a. | Anular um rascunho (RN-PRO-046) |
-| `PRESCRIPTION_ANNULLED` | `BusinessRule` | Esta receita já foi anulada. | Anular de novo (RN-PRO-046) |
+| `PRESCRIPTION_NOT_ISSUED` | `BusinessRule` | A receita ainda é rascunho: exclua-a. | Anular um rascunho (RN-PRO-046). Ao imprimir: "A receita ainda é rascunho: emita-a para imprimir." |
+| `PRESCRIPTION_ANNULLED` | `BusinessRule` | Esta receita já foi anulada. | Anular de novo (RN-PRO-046). Ao imprimir: "Esta receita foi anulada e não se imprime." |
 | `PRESCRIPTION_ISSUE_NOT_ALLOWED` | `NotAllowed` | Só o profissional da receita pode emiti-la. | Emitir receita de outro profissional (RN-PRO-046, D-085) |
 | `PRESCRIPTION_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só o profissional da receita ou o titular da conta pode anular. | RN-PRO-046, D-085 |
 

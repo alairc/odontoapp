@@ -41,6 +41,7 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\IssuePrescriptionContr
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteAppointmentsController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteTemplatesController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\PrescriptionController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\PrescriptionPdfController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\PrescriptionsController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\PrescriptionTemplatesController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordAnamnesisController;
@@ -120,6 +121,7 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('prescriptions/{prescription}', RemovePrescriptionController::class);
     Route::post('prescriptions/{prescription}/issue', IssuePrescriptionController::class);
     Route::post('prescriptions/{prescription}/annul', AnnulPrescriptionController::class);
+    Route::get('prescriptions/{prescription}/pdf', PrescriptionPdfController::class);
     Route::get('patients/{patient}/anamnesis', AnamnesisController::class);
     Route::post('patients/{patient}/anamnesis', RecordAnamnesisController::class);
     Route::get('anamnesis/{anamnesis}', AnamnesisVersionController::class);

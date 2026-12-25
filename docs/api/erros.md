@@ -253,6 +253,24 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `ANAMNESIS_LINK_NOT_FOUND` | `NotFound` | Link de anamnese não encontrado. | Revogar link que não existe ou é de outra clínica |
 | `ANAMNESIS_LINK_NOT_OPEN` | `BusinessRule` | Este link já foi usado ou revogado. | Revogar link usado ou já revogado (RN-PRO-016) |
 | `ANAMNESIS_LINK_EMAIL_MISSING` | `BusinessRule` | O paciente não tem e-mail no cadastro. Copie o link ou envie pelo WhatsApp. | `send_email` sem e-mail no cadastro (RN-PRO-018, D-081) |
+| `CERTIFICATE_NOT_FOUND` | `NotFound` | Atestado não encontrado. | Atestado que não existe, de outra clínica, rascunho excluído ou de paciente removido |
+| `CERTIFICATE_PROFESSIONAL_REQUIRED` | `BusinessRule` | Escolha o profissional do atestado. | Rascunho sem `professional_id` feito por quem não é profissional (RN-PRO-046), campo `professional_id` |
+| `CERTIFICATE_PROFESSIONAL_INVALID` | `BusinessRule` | O atestado precisa ser de um profissional da clínica. | `professional_id` de colaborador, removido ou de outra clínica (RN-PRO-046) |
+| `CERTIFICATE_DATE_IN_FUTURE` | `BusinessRule` | A data do atendimento não pode ser futura. | RN-PRO-043, campo `date` |
+| `CERTIFICATE_PERIOD_INCOMPLETE` | `BusinessRule` | Informe o início e o fim do horário, ou deixe os dois em branco. | RN-PRO-043, campo do horário que faltou (`start_time` ou `end_time`) |
+| `CERTIFICATE_PERIOD_INVALID` | `BusinessRule` | O fim do horário precisa ser depois do início. | RN-PRO-043, campo `end_time` |
+| `CERTIFICATE_LEAVE_DAYS_INVALID` | `BusinessRule` | Os dias de afastamento vão de 0 a 90. | RN-PRO-043, campo `leave_days` |
+| `CERTIFICATE_PURPOSE_INVALID` | `BusinessRule` | Escolha a finalidade do atestado. | `purpose` fora de `work`, `school` e `other` (RN-PRO-043) |
+| `CERTIFICATE_OTHER_PURPOSE_REQUIRED` | `BusinessRule` | Escreva a finalidade do atestado. | `purpose` = `other` sem texto, campo `other_purpose` |
+| `CERTIFICATE_OTHER_PURPOSE_TOO_LONG` | `BusinessRule` | A finalidade pode ter no máximo 100 caracteres. | RN-PRO-043, campo `other_purpose` |
+| `CERTIFICATE_CID_INVALID` | `BusinessRule` | Informe o CID com uma letra e dois números, como K08 ou K08.1. | CID fora do formato (RN-PRO-043), campo `cid` |
+| `CERTIFICATE_CID_CONSENT_REQUIRED` | `BusinessRule` | Marque que o paciente autorizou a inclusão do CID. | CID sem `cid_consent` (RN-PRO-043, D-085), campo `cid_consent` |
+| `CERTIFICATE_NOT_DRAFT` | `BusinessRule` | Atestado emitido não se altera: anule-o e emita outro. | Alterar, excluir ou emitir de novo um atestado emitido (RN-PRO-046) |
+| `CERTIFICATE_NOT_ISSUED` | `BusinessRule` | O atestado ainda é rascunho: exclua-o. | Anular um rascunho (RN-PRO-046) |
+| `CERTIFICATE_ANNULLED` | `BusinessRule` | Este atestado já foi anulado. | Anular de novo (RN-PRO-046) |
+| `CERTIFICATE_ISSUE_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado pode emiti-lo. | Emitir atestado de outro profissional (RN-PRO-046, D-085) |
+| `CERTIFICATE_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado ou o titular da conta pode anular. | RN-PRO-046, D-085 |
+| `PROFESSIONAL_LICENSE_REQUIRED` | `BusinessRule` | Cadastre o CRO/UF do profissional para emitir o documento. | Emitir sem CRO/UF do profissional (CA-PRO-005, RN-PRO-044) |
 
 ### Catalog (PRD-005)
 

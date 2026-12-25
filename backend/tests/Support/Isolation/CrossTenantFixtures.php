@@ -10,6 +10,7 @@ use Tests\Support\Isolation\Fixtures\AgendaDaysFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
 use Tests\Support\Isolation\Fixtures\AnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\AnamnesisVersionFixture;
+use Tests\Support\Isolation\Fixtures\AnnulCertificateFixture;
 use Tests\Support\Isolation\Fixtures\AnnulClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\AnnulExamRequestFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentFixture;
@@ -17,6 +18,8 @@ use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
+use Tests\Support\Isolation\Fixtures\CertificateFixture;
+use Tests\Support\Isolation\Fixtures\CertificatesFixture;
 use Tests\Support\Isolation\Fixtures\ChangeCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
@@ -25,6 +28,7 @@ use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\ClinicLogoContentFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
+use Tests\Support\Isolation\Fixtures\DraftCertificateFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\ExamFileContentFixture;
 use Tests\Support\Isolation\Fixtures\ExamFileFixture;
@@ -32,6 +36,7 @@ use Tests\Support\Isolation\Fixtures\ExamGroupFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestsFixture;
 use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
+use Tests\Support\Isolation\Fixtures\IssueCertificateFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
@@ -131,6 +136,13 @@ final class CrossTenantFixtures
             'DELETE api/v1/exam-requests/{request}' => ExamRequestFixture::class,
             'POST api/v1/exam-requests/{request}/annul' => AnnulExamRequestFixture::class,
             'POST api/v1/exam-requests/{request}/files' => UploadExamFileFixture::class,
+            'GET api/v1/patients/{patient}/certificates' => CertificatesFixture::class,
+            'POST api/v1/patients/{patient}/certificates' => DraftCertificateFixture::class,
+            'GET api/v1/certificates/{certificate}' => CertificateFixture::class,
+            'PUT api/v1/certificates/{certificate}' => CertificateFixture::class,
+            'DELETE api/v1/certificates/{certificate}' => CertificateFixture::class,
+            'POST api/v1/certificates/{certificate}/issue' => IssueCertificateFixture::class,
+            'POST api/v1/certificates/{certificate}/annul' => AnnulCertificateFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'GET api/v1/clinic/logo/{logo}/content' => ClinicLogoContentFixture::class,

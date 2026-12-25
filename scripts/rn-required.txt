@@ -139,3 +139,6 @@ RN-PRO-031 tipos JPEG, PNG, HEIC, PDF e DICOM pelo conteúdo; até 50 MB por arq
 RN-PRO-032 original guardado sem perda; miniatura só de JPEG e PNG
 RN-PRO-033 remover arquivo é lógico e auditado; o objeto fica guardado
 RN-PRO-034 cota de armazenamento de exames por clínica (5 GB); acima dela PLAN_LIMIT_REACHED
+RN-PRO-043 atestado: data não futura, horário com início e fim, afastamento de 0 a 90, finalidade, CID no formato com consentimento; texto sem edição à mão
+RN-PRO-046 rascunho por quem tem clinical.documents; emitido não se edita, anula-se com motivo pelo profissional ou titular
+RN-PRO-049 documento emitido grava o que imprime (paciente, profissional com CRO/UF, clínica, data)

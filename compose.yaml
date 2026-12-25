@@ -25,8 +25,12 @@ x-backend: &backend
     AWS_BUCKET: odonto-files
     AWS_ENDPOINT: http://garage:3900
     AWS_USE_PATH_STYLE_ENDPOINT: "true"
+    # PDF of the clinical documents (ADR-0008): the Gotenberg of this project.
+    GOTENBERG_URL: http://gotenberg:3000
   volumes:
     - ./backend:/var/www/html
+  # "pdf" is the internal network of the Gotenberg (ADR-0008): only the backend reaches it.
+  networks: [default, pdf]
   depends_on:
     postgres:
       condition: service_healthy
@@ -153,6 +157,31 @@ services:
       retries: 20
     restart: unless-stopped
 
+  # PDF from HTML with Chromium (ADR-0008, D-071, D-085). Only on the internal
+  # network "pdf": no published port, no way out to the internet or to the other
+  # services. Chromium refuses every URL (the HTML comes with everything inline)
+  # and runs no JavaScript; LibreOffice, the PDF routes, webhooks and
+  # "downloadFrom" are off.
+  gotenberg:
+    image: gotenberg/gotenberg:9.13.0
+    command:
+      - gotenberg
+      - --api-timeout=20s
+      - --chromium-disable-javascript=true
+      - --chromium-deny-private-ips=true
+      - --chromium-deny-public-ips=true
+      - --libreoffice-disable-routes=true
+      - --pdf-disable-routes=true
+      - --webhook-disable=true
+      - --api-disable-download-from=true
+    networks: [pdf]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
   mailpit:
     image: axllent/mailpit:v1.34.0
     ports:
@@ -213,6 +242,11 @@ services:
     depends_on:
       web:
         condition: service_healthy
+
+networks:
+  default:
+  pdf:
+    internal: true
 
 volumes:
   pgdata:

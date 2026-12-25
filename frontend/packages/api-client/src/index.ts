@@ -26,6 +26,7 @@ export type {
   ClinicalNoteVersion,
   ClinicData,
   ClinicLogo,
+  PaperSize,
   CatalogExam,
   ExamFile,
   ExamFileType,

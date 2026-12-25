@@ -23,6 +23,7 @@ import {
   useProfessionals,
 } from '../patients';
 import { errorText } from './PatientsPage';
+import { ReadingColumn } from './pages';
 import { SelectField } from './userParts';
 
 /** Everything of the form as text fields hold it. */
@@ -215,7 +216,7 @@ function PatientForm({ patient, today }: { patient: Patient | null; today: Date 
   const unknownDentist = draft.reference_dentist_id !== '' && professionals.isSuccess && !dentists.some((dentist) => dentist.user_id === draft.reference_dentist_id);
 
   return (
-    <>
+    <ReadingColumn>
       <Link
         to={back.to}
         params={patient === null ? undefined : { patientId: patient.patient_id }}
@@ -367,7 +368,7 @@ function PatientForm({ patient, today }: { patient: Patient | null; today: Date 
           Salvar paciente
         </Button>
       </SaveBar>
-    </>
+    </ReadingColumn>
   );
 }
 

@@ -7,6 +7,7 @@ import { UF_CODES } from '../brazil';
 import { CURRENT_USER_KEY } from '../currentUser';
 import { fieldErrors, NETWORK_ERROR } from '../forms';
 import { ClinicLogoCard } from './ClinicLogoCard';
+import { ReadingColumn } from './pages';
 import { SelectField } from './userParts';
 
 /** Child path under /configuracoes (RN-IAM-007). */
@@ -334,7 +335,7 @@ export function ClinicDataPage() {
   };
 
   return (
-    <>
+    <ReadingColumn>
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[30px] font-bold leading-tight tracking-[-0.02em]">Dados da clínica</h1>
         <span className="text-sm text-text-muted">Aparecem no topo da aplicação e nos documentos entregues aos pacientes.</span>
@@ -352,6 +353,6 @@ export function ClinicDataPage() {
           <ClinicForm key={version} clinic={clinic.data} justSaved={justSaved} onSaved={onSaved} onLogoChanged={() => queryClient.invalidateQueries({ queryKey: CLINIC_KEY })} />
         </>
       )}
-    </>
+    </ReadingColumn>
   );
 }

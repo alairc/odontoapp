@@ -481,6 +481,10 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
 | T-264 | Catalog, C-3. O paciente guarda só o id da tabela e a carteirinha. A ficha não traz o nome da tabela; a tela usa `GET price-tables`, que já lista as inativas, como faz com o dentista de referência |
 | T-265 | Catalog, C-3. Escolher a tabela Particular deixa o paciente Particular (`price_table_id` nulo, sem carteirinha), em vez de recusar |
 | T-266 | Catalog, C-3. Paciente excluído conta como uso da tabela (RN-CAT-014): o registro dele continua com ela. Uma corrida entre escolher a tabela no paciente e excluí-la no Catalog não tem trava entre os módulos; a chance é baixa, e a tabela some só do convênio do paciente (que passa a mostrar uma tabela inexistente) |
+| T-221 | E4-4. Medicamento do item obrigatório, até 150, sem o mínimo de 5 do nome do modelo (item à mão, "AAS"); concentração, apresentação e posologia opcionais; uso obrigatório |
+| T-222 | E4-4. A cópia do modelo é regra do domínio (`PrescriptionItem::fromTemplate`), entregue como `as_item` na lista de modelos; a tela copia, o usuário edita e o servidor recebe o item completo; a receita não guarda o modelo de origem |
+| T-223 | E4-4. Itens em `jsonb` na linha da receita, na ordem digitada, `CHECK` de 1 a 30; lista pela criação, mais nova primeiro (a data do documento é a da emissão) |
+| T-224 | E4-4. `IssuedData` em `Domain\Documents`; `IssuedDataReader` monta o que atestado e receita gravam ao emitir (RN-PRO-049) |
 | T-153 | A data de nascimento é digitada como texto `dd/mm/aaaa` (RN-GER-003), convertida para ISO no envio; o que não estiver nesse formato vai como foi digitado e o servidor responde com a mensagem dele. A idade ao lado do campo é calculada no navegador só como dica; a da ficha vem do servidor, no "hoje" da clínica | Campo `date` do navegador varia por sistema e não mostra a idade enquanto se digita, como pede o protótipo. O servidor continua a única regra (RN-PAC-006) |
 
 ## Fases
@@ -579,6 +583,7 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
   - [x] Modelos de receita no back-end: catálogo da clínica com `catalog.manage`, nome único sem diferenciar maiúsculas e acentos, uso interno/externo, exclusão de verdade (E4-2, RN-PRO-040, T-233 e T-234)
   - [x] Atestados no back-end: rascunho, emitir com CRO/UF gravando o que imprime, anular, CID com consentimento (E4-3, RN-PRO-043, 046, 049, T-214 a T-217)
   - [x] PDF do atestado e da solicitação de exame: cabeçalho e logotipo da clínica, CRO/UF, A5/A4, consentimento do CID, reimpressão igual (E4-5a, RN-PRO-022, 044, 045, T-218 a T-220). PDF da receita na E4-5b
+  - [x] Receitas no back-end: 1 a 30 itens copiados de modelo ou à mão, uso interno e externo, orientações, rascunho, emitir gravando o que imprime, anular (E4-4, RN-PRO-041, 042, 046, 049, T-221 a T-224)
 Ordem sugerida no [mapa de contextos](diagnostico/mapa-de-contextos.md#5-ordem-sugerida-de-construção): IdentityAccess + Clinics → Patients → Scheduling → ClinicalRecords → Catalog → TreatmentPlans → Receivables → Reporting → Notifications → Subscriptions.
 
 ### Fase final — Migração de dados e desligamento do legado
@@ -731,5 +736,6 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-25 — C-2 integrada (janela C): preços por tabela, reajuste em lote com prévia e contratos `PriceTables` e `ProcedureCatalog` (RN-CAT-003, 004, 007, 015, 018); T-258 a T-263.
 - 2026-12-25 — E4-3: atestados no back-end (rascunho por quem tem `clinical.documents`, emitir só pelo profissional com CRO/UF gravando o que imprime, anular pelo profissional ou titular, CID com consentimento); RN-PRO-043, 046 e 049 obrigatórias; T-214 a T-217. Handoff em `docs/progresso/e4-3.md`.
 - 2026-12-25 — E4-5a: PDF do atestado emitido (o que gravou ao emitir) e da solicitação de exame (dados da hora), `GET …/pdf` com `clinical.view`, auditado; layout dos protótipos aceitos; RN-PRO-022 e 044 obrigatórias; T-218 a T-220. E4-5 dividida em E4-5a e E4-5b com o ok do dono. Handoff em `docs/progresso/e4-5a.md`.
+- 2026-12-25 — E4-4: receitas no back-end (itens copiados de modelo pelo `as_item` ou à mão, uso interno e externo, orientações gerais, rascunho, emitir só pelo profissional com CRO/UF, anular); migration `2026_12_25_000110`; RN-PRO-041 e 042 obrigatórias; T-221 a T-224. Handoff em `docs/progresso/e4-4.md`.
 - 2026-12-25 — E4-2 integrada (janela B): modelos de receita no back-end (`GET/POST prescription-templates`, `PUT/DELETE prescription-templates/{template}`), nome único na clínica sem diferenciar maiúsculas e acentos, uso interno/externo, limites de D-085, `catalog.manage`, exclusão de verdade; `PrescriptionText` e `PrescriptionUse` prontos para a E4-4; RN-PRO-040 obrigatória; T-233 e T-234; handoff em `docs/progresso/e4-2.md`.
 - 2026-12-25 — C-3 integrada (janela C): convênio do paciente (tabela de preço ativa e carteirinha) e tabela em uso só inativa; migration `2026_12_25_000730`; RN-PAC-008 e RN-CAT-014 obrigatórias; T-264 a T-266.

@@ -165,7 +165,24 @@ export interface ClinicData {
     fiscal_address: ClinicAddress;
     invoice_email: string;
   };
+  /** The logo, if any (D-082); the image comes by GET /clinic/logo/link. */
+  logo: ClinicLogo | null;
   editable: boolean;
+}
+
+/** The logo of the clinic (D-082): PNG or JPEG up to 2 MB. */
+export interface ClinicLogo {
+  id: string;
+  type: 'png' | 'jpeg';
+  media_type: string;
+  size_bytes: number;
+  uploaded_at: string;
+}
+
+/** A link of 5 minutes to the bytes of a file (ADR-0017 §3): a URL of the API itself. */
+export interface FileLink {
+  url: string;
+  expires_at: string;
 }
 
 /** PUT /clinic (RN-IAM-007): what the titular changes. */
@@ -644,6 +661,72 @@ export interface AnamnesisLinkPage {
   questionnaire: AnamnesisQuestionnaire;
 }
 
+/** An exam of the catalog (RN-PRO-020); inactive ones stay in old requests. */
+export interface CatalogExam {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+/** A group of the exam catalog, with its exams in order (RN-PRO-020). */
+export interface ExamGroup {
+  id: string;
+  name: string;
+  exams: CatalogExam[];
+  version: number;
+}
+
+export type ExamFileType = 'jpeg' | 'png' | 'heic' | 'pdf' | 'dicom';
+
+/** A result file of an exam request (RN-PRO-030 to 033). */
+export interface ExamFile {
+  id: string;
+  request_id: string;
+  name: string;
+  type: ExamFileType;
+  media_type: string;
+  size_bytes: number;
+  previewable: boolean;
+  uploaded_by: string;
+  uploaded_by_name: string | null;
+  uploaded_at: string;
+  may_remove: boolean;
+}
+
+/** An exam request (RN-PRO-021, 023): removed without results, annulled with them. */
+export interface ExamRequest {
+  id: string;
+  patient_id: string;
+  requester_id: string;
+  requester_name: string | null;
+  date: string;
+  exams: { id: string; name: string }[];
+  note: string | null;
+  recorded_by: string;
+  recorded_by_name: string | null;
+  recorded_at: string;
+  result_files: number;
+  files: ExamFile[];
+  annulled: { by: string; by_name: string | null; at: string; reason: string } | null;
+  may_remove: boolean;
+  may_annul: boolean;
+  version: number;
+}
+
+export interface ExamRequestInput {
+  requester_id: string | null;
+  date: string;
+  exam_ids: string[];
+  note: string | null;
+}
+
+/** GET exam-storage (RN-PRO-034): what the clinic uses of its quota. */
+export interface ExamStorage {
+  used_bytes: number;
+  limit_bytes: number;
+  limit: string;
+}
+
 /** GET removed-professional-appointments (RN-AGE-047, T-187). */
 export interface RemovedProfessionalAppointments {
   professional_id: string;
@@ -661,6 +744,10 @@ type NotePath = PathParams<{ note: string }>;
 type CategoryPath = PathParams<{ category: string }>;
 type AnamnesisPath = PathParams<{ anamnesis: string }>;
 type LinkPath = PathParams<{ link: string }>;
+type GroupPath = PathParams<{ group: string }>;
+type GroupExamPath = PathParams<{ group: string; exam: string }>;
+type RequestPath = PathParams<{ request: string }>;
+type FilePath = PathParams<{ file: string }>;
 type NoteAppointmentsParams = { query: { date: string }; header?: never; path: { patient: string }; cookie?: never };
 type HolidaysParams = QueryParams<{ from: string; to: string }>;
 type WaitlistPath = PathParams<{ waitlistRequest: string }>;
@@ -672,10 +759,14 @@ type AgendaDaysParams = { query: { from: string; to: string }; header?: never; p
 type Get<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
 type Send<B, R, P = NoParams> = { parameters: P; requestBody: Body<B>; responses: R };
 type Bare<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
+/** One file in "file", multipart (ADR-0017 §2); openapi-fetch sends a FormData as it is. */
+type Upload<R, P = NoParams> = { parameters: P; requestBody: { content: { 'multipart/form-data': FormData } }; responses: R };
 
 export interface ApiPaths {
   '/me': { parameters: NoParams; get: Get<{ 200: Json<CurrentUserResponse> }> };
   '/clinic': { parameters: NoParams; get: Get<{ 200: Json<{ data: ClinicData }> }>; put: Send<UpdateClinicDataRequest, { 204: Empty }> };
+  '/clinic/logo': { parameters: NoParams; post: Upload<{ 200: Json<{ data: ClinicLogo }> }>; delete: Bare<{ 204: Empty }> };
+  '/clinic/logo/link': { parameters: NoParams; get: Get<{ 200: Json<{ data: FileLink }> }> };
   '/auth/logout': { parameters: NoParams; post: Bare<{ 204: Empty }> };
   '/auth/captcha': { parameters: NoParams; get: Get<{ 200: Json<{ data: CaptchaChallenge }> }> };
   '/auth/login': { parameters: NoParams; post: Send<LoginRequest, { 204: Empty }> };
@@ -787,6 +878,36 @@ export interface ApiPaths {
     put: Send<NoteTemplateCategoryInput & { version: number }, { 200: Json<{ data: NoteTemplateCategory }> }, CategoryPath>;
     delete: Send<{ version: number }, { 204: Empty }, CategoryPath>;
   };
+  '/exam-groups': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: ExamGroup[] }> }>;
+    post: Send<{ name: string }, { 201: Json<{ data: ExamGroup }> }>;
+  };
+  '/exam-groups/{group}': {
+    parameters: GroupPath;
+    put: Send<{ version: number; name: string }, { 200: Json<{ data: ExamGroup }> }, GroupPath>;
+    delete: Send<{ version: number }, { 204: Empty }, GroupPath>;
+  };
+  '/exam-groups/{group}/exams': { parameters: GroupPath; post: Send<{ version: number; name: string }, { 201: Json<{ data: ExamGroup }> }, GroupPath> };
+  '/exam-groups/{group}/exams/{exam}': {
+    parameters: GroupExamPath;
+    put: Send<{ version: number; name: string; active: boolean }, { 200: Json<{ data: ExamGroup }> }, GroupExamPath>;
+  };
+  '/patients/{patient}/exam-requests': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: ExamRequest[] }> }, PatientPath>;
+    post: Send<ExamRequestInput, { 201: Json<{ data: ExamRequest }> }, PatientPath>;
+  };
+  '/exam-requests/{request}': {
+    parameters: RequestPath;
+    get: Get<{ 200: Json<{ data: ExamRequest }> }, RequestPath>;
+    delete: Send<{ version: number }, { 204: Empty }, RequestPath>;
+  };
+  '/exam-requests/{request}/annul': { parameters: RequestPath; post: Send<{ version: number; reason: string }, { 200: Json<{ data: ExamRequest }> }, RequestPath> };
+  '/exam-requests/{request}/files': { parameters: RequestPath; post: Upload<{ 201: Json<{ data: ExamRequest }> }, RequestPath> };
+  '/exam-files/{file}/link': { parameters: FilePath; get: Get<{ 200: Json<{ data: FileLink }> }, FilePath> };
+  '/exam-files/{file}': { parameters: FilePath; delete: Bare<{ 200: Json<{ data: ExamRequest }> }, FilePath> };
+  '/exam-storage': { parameters: NoParams; get: Get<{ 200: Json<{ data: ExamStorage }> }> };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
   '/patients/{patient}/anamnesis': {
     parameters: PatientPath;
@@ -809,4 +930,4 @@ export interface ApiPaths {
 }
 
 /** Helpers kept for the next routes (requests with body and path parameters). */
-export type { Body, Bare, Empty, Get, Json, NoParams, PathParams, QueryParams, Send };
+export type { Body, Bare, Empty, Get, Json, NoParams, PathParams, QueryParams, Send, Upload };

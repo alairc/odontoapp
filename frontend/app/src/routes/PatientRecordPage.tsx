@@ -11,6 +11,7 @@ import { errorText, RemovePatientDialog } from './PatientsPage';
 import { Icon } from './brand';
 import { ClinicalNotesTab } from './ClinicalNotesTab';
 import { AnamnesisTab } from './AnamnesisTab';
+import { ExamsTab } from './ExamsTab';
 import { useAnamnesis } from '../anamnesis';
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
@@ -46,9 +47,9 @@ function addressText(patient: Patient): { street: string; city: string } {
 
 /**
  * The record of a patient (RN-PAC-023): the basic data and, for whoever has
- * clinical.view, the tabs Evoluções and Anamnese and the anamnesis alerts on
- * top (prototype FichaPaciente, RN-PRO-011); the other clinical tabs come
- * with their deliveries.
+ * clinical.view, the tabs Evoluções, Anamnese and Exames and the anamnesis
+ * alerts on top (prototype FichaPaciente, RN-PRO-011); the other clinical
+ * tabs come with their deliveries.
  */
 export function PatientRecordPage() {
   const { patientId } = useParams({ strict: false }) as { patientId: string };
@@ -59,7 +60,7 @@ export function PatientRecordPage() {
   const me = useCurrentUser();
   const now = useNow();
   const [removing, setRemoving] = useState(false);
-  const [tab, setTab] = useState<'evo' | 'ana' | 'dad'>('evo');
+  const [tab, setTab] = useState<'evo' | 'ana' | 'exa' | 'dad'>('evo');
   const keys = permissions.data ?? [];
   const anamnesis = useAnamnesis(patientId, keys.includes(CLINICAL_VIEW) && patient.data !== undefined && patient.data.removed_at === null);
 
@@ -197,6 +198,7 @@ export function PatientRecordPage() {
               [
                 ['evo', 'Evoluções'],
                 ['ana', 'Anamnese'],
+                ['exa', 'Exames'],
                 ['dad', 'Dados'],
               ] as const
             ).map(([key, label]) => (
@@ -219,6 +221,18 @@ export function PatientRecordPage() {
               <p className="m-0 px-5 py-[18px] text-sm text-text-muted">Paciente excluído: a anamnese não fica disponível.</p>
             ) : (
               <AnamnesisTab patient={record} canWrite={keys.includes(CLINICAL_WRITE)} timeZone={timeZone} />
+            )
+          ) : tab === 'exa' ? (
+            removed ? (
+              <p className="m-0 px-5 py-[18px] text-sm text-text-muted">Paciente excluído: os exames não ficam disponíveis.</p>
+            ) : (
+              <ExamsTab
+                patient={record}
+                canWrite={keys.includes(CLINICAL_WRITE)}
+                timeZone={timeZone}
+                today={clinicNow(timeZone, now).date}
+                defaultRequester={me.data?.user.kind === 'professional' ? me.data.user.id : ''}
+              />
             )
           ) : (
             dataCard

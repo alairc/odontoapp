@@ -2,7 +2,7 @@ import type { ClinicData, CurrentUser } from '@odontoapp/api-client';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { bodyOf, fakeApi, JULIANA, MARIA, meResponse, problem } from '../fakeApi';
 import { addressLine, formatDocument } from './ClinicDataPage';
@@ -22,6 +22,7 @@ const CLINIC: ClinicData = {
     fiscal_address: { cep: '01000-000', street: 'Rua Exemplo', number: '100', complement: null, district: 'Centro', city: 'São Paulo', state: 'SP' },
     invoice_email: 'financeiro@sorrisovivo.exemplo.com',
   },
+  logo: null,
   editable: true,
 };
 
@@ -187,5 +188,81 @@ describe('RN-IAM-007: contractor formatting', () => {
     expect(formatDocument('company', '12ABC34501DE35')).toBe('12.ABC.345/01DE-35');
     expect(formatDocument('company', '123')).toBe('123');
     expect(addressLine({ ...CLINIC.commercial_address })).toBe('Rua Exemplo, 100, sala 12 · Centro · São Paulo/SP · 01000-000');
+  });
+});
+
+const LOGO = { id: '0193b4c2-0000-7000-8000-0000000a0001', type: 'png' as const, media_type: 'image/png', size_bytes: 20480, uploaded_at: '2026-12-24T12:00:00Z' };
+const LOGO_URL = `/api/v1/clinic/logo/${LOGO.id}/content?expires=1&signature=abc`;
+
+const imageOf = (name: string, bytes: number, type = 'image/png') => {
+  const file = new File(['x'], name, { type });
+  Object.defineProperty(file, 'size', { value: bytes });
+
+  return file;
+};
+
+describe('D-082: clinic logo', () => {
+  it('D-082: without a logo the titular sees the notice and sends a PNG as multipart, at once', async () => {
+    const fake = renderClinic(MARIA, CLINIC, { 'POST /clinic/logo': () => Response.json({ data: LOGO }) });
+
+    const card = await screen.findByRole('region', { name: 'Logotipo' });
+    expect(within(card).getByText('Sem logotipo. Os documentos saem só com o nome fantasia.')).toBeInTheDocument();
+    expect(within(card).getByText('PNG ou JPG, até 2 MB.')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Remover' })).not.toBeInTheDocument();
+
+    await userEvent.upload(within(card).getByLabelText('Imagem do logotipo'), imageOf('logo.png', 20480));
+
+    const posted = sent(fake.requests, 'POST', '/clinic/logo');
+    expect(posted).toHaveLength(1);
+    expect(posted[0]!.headers.get('Content-Type')).toMatch(/^multipart\/form-data; boundary=/);
+    expect(await posted[0]!.clone().text()).toContain('Content-Disposition: form-data; name="file"; filename=');
+    await vi.waitFor(() => expect(sent(fake.requests, 'GET', '/clinic').length).toBeGreaterThan(1));
+  });
+
+  it('D-082: an image over 2 MB is refused before sending', async () => {
+    const fake = renderClinic(MARIA, CLINIC);
+
+    const card = await screen.findByRole('region', { name: 'Logotipo' });
+    await userEvent.upload(within(card).getByLabelText('Imagem do logotipo'), imageOf('logo.png', 2 * 1024 * 1024 + 1));
+
+    expect(within(card).getByRole('alert')).toHaveTextContent('O logotipo pode ter no máximo 2 MB.');
+    expect(sent(fake.requests, 'POST', '/clinic/logo')).toHaveLength(0);
+  });
+
+  it('D-082: the server refusal of the image shows its message', async () => {
+    renderClinic(MARIA, CLINIC, {
+      'POST /clinic/logo': () => problem(422, 'VALIDATION_FAILED', 'Há dados inválidos.', [{ field: 'file', code: 'CLINIC_LOGO_TYPE_NOT_ALLOWED', message: 'Envie uma imagem PNG ou JPEG.' }]),
+    });
+
+    const card = await screen.findByRole('region', { name: 'Logotipo' });
+    await userEvent.upload(within(card).getByLabelText('Imagem do logotipo'), imageOf('logo.png', 512));
+
+    expect(await within(card).findByRole('alert')).toHaveTextContent('Envie uma imagem PNG ou JPEG.');
+  });
+
+  it('D-082: with a logo the image comes by the signed link; the titular replaces or removes it', async () => {
+    const fake = renderClinic(MARIA, { ...CLINIC, logo: LOGO }, {
+      'GET /clinic/logo/link': () => Response.json({ data: { url: LOGO_URL, expires_at: '2026-12-24T09:05:00-03:00' } }),
+      'DELETE /clinic/logo': () => new Response(null, { status: 204 }),
+    });
+
+    const card = await screen.findByRole('region', { name: 'Logotipo' });
+    expect(await within(card).findByRole('img', { name: 'Logotipo de Clínica Sorriso Vivo' })).toHaveAttribute('src', LOGO_URL);
+    expect(within(card).getByRole('button', { name: 'Trocar imagem' })).toBeInTheDocument();
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Remover' }));
+
+    expect(sent(fake.requests, 'DELETE', '/clinic/logo')).toHaveLength(1);
+  });
+
+  it('D-082: whoever is not the titular sees the logo but cannot change it', async () => {
+    renderClinic(JULIANA, { ...CLINIC, logo: LOGO, editable: false }, {
+      'GET /clinic/logo/link': () => Response.json({ data: { url: LOGO_URL, expires_at: '2026-12-24T09:05:00-03:00' } }),
+    });
+
+    const card = await screen.findByRole('region', { name: 'Logotipo' });
+    expect(await within(card).findByRole('img', { name: 'Logotipo de Clínica Sorriso Vivo' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(card).queryByLabelText('Imagem do logotipo')).not.toBeInTheDocument();
   });
 });

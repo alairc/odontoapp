@@ -6,6 +6,7 @@ import { useApi } from '../api';
 import { CATALOG_MANAGE, NOTE_TEMPLATES_KEY, useNoteTemplates } from '../clinical';
 import { fieldErrors } from '../forms';
 import { useMyPermissions } from '../patients';
+import { ExamCatalogPanel } from './ExamCatalogPanel';
 import { errorText } from './PatientsPage';
 
 const small = 'h-8 px-2.5 text-[13px] wide:h-8';
@@ -251,10 +252,10 @@ function RemoveCategoryDialog({ category, onClose }: { category: NoteTemplateCat
 }
 
 /**
- * Modelos do prontuário (prototype ModelosProntuario, tab Evolução): the
- * categories of evolution templates and their phrases (RN-PRO-003). Everyone
- * reads them; changing asks catalog.manage. Exams and prescriptions come with
- * their deliveries.
+ * Modelos do prontuário (prototype ModelosProntuario): the tab Evolução, with
+ * the categories of evolution templates and their phrases (RN-PRO-003), and
+ * the tab Exames, with the exam catalog (RN-PRO-020). Everyone reads them;
+ * changing asks catalog.manage. Prescriptions come with delivery 4.
  */
 export function NoteTemplatesPage() {
   const templates = useNoteTemplates();
@@ -263,6 +264,7 @@ export function NoteTemplatesPage() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [removing, setRemoving] = useState<NoteTemplateCategory | null>(null);
+  const [tab, setTab] = useState<'evo' | 'exa'>('evo');
   const categories = templates.data ?? [];
   const current = categories.find((category) => category.id === chosen) ?? categories[0];
 
@@ -273,7 +275,29 @@ export function NoteTemplatesPage() {
         <span className="text-sm text-text-muted">Textos prontos usados na ficha do paciente. Editáveis por quem tem a permissão de catálogos.</span>
       </div>
 
-      {templates.isPending ? (
+      <div role="tablist" aria-label="Tipos de modelo" className="flex gap-1 self-start rounded-xl bg-[#EEF2F5] p-1">
+        {(
+          [
+            ['evo', 'Evolução'],
+            ['exa', 'Exames'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`h-9 rounded-lg border-0 px-4 text-[13.5px] ${tab === key ? 'bg-surface font-semibold text-primary-strong shadow-[0_1px_3px_rgba(16,40,48,.12)]' : 'bg-transparent font-medium text-neutral-strong'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'exa' ? (
+        <ExamCatalogPanel canManage={canManage} />
+      ) : templates.isPending ? (
         <p role="status" className="m-0 text-text-muted">
           Carregando…
         </p>

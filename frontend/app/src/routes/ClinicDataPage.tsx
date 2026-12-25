@@ -6,6 +6,7 @@ import { useApi } from '../api';
 import { UF_CODES } from '../brazil';
 import { CURRENT_USER_KEY } from '../currentUser';
 import { fieldErrors, NETWORK_ERROR } from '../forms';
+import { ClinicLogoCard } from './ClinicLogoCard';
 import { SelectField } from './userParts';
 
 /** Child path under /configuracoes (RN-IAM-007). */
@@ -117,7 +118,7 @@ function Contractor({ contractor }: { contractor: ClinicData['contractor'] }) {
   );
 }
 
-function ClinicForm({ clinic, justSaved, onSaved }: { clinic: ClinicData; justSaved: boolean; onSaved: () => Promise<void> }) {
+function ClinicForm({ clinic, justSaved, onSaved, onLogoChanged }: { clinic: ClinicData; justSaved: boolean; onSaved: () => Promise<void>; onLogoChanged: () => Promise<void> }) {
   const api = useApi();
   const saved = draftOf(clinic);
   const [draft, setDraft] = useState<Draft>(saved);
@@ -202,6 +203,8 @@ function ClinicForm({ clinic, justSaved, onSaved }: { clinic: ClinicData; justSa
           </SelectField>
         </div>
       </Card>
+
+      <ClinicLogoCard logo={clinic.logo} tradeName={clinic.trade_name} editable={!readOnly} onChanged={onLogoChanged} />
 
       <Card aria-labelledby="dc-endereco" className="flex flex-col gap-4 px-[22px] py-5">
         <SectionHead
@@ -346,7 +349,7 @@ export function ClinicDataPage() {
       ) : (
         <>
           {clinic.data.editable ? null : <Notice tone="neutral">Só o titular da conta altera estes dados. Você pode consultá-los.</Notice>}
-          <ClinicForm key={version} clinic={clinic.data} justSaved={justSaved} onSaved={onSaved} />
+          <ClinicForm key={version} clinic={clinic.data} justSaved={justSaved} onSaved={onSaved} onLogoChanged={() => queryClient.invalidateQueries({ queryKey: CLINIC_KEY })} />
         </>
       )}
     </>

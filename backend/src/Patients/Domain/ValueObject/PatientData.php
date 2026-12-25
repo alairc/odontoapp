@@ -21,7 +21,8 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * when given, and all broken fields are reported at once (RN-GER-008).
  *
  * The legal guardian is kept only for a minor (RN-PAC-011): for an adult, or
- * without a birth date, it is dropped (T-138).
+ * without a birth date, it is dropped (T-138). The insurance card is kept only
+ * with an insurance price table (RN-PAC-008): a Particular patient has none.
  *
  * @phpstan-import-type AddressInput from PatientAddress
  * @phpstan-import-type GuardianInput from LegalGuardian
@@ -41,12 +42,17 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  *     address?: AddressInput,
  *     reference_dentist_id?: ?string,
  *     guardian?: GuardianInput,
+ *     price_table_id?: ?string,
+ *     insurance_card?: ?string,
  * }
  */
 final readonly class PatientData
 {
     /** RN-PAC-010. */
     public const int EMAIL_MAX_LENGTH = 150;
+
+    /** RN-PAC-008. */
+    public const int INSURANCE_CARD_MAX_LENGTH = 30;
 
     public function __construct(
         public PatientName $name,
@@ -63,6 +69,8 @@ final readonly class PatientData
         public PatientAddress $address,
         public ?Uuid $referenceDentistId,
         public ?LegalGuardian $guardian,
+        public ?Uuid $priceTableId = null,
+        public ?FreeText $insuranceCard = null,
     ) {}
 
     /**
@@ -90,6 +98,8 @@ final readonly class PatientData
         $address = $violations->collect('address', static fn (): PatientAddress => PatientAddress::fromInput($input['address'] ?? []));
         $dentist = $violations->collect('reference_dentist_id', static fn (): ?Uuid => ($value = $given($input['reference_dentist_id'] ?? null)) === null ? null : self::dentist($value));
         $guardian = $violations->collect('guardian', static fn (): LegalGuardian => LegalGuardian::fromInput($input['guardian'] ?? []));
+        $table = $violations->collect('price_table_id', static fn (): ?Uuid => ($value = $given($input['price_table_id'] ?? null)) === null ? null : self::priceTable($value));
+        $card = $violations->collect('insurance_card', static fn (): ?FreeText => FreeText::optional($input['insurance_card'] ?? null, self::INSURANCE_CARD_MAX_LENGTH));
 
         $violations->throwIfAny();
 
@@ -113,6 +123,31 @@ final readonly class PatientData
             $address,
             $dentist,
             $minor && ! $guardian->isEmpty() ? $guardian : null,
+            $table,
+            $table === null ? null : $card,
+        );
+    }
+
+    /**
+     * The same data, Particular (RN-PAC-008): without an insurance table nor card.
+     */
+    public function particular(): self
+    {
+        return new self(
+            $this->name,
+            $this->cpf,
+            $this->birthDate,
+            $this->gender,
+            $this->maritalStatus,
+            $this->rg,
+            $this->profession,
+            $this->email,
+            $this->mobile,
+            $this->phone,
+            $this->referral,
+            $this->address,
+            $this->referenceDentistId,
+            $this->guardian,
         );
     }
 
@@ -164,6 +199,15 @@ final readonly class PatientData
         }
 
         return $phone;
+    }
+
+    private static function priceTable(string $value): Uuid
+    {
+        try {
+            return new Uuid($value);
+        } catch (DomainException) {
+            throw DomainException::businessRule('PRICE_TABLE_INVALID', 'Escolha uma tabela de convênio da clínica.');
+        }
     }
 
     private static function dentist(string $value): Uuid

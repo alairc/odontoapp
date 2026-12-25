@@ -157,3 +157,5 @@ RN-CAT-018 reajuste de −50% a +100%, meio centavo para cima, prévia no servid
 RN-PRO-043 atestado: data não futura, horário com início e fim, afastamento de 0 a 90, finalidade, CID no formato com consentimento; texto sem edição à mão
 RN-PRO-046 rascunho por quem tem clinical.documents; emitido não se edita, anula-se com motivo pelo profissional ou titular
 RN-PRO-049 documento emitido grava o que imprime (paciente, profissional com CRO/UF, clínica, data)
+RN-PAC-008 convênio do paciente: tabela de preço ativa da clínica e carteirinha até 30; tabela inativada depois continua
+RN-CAT-014 tabela usada por paciente só é inativada (PRICE_TABLE_IN_USE)

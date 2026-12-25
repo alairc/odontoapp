@@ -46,6 +46,8 @@ const RECORD = (id: string, name: string) => ({
   referral: null,
   address: { cep: null, street: null, number: null, complement: null, district: null, city: null, state: null },
   reference_dentist_id: null,
+  price_table_id: null,
+  insurance_card: null,
   guardian: null,
   guardian_missing: false,
   version: 1,
@@ -61,6 +63,14 @@ async function signedIn(page: Page) {
   await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204 }));
   await page.route('**/api/v1/me', (route) => json(route, 200, { data: MARIA, meta: { time_zone: 'America/Sao_Paulo' } }));
   await page.route('**/api/v1/me/permissions', (route) => json(route, 200, { data: ['patients.manage', 'patients.delete'] }));
+  await page.route('**/api/v1/price-tables', (route) =>
+    json(route, 200, {
+      data: [
+        { id: '0193b4c2-0000-7000-8000-0000000000t0', name: 'Particular', active: true, particular: true, version: 1 },
+        { id: '0193b4c2-0000-7000-8000-0000000000t1', name: 'Convênio Bem-Estar', active: true, particular: false, version: 1 },
+      ],
+    }),
+  );
   await page.route('**/api/v1/professionals', (route) => json(route, 200, { data: [{ user_id: MARIA.id, name: MARIA.name, agenda_color: 'dark_green' }] }));
   await page.route(/\/api\/v1\/patients(\?.*)?$/, (route) => {
     if (route.request().method() === 'POST') {

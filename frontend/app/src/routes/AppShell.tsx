@@ -225,6 +225,7 @@ export function AppShell() {
 /** Tabs of Configurações: only the screens of this phase. */
 export const SETTINGS_TABS = [
   { label: 'Usuários', to: '/configuracoes/usuarios' },
+  { label: 'Procedimentos e preços', to: '/configuracoes/procedimentos' },
   { label: 'Horários da agenda', to: '/configuracoes/horarios' },
   { label: 'Feriados', to: '/configuracoes/feriados' },
   { label: 'Modelos do prontuário', to: '/configuracoes/modelos-prontuario' },

@@ -234,6 +234,8 @@ export interface PatientInput {
   address?: Partial<PatientAddress>;
   reference_dentist_id?: string | null;
   guardian?: Partial<LegalGuardian>;
+  price_table_id?: string | null;
+  insurance_card?: string | null;
 }
 
 /** GET /patients/{patient}: the basic record (RN-PAC-023), digits as stored. */
@@ -253,6 +255,9 @@ export interface Patient {
   referral: string | null;
   address: PatientAddress;
   reference_dentist_id: string | null;
+  /** The insurance price table, or null for Particular (RN-PAC-008). */
+  price_table_id: string | null;
+  insurance_card: string | null;
   guardian: LegalGuardian | null;
   guardian_missing: boolean;
   version: number;
@@ -697,6 +702,64 @@ export interface CatalogExam {
   active: boolean;
 }
 
+/** A group of procedures (RN-CAT-001); `procedures` counts active and inactive ones. */
+export interface ProcedureGroup {
+  id: string;
+  name: string;
+  procedures: number;
+  version: number;
+}
+
+/** A procedure of the catalog (RN-CAT-002); with `table_id`, also its price there, or null (RN-CAT-015). */
+export interface CatalogProcedure {
+  id: string;
+  group_id: string;
+  name: string;
+  code: string | null;
+  tuss_code: string | null;
+  active: boolean;
+  version: number;
+  price_cents?: number | null;
+}
+
+export interface CatalogProcedureInput {
+  group_id: string;
+  name: string;
+  code?: string | null;
+  tuss_code?: string | null;
+}
+
+/** A price table: the Particular one and one per insurance (RN-CAT-003, RN-CAT-014). */
+export interface PriceTable {
+  id: string;
+  name: string;
+  active: boolean;
+  particular: boolean;
+  version: number;
+}
+
+/** One line of a price adjustment, before → after in cents (RN-CAT-007). */
+export interface AdjustmentItem {
+  procedure_id: string;
+  name: string;
+  active: boolean;
+  before_cents: number;
+  after_cents: number;
+}
+
+export interface AdjustmentPreview {
+  table_id: string;
+  percent: string;
+  items: AdjustmentItem[];
+}
+
+export interface AdjustmentPreviewInput {
+  percent: string;
+  group_id?: string | null;
+  procedure_ids?: string[];
+  inactive?: boolean;
+}
+
 /** A group of the exam catalog, with its exams in order (RN-PRO-020). */
 export interface ExamGroup {
   id: string;
@@ -778,6 +841,11 @@ type GroupPath = PathParams<{ group: string }>;
 type GroupExamPath = PathParams<{ group: string; exam: string }>;
 type RequestPath = PathParams<{ request: string }>;
 type FilePath = PathParams<{ file: string }>;
+type ProcedureGroupPath = PathParams<{ group: string }>;
+type ProcedurePath = PathParams<{ procedure: string }>;
+type PriceTablePath = PathParams<{ table: string }>;
+type PricePath = PathParams<{ table: string; procedure: string }>;
+type ProceduresQuery = QueryParams<{ q?: string; group_id?: string; inactive?: '1'; table_id?: string }>;
 type NoteAppointmentsParams = { query: { date: string }; header?: never; path: { patient: string }; cookie?: never };
 type HolidaysParams = QueryParams<{ from: string; to: string }>;
 type WaitlistPath = PathParams<{ waitlistRequest: string }>;
@@ -918,6 +986,48 @@ export interface ApiPaths {
     parameters: PrescriptionTemplatePath;
     put: Send<PrescriptionTemplateInput & { version: number }, { 200: Json<{ data: PrescriptionTemplate }> }, PrescriptionTemplatePath>;
     delete: Send<{ version: number }, { 204: Empty }, PrescriptionTemplatePath>;
+  };
+  '/procedure-groups': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: ProcedureGroup[] }> }>;
+    post: Send<{ name: string }, { 201: Json<{ data: ProcedureGroup }> }>;
+  };
+  '/procedure-groups/{group}': {
+    parameters: ProcedureGroupPath;
+    put: Send<{ version: number; name: string }, { 200: Json<{ data: ProcedureGroup }> }, ProcedureGroupPath>;
+    delete: Send<{ version: number }, { 204: Empty }, ProcedureGroupPath>;
+  };
+  '/procedures': {
+    parameters: ProceduresQuery;
+    get: Get<{ 200: Json<{ data: CatalogProcedure[] }> }, ProceduresQuery>;
+    post: Send<CatalogProcedureInput, { 201: Json<{ data: CatalogProcedure }> }>;
+  };
+  '/procedures/{procedure}': {
+    parameters: ProcedurePath;
+    put: Send<CatalogProcedureInput & { version: number; active: boolean }, { 200: Json<{ data: CatalogProcedure }> }, ProcedurePath>;
+    delete: Send<{ version: number }, { 204: Empty }, ProcedurePath>;
+  };
+  '/price-tables': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: PriceTable[] }> }>;
+    post: Send<{ name: string }, { 201: Json<{ data: PriceTable }> }>;
+  };
+  '/price-tables/{table}': {
+    parameters: PriceTablePath;
+    put: Send<{ version: number; name: string; active: boolean }, { 200: Json<{ data: PriceTable }> }, PriceTablePath>;
+    delete: Send<{ version: number }, { 204: Empty }, PriceTablePath>;
+  };
+  '/price-tables/{table}/prices/{procedure}': {
+    parameters: PricePath;
+    put: Send<{ price_cents: number | null }, { 200: Json<{ data: { table_id: string; procedure_id: string; price_cents: number | null } }> }, PricePath>;
+  };
+  '/price-tables/{table}/adjustments/preview': {
+    parameters: PriceTablePath;
+    post: Send<AdjustmentPreviewInput, { 200: Json<{ data: AdjustmentPreview }> }, PriceTablePath>;
+  };
+  '/price-tables/{table}/adjustments': {
+    parameters: PriceTablePath;
+    post: Send<{ percent: string; items: Pick<AdjustmentItem, 'procedure_id' | 'before_cents' | 'after_cents'>[] }, { 200: Json<{ data: { table_id: string; percent: string; adjusted: number } }> }, PriceTablePath>;
   };
   '/exam-groups': {
     parameters: NoParams;

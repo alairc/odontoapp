@@ -7,12 +7,14 @@ namespace OdontoApp\Catalog\Application;
 use OdontoApp\Catalog\Domain\Groups\ProcedureGroup;
 use OdontoApp\Catalog\Domain\PriceTables\PriceTable;
 use OdontoApp\Catalog\Domain\Procedures\Procedure;
+use OdontoApp\Catalog\Domain\ValueObject\Price;
 
 /**
  * The catalog as the API shows it.
  *
  * @phpstan-type ProcedureGroupData array{id: string, name: string, procedures: int, version: int}
  * @phpstan-type ProcedureData array{id: string, group_id: string, name: string, code: string|null, tuss_code: string|null, active: bool, version: int}
+ * @phpstan-type PricedProcedureData array{id: string, group_id: string, name: string, code: string|null, tuss_code: string|null, active: bool, version: int, price_cents: int|null}
  * @phpstan-type PriceTableData array{id: string, name: string, active: bool, particular: bool, version: int}
  */
 final class CatalogView
@@ -45,6 +47,16 @@ final class CatalogView
             'active' => $procedure->isActive(),
             'version' => $procedure->version(),
         ];
+    }
+
+    /**
+     * The procedure with its price in a table, or null when it has none there (RN-CAT-015).
+     *
+     * @return PricedProcedureData
+     */
+    public static function pricedProcedure(Procedure $procedure, ?Price $price): array
+    {
+        return [...self::procedure($procedure), 'price_cents' => $price?->cents()];
     }
 
     /**

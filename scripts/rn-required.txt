@@ -149,3 +149,8 @@ RN-CAT-016 excluir procedimento é lógico e libera o nome e o código
 RN-CAT-017 grupo só é excluído vazio, contando os inativos
 RN-CAT-019 busca por nome sem acento, código ou TUSS; filtros por grupo e inativos; ordem por grupo e nome
 RN-CAT-020 ler o catálogo sem chave; mudar exige catalog.manage e fica na auditoria
+RN-CAT-003 preço por tabela de preço; um procedimento com preço em várias tabelas
+RN-CAT-004 preço de R$ 0,00 a R$ 9.999.999,99, em centavos
+RN-CAT-007 reajuste em lote de uma tabela, com prévia antes de confirmar
+RN-CAT-015 preço pode faltar; sem preço é diferente de R$ 0,00; o plano só vê ativos com preço
+RN-CAT-018 reajuste de −50% a +100%, meio centavo para cima, prévia no servidor, tudo ou nada, auditado

@@ -160,3 +160,5 @@ RN-PRO-049 documento emitido grava o que imprime (paciente, profissional com CRO
 RN-PRO-040 modelo de receita: nome 5 a 150 único na clínica (sem maiúsculas/acentos), uso interno/externo, textos até 250/1000; muda com catalog.manage e se apaga de verdade
 RN-PRO-022 solicitação de exame impressa com clinical.view, CRO/UF lido na hora; anulada não imprime
 RN-PRO-044 documento impresso traz a clínica, o paciente, o profissional com CRO/UF e "{cidade}, {data}"
+RN-PAC-008 convênio do paciente: tabela de preço ativa da clínica e carteirinha até 30; tabela inativada depois continua
+RN-CAT-014 tabela usada por paciente só é inativada (PRICE_TABLE_IN_USE)

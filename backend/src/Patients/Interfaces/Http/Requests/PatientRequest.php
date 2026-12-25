@@ -14,7 +14,7 @@ use OdontoApp\Patients\Domain\ValueObject\PatientData;
  */
 class PatientRequest extends FormRequest
 {
-    private const array TEXT_FIELDS = ['cpf', 'birth_date', 'gender', 'marital_status', 'rg', 'profession', 'email', 'mobile', 'phone', 'referral', 'reference_dentist_id'];
+    private const array TEXT_FIELDS = ['cpf', 'birth_date', 'gender', 'marital_status', 'rg', 'profession', 'email', 'mobile', 'phone', 'referral', 'reference_dentist_id', 'price_table_id', 'insurance_card'];
 
     private const array ADDRESS_FIELDS = ['cep', 'street', 'number', 'complement', 'district', 'city', 'state'];
 

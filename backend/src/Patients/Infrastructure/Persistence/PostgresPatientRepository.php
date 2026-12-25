@@ -149,6 +149,8 @@ final readonly class PostgresPatientRepository implements PatientRepository
             'guardian_name' => $data->guardian?->name?->value,
             'guardian_cpf' => $data->guardian?->cpf?->value,
             'guardian_relationship' => $data->guardian?->relationship?->value,
+            'price_table_id' => $data->priceTableId?->value,
+            'insurance_card' => $data->insuranceCard?->value,
         ];
     }
 
@@ -184,6 +186,8 @@ final readonly class PostgresPatientRepository implements PatientRepository
             ),
             $row->reference_dentist_id === null ? null : new Uuid((string) $row->reference_dentist_id),
             $guardian->isEmpty() ? null : $guardian,
+            $row->price_table_id === null ? null : new Uuid((string) $row->price_table_id),
+            $text($row->insurance_card, PatientData::INSURANCE_CARD_MAX_LENGTH),
         );
 
         return Patient::restore(

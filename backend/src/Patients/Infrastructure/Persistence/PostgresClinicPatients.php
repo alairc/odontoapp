@@ -93,4 +93,9 @@ final readonly class PostgresClinicPatients implements ClinicPatients
 
         return $names;
     }
+
+    public function anyWithPriceTable(Uuid $tableId): bool
+    {
+        return $this->db->connection()->table('patients.patients')->where('price_table_id', $tableId->value)->exists();
+    }
 }

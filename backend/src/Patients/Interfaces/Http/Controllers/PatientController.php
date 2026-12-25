@@ -36,6 +36,8 @@ final readonly class PatientController
             'reference_dentist_id' => $view->referenceDentistId,
             'guardian' => $view->guardian,
             'guardian_missing' => $view->guardianMissing,
+            'price_table_id' => $view->priceTableId,
+            'insurance_card' => $view->insuranceCard,
             'version' => $view->version,
             'registered_at' => Iso8601::utc($view->registeredAt),
             'updated_at' => Iso8601::utc($view->updatedAt),

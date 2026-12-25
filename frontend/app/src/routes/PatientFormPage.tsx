@@ -1,4 +1,4 @@
-import { isApiError, type Gender, type MaritalStatus, type Patient, type PatientInput } from '@odontoapp/api-client';
+import { isApiError, type Gender, type MaritalStatus, type Patient, type PatientInput, type PriceTable } from '@odontoapp/api-client';
 import { Button, Card, ErrorBox, Field, SaveBar } from '@odontoapp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
@@ -22,6 +22,7 @@ import {
   RELATIONSHIPS,
   useProfessionals,
 } from '../patients';
+import { usePriceTables } from '../catalog';
 import { errorText } from './PatientsPage';
 import { ReadingColumn } from './pages';
 import { SelectField } from './userParts';
@@ -50,6 +51,9 @@ interface Draft {
   guardian_name: string;
   guardian_cpf: string;
   guardian_relationship: string;
+  coverage: 'particular' | 'insurance';
+  price_table_id: string;
+  insurance_card: string;
 }
 
 const EMPTY: Draft = {
@@ -75,6 +79,9 @@ const EMPTY: Draft = {
   guardian_name: '',
   guardian_cpf: '',
   guardian_relationship: '',
+  coverage: 'particular',
+  price_table_id: '',
+  insurance_card: '',
 };
 
 export function draftOf(patient: Patient): Draft {
@@ -103,6 +110,9 @@ export function draftOf(patient: Patient): Draft {
     guardian_name: text(patient.guardian?.name ?? null),
     guardian_cpf: formatCpf(patient.guardian?.cpf ?? null),
     guardian_relationship: text(patient.guardian?.relationship ?? null),
+    coverage: patient.price_table_id === null ? 'particular' : 'insurance',
+    price_table_id: text(patient.price_table_id),
+    insurance_card: text(patient.insurance_card),
   };
 }
 
@@ -133,6 +143,9 @@ export function inputOf(draft: Draft): PatientInput {
     profession: value(draft.profession),
     referral: value(draft.referral),
     guardian: { name: value(draft.guardian_name), cpf: value(draft.guardian_cpf), relationship: value(draft.guardian_relationship) },
+    // Particular is no table and no card (RN-PAC-008, T-265).
+    price_table_id: draft.coverage === 'insurance' ? value(draft.price_table_id) : null,
+    insurance_card: draft.coverage === 'insurance' ? value(draft.insurance_card) : null,
   };
 }
 
@@ -161,6 +174,67 @@ function Section({ id, title, lead, children }: { id: string; title: string; lea
   );
 }
 
+/**
+ * Particular or an insurance price table, with the card number (RN-PAC-008):
+ * only active insurance tables are offered; one inactivated after it was
+ * chosen stays on the patient and shows marked.
+ */
+function Coverage({ draft, saved, tables, errors, onChange }: { draft: Draft; saved: string; tables: PriceTable[]; errors: Record<string, string>; onChange: (change: Partial<Draft>) => void }) {
+  const offered = tables.filter((table) => !table.particular && (table.active || table.id === saved));
+  const firstActive = offered.find((table) => table.active);
+  const current = tables.find((table) => table.id === draft.price_table_id);
+  const options = [
+    { key: 'particular' as const, title: 'Particular', lead: 'Usa a tabela de preço particular', disabled: false },
+    { key: 'insurance' as const, title: 'Convênio', lead: firstActive || draft.coverage === 'insurance' ? 'Escolha a tabela do convênio' : 'Nenhuma tabela de convênio ativa', disabled: !firstActive && draft.coverage !== 'insurance' },
+  ];
+
+  return (
+    <div className="flex flex-col gap-3.5">
+      <div role="radiogroup" aria-label="Tipo de atendimento" className="grid grid-cols-1 gap-3 wide:grid-cols-2">
+        {options.map((option) => {
+          const checked = draft.coverage === option.key;
+
+          return (
+            <button
+              key={option.key}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              disabled={option.disabled}
+              onClick={() =>
+                onChange(option.key === 'particular' ? { coverage: 'particular', price_table_id: '', insurance_card: '' } : { coverage: 'insurance', price_table_id: draft.price_table_id || (firstActive?.id ?? '') })
+              }
+              className={`flex items-center gap-3 rounded-[14px] px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${checked ? 'border-2 border-primary bg-[#F2F8F9]' : 'border border-[#D9E1E6] bg-surface'}`}
+            >
+              <span aria-hidden="true" className={`flex size-[18px] shrink-0 items-center justify-center rounded-full border-2 ${checked ? 'border-primary' : 'border-[#7D8FA0]'}`}>
+                {checked ? <i className="size-2 rounded-full bg-primary" /> : null}
+              </span>
+              <span className="flex flex-col gap-0.5">
+                <b className="text-sm text-text">{option.title}</b>
+                <span className="text-[12.5px] text-text-muted">{option.lead}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {draft.coverage === 'insurance' ? (
+        <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 wide:grid-cols-2">
+          <SelectField label="Convênio" value={draft.price_table_id} error={errors.price_table_id} onChange={(price_table_id) => onChange({ price_table_id })}>
+            {current === undefined && draft.price_table_id !== '' && tables.length > 0 ? <option value={draft.price_table_id}>Tabela que não existe mais</option> : null}
+            {offered.map((table) => (
+              <option key={table.id} value={table.id}>
+                {table.active ? table.name : `${table.name} (inativa)`}
+              </option>
+            ))}
+          </SelectField>
+          <Field label="Nº da carteirinha" value={draft.insurance_card} maxLength={30} error={errors.insurance_card} onChange={(event) => onChange({ insurance_card: event.target.value })} />
+          <span className="text-[12.5px] text-text-muted wide:col-span-2">As opções são as tabelas de convênio de Procedimentos e preços.</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 const TONES = { ok: 'bg-primary-soft text-primary-strong', bad: 'bg-danger-soft text-danger-strong', none: 'bg-neutral-soft text-text-muted' } as const;
 
 /** The form of the patient (PRD-002 §2.1): only the name is required (RN-PAC-002). */
@@ -169,10 +243,12 @@ function PatientForm({ patient, today }: { patient: Patient | null; today: Date 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const professionals = useProfessionals();
+  const tables = usePriceTables();
   const saved = patient === null ? EMPTY : draftOf(patient);
   const [draft, setDraft] = useState<Draft>(saved);
   const set = (change: Partial<Draft>) => setDraft({ ...draft, ...change });
-  const changes = (Object.keys(draft) as (keyof Draft)[]).filter((key) => draft[key] !== saved[key]).length;
+  // The kind of coverage follows the table: it is not a change of its own.
+  const changes = (Object.keys(draft) as (keyof Draft)[]).filter((key) => key !== 'coverage' && draft[key] !== saved[key]).length;
   const hint = ageHint(draft.birth_date, today);
   const minor = hint.age !== null && hint.age < 18;
 
@@ -329,7 +405,8 @@ function PatientForm({ patient, today }: { patient: Patient | null; today: Date 
         </div>
       </Section>
 
-      <Section id="pc-atend" title="Atendimento" lead="Dentista de referência, profissão e indicação">
+      <Section id="pc-atend" title="Atendimento" lead="Tabela de preço, dentista de referência e indicação">
+        <Coverage draft={draft} saved={saved.price_table_id} tables={tables.data ?? []} errors={errors} onChange={set} />
         <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 wide:grid-cols-3">
           <SelectField label="Dentista de referência" value={draft.reference_dentist_id} error={errors.reference_dentist_id} onChange={(reference_dentist_id) => set({ reference_dentist_id })}>
             <option value="">Sem dentista de referência</option>

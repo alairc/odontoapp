@@ -166,3 +166,80 @@ describe('RN-PAC-002: patient form', () => {
     expect(inputOf({ ...draft, referral: ' Site ' }).referral).toBe('Site');
   });
 });
+
+const PARTICULAR = { id: 't0', name: 'Particular', active: true, particular: true, version: 1 };
+const BEM_ESTAR = { id: 't1', name: 'Convênio Bem-Estar', active: true, particular: false, version: 1 };
+const VIDA_PLENA = { id: 't2', name: 'Convênio Vida Plena', active: false, particular: false, version: 2 };
+const tablesAnswer = () => Response.json({ data: [BEM_ESTAR, PARTICULAR, VIDA_PLENA] });
+
+describe('RN-PAC-008: insurance of the patient', () => {
+  it('RN-PAC-008: Convênio offers only the active insurance tables and sends the table and the card', async () => {
+    const fake = renderAt('/pacientes/novo', {
+      'GET /price-tables': tablesAnswer,
+      'POST /patients': () => Response.json({ data: { patient_id: MARIANA_RECORD.patient_id } }, { status: 201 }),
+    });
+
+    await userEvent.type(await screen.findByLabelText(/Nome completo/), 'Juliana Prado');
+    expect(screen.getByRole('radio', { name: /Particular/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByLabelText('Convênio')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('radio', { name: /Escolha a tabela do convênio/ }));
+
+    const select = screen.getByLabelText('Convênio');
+    expect([...(select as HTMLSelectElement).options].map((option) => option.text)).toEqual(['Convênio Bem-Estar']);
+    await userEvent.type(screen.getByLabelText('Nº da carteirinha'), '0012 3456 7890');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar paciente' }));
+
+    await screen.findByRole('heading', { level: 1, name: 'Mariana Lopes' });
+    const body = (await bodyOf(sent(fake.requests, 'POST'))) as Record<string, unknown>;
+    expect(body.price_table_id).toBe('t1');
+    expect(body.insurance_card).toBe('0012 3456 7890');
+  });
+
+  it('RN-PAC-008: back to Particular, the table and the card go as null', async () => {
+    const fake = renderAt(`/pacientes/${MARIANA_RECORD.patient_id}/editar`, {
+      'GET /price-tables': tablesAnswer,
+      [`GET ${RECORD_PATH}`]: () => Response.json({ data: { ...MARIANA_RECORD, price_table_id: 't1', insurance_card: '998877' } }),
+      [`PUT ${RECORD_PATH}`]: () => new Response(null, { status: 204 }),
+    });
+
+    expect(await screen.findByDisplayValue('998877')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: /Particular/ }));
+    expect(screen.getByText('2 alterações não salvas')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar paciente' }));
+
+    const body = (await bodyOf(sent(fake.requests, 'PUT'))) as Record<string, unknown>;
+    expect(body.price_table_id).toBeNull();
+    expect(body.insurance_card).toBeNull();
+  });
+
+  it('RN-PAC-008: a table inactivated after it was chosen stays on the patient, marked', async () => {
+    renderAt(`/pacientes/${MARIANA_RECORD.patient_id}/editar`, {
+      'GET /price-tables': tablesAnswer,
+      [`GET ${RECORD_PATH}`]: () => Response.json({ data: { ...MARIANA_RECORD, price_table_id: 't2', insurance_card: null } }),
+    });
+
+    const select = (await screen.findByLabelText('Convênio')) as HTMLSelectElement;
+    expect(await screen.findByRole('option', { name: 'Convênio Vida Plena (inativa)' })).toBeInTheDocument();
+    expect(select.value).toBe('t2');
+    expect([...select.options].map((option) => option.text)).toEqual(['Convênio Bem-Estar', 'Convênio Vida Plena (inativa)']);
+  });
+
+  it('RN-PAC-008: without an active insurance table, Convênio cannot be chosen', async () => {
+    renderAt('/pacientes/novo', { 'GET /price-tables': () => Response.json({ data: [PARTICULAR, VIDA_PLENA] }) });
+
+    expect(await screen.findByRole('radio', { name: /Nenhuma tabela de convênio ativa/ })).toBeDisabled();
+  });
+
+  it('RN-PAC-008: the server violation shows on the field', async () => {
+    renderAt('/pacientes/novo', {
+      'GET /price-tables': tablesAnswer,
+      'POST /patients': () => problem(422, 'VALIDATION_FAILED', 'Há dados inválidos.', [{ field: 'price_table_id', code: 'PRICE_TABLE_INACTIVE', message: 'Esta tabela de preço está inativa.' }]),
+    });
+
+    await userEvent.type(await screen.findByLabelText(/Nome completo/), 'Juliana Prado');
+    await userEvent.click(await screen.findByRole('radio', { name: /Escolha a tabela do convênio/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar paciente' }));
+
+    expect(await screen.findAllByText('Esta tabela de preço está inativa.')).toHaveLength(2);
+  });
+});

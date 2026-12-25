@@ -89,6 +89,26 @@ test('RN-IAM-007: the titular changes trade name, phone, commercial address and 
         ->and(($this->audit)('clinics.profile_updated'))->toHaveCount(1);
 });
 
+test('RN-IAM-007: the clinic data comes whole: phone, every address field and the contractor document', function (): void {
+    ($this->as)($this->titular);
+    ($this->update)([...$this->valid, 'commercial_address' => [...$this->valid['commercial_address'], 'complement' => 'Sala 3']])->assertNoContent();
+
+    $data = $this->getJson('/api/v1/clinic')->assertOk()->json('data');
+
+    expect($data['commercial_phone'])->toBe('1130001234')
+        ->and($data['commercial_address'])->toBe([
+            'cep' => '69005010',
+            'street' => 'Rua Nova',
+            'number' => '45',
+            'complement' => 'Sala 3',
+            'district' => 'Jardim Exemplo',
+            'city' => 'Manaus',
+            'state' => 'AM',
+        ])
+        ->and($data['contractor']['document'])->toBe('11222333000181')
+        ->and($data['contractor']['municipal_registration'])->toBe('1.234.567-8');
+});
+
 test('RN-IAM-007: the new name and time zone reach /me on the next request', function (): void {
     ($this->as)($this->titular);
     ($this->update)($this->valid)->assertNoContent();

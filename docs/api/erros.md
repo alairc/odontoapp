@@ -94,7 +94,13 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `TIME_ZONE_INVALID` | `BusinessRule` | Fuso horário inválido. | Fuso que não existe (`ClinicProfile`) |
 | `CLINIC_DOCUMENT_IN_USE` | `Conflict` | Já existe uma conta com este CNPJ/CPF. | RN-ASS-022: o documento já tem conta. Só o backoffice vê este código; o cadastro pelo site (fase 3) responde com a mensagem genérica da regra |
 | `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | Clínica inexistente ou de outra conta (RN-IAM-001) |
-| `CLINIC_DATA_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta altera os dados da clínica. | `PUT /clinic` por quem não é o titular, com qualquer permissão (RN-IAM-007) |
+| `CLINIC_DATA_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta altera os dados da clínica. | `PUT /clinic`, `POST /clinic/logo` ou `DELETE /clinic/logo` por quem não é o titular, com qualquer permissão (RN-IAM-007, D-082) |
+| `CLINIC_LOGO_NOT_FOUND` | `NotFound` | A clínica não tem logotipo. | Link, download ou remoção sem logotipo; link de um logotipo já trocado (D-082) |
+| `CLINIC_LOGO_REQUIRED` | `BusinessRule` | Escolha uma imagem. | Em `violations[]` (`file`): envio do logotipo sem arquivo |
+| `CLINIC_LOGO_EMPTY` | `BusinessRule` | A imagem está vazia. | Em `violations[]` (`file`): arquivo de 0 byte |
+| `CLINIC_LOGO_TOO_LARGE` | `BusinessRule` | O logotipo pode ter no máximo 2 MB. | Em `violations[]` (`file`): acima de 2 MB (D-082) |
+| `CLINIC_LOGO_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie uma imagem PNG ou JPEG. | Em `violations[]` (`file`): o conteúdo não é PNG nem JPEG, qualquer que seja o nome (D-082) |
+| `CLINIC_LOGO_LINK_INVALID` | `NotAllowed` | O link do logotipo expirou ou não é válido. Abra a página de novo. | Download do logotipo com assinatura alterada ou vencida (ADR-0017 §3) |
 
 Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.cep`, `commercial_address.state` etc.
 

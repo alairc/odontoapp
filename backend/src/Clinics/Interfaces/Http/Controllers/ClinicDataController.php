@@ -33,6 +33,7 @@ final readonly class ClinicDataController
                 'fiscal_address' => $view->fiscalAddress,
                 'invoice_email' => $view->invoiceEmail,
             ],
+            'logo' => $view->logo,
             'editable' => $view->editable,
         ]], 200, [], JSON_UNESCAPED_UNICODE);
     }

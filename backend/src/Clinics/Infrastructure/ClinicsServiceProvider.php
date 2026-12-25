@@ -9,8 +9,10 @@ use Illuminate\Support\ServiceProvider;
 use OdontoApp\Clinics\Contracts\Accounts\ClinicAccounts;
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
 use OdontoApp\Clinics\Domain\ClinicRepository;
+use OdontoApp\Clinics\Domain\Logo\ClinicLogoRepository;
 use OdontoApp\Clinics\Infrastructure\Accounts\PostgresClinicAccounts;
 use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicDirectory;
+use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicLogoRepository;
 use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicRepository;
 
 /** Wiring of the Clinics module (ADR-0001 §8). */
@@ -20,6 +22,7 @@ final class ClinicsServiceProvider extends ServiceProvider
     public array $singletons = [
         ClinicRepository::class => PostgresClinicRepository::class,
         ClinicDirectory::class => PostgresClinicDirectory::class,
+        ClinicLogoRepository::class => PostgresClinicLogoRepository::class,
     ];
 
     /** @var array<class-string, class-string> */

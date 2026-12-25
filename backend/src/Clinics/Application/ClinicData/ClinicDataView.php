@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace OdontoApp\Clinics\Application\ClinicData;
 
+use OdontoApp\Clinics\Application\Logo\ClinicLogoView;
 use OdontoApp\Clinics\Domain\Clinic;
+use OdontoApp\Clinics\Domain\Logo\ClinicLogo;
 use OdontoApp\Clinics\Domain\ValueObject\Address;
 
 /**
  * The data of the clinic as the application shows it (RN-IAM-007): what the
  * titular edits and, read only, the contractor of the invoice.
+ *
+ * @phpstan-import-type ClinicLogoData from ClinicLogoView
  *
  * @phpstan-type AddressView array{cep: string, street: string, number: string, complement: ?string, district: string, city: string, state: string}
  */
@@ -18,6 +22,7 @@ final readonly class ClinicDataView
     /**
      * @param  AddressView  $commercialAddress
      * @param  AddressView  $fiscalAddress
+     * @param  ClinicLogoData|null  $logo
      */
     public function __construct(
         public string $tradeName,
@@ -31,9 +36,10 @@ final readonly class ClinicDataView
         public array $fiscalAddress,
         public string $invoiceEmail,
         public bool $editable,
+        public ?array $logo,
     ) {}
 
-    public static function of(Clinic $clinic, bool $editable): self
+    public static function of(Clinic $clinic, bool $editable, ?ClinicLogo $logo): self
     {
         $profile = $clinic->profile();
         $contractor = $clinic->contractor();
@@ -50,6 +56,7 @@ final readonly class ClinicDataView
             self::address($profile->fiscalAddress),
             $profile->invoiceEmail->value,
             $editable,
+            $logo === null ? null : ClinicLogoView::of($logo, $profile->timeZone),
         );
     }
 

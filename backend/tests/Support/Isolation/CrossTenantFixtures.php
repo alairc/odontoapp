@@ -22,6 +22,7 @@ use Tests\Support\Isolation\Fixtures\ChangeUserKindFixture;
 use Tests\Support\Isolation\Fixtures\ChangeUserPermissionsFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNoteAddendumFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
+use Tests\Support\Isolation\Fixtures\ClinicLogoContentFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
@@ -118,6 +119,7 @@ final class CrossTenantFixtures
             'POST api/v1/exam-requests/{request}/files' => UploadExamFileFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
+            'GET api/v1/clinic/logo/{logo}/content' => ClinicLogoContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,
             'GET api/v1/patients/{patient}/anamnesis' => AnamnesisFixture::class,
             'POST api/v1/patients/{patient}/anamnesis' => RecordAnamnesisFixture::class,

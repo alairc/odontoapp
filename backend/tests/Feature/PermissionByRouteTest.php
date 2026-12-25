@@ -103,6 +103,7 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'DELETE api/v1/prescriptions/{prescription} clinical.documents',
         'POST api/v1/prescriptions/{prescription}/issue clinical.documents',
         'POST api/v1/prescriptions/{prescription}/annul clinical.documents',
+        'GET api/v1/prescriptions/{prescription}/pdf clinical.view',
         'GET api/v1/exam-files/{file}/link clinical.view',
         'GET api/v1/exam-files/{file}/content clinical.view',
         'DELETE api/v1/exam-files/{file} clinical.write',

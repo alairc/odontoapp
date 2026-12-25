@@ -204,6 +204,23 @@ final class Prescription extends AggregateRoot
         $this->annulReason = $reason;
     }
 
+    /**
+     * Only an issued prescription that was not annulled prints (RN-PRO-046);
+     * a draft has only the preview on the screen.
+     *
+     * @throws DomainException PRESCRIPTION_ANNULLED or PRESCRIPTION_NOT_ISSUED
+     */
+    public function assertPrintable(): void
+    {
+        if ($this->isAnnulled()) {
+            throw DomainException::businessRule('PRESCRIPTION_ANNULLED', 'Esta receita foi anulada e não se imprime.');
+        }
+
+        if (! $this->isIssued()) {
+            throw DomainException::businessRule('PRESCRIPTION_NOT_ISSUED', 'A receita ainda é rascunho: emita-a para imprimir.');
+        }
+    }
+
     public static function issueNotAllowed(): DomainException
     {
         return DomainException::notAllowed('PRESCRIPTION_ISSUE_NOT_ALLOWED', 'Só o profissional da receita pode emiti-la.');

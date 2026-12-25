@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\Factory;
 use OdontoApp\ClinicalRecords\Application\Documents\CertificateSheet;
 use OdontoApp\ClinicalRecords\Application\Documents\ExamRequestSheet;
 use OdontoApp\ClinicalRecords\Application\Documents\Port\DocumentSheets;
+use OdontoApp\ClinicalRecords\Application\Documents\PrescriptionSheet;
 use OdontoApp\Shared\Domain\Document\PaperSize;
 
 /**
@@ -29,5 +30,10 @@ final readonly class BladeDocumentSheets implements DocumentSheets
     public function examRequest(ExamRequestSheet $sheet, PaperSize $paper): string
     {
         return $this->views->make(self::VIEWS.'::exam-request', ['sheet' => $sheet, 'paper' => $paper])->render();
+    }
+
+    public function prescription(PrescriptionSheet $sheet, PaperSize $paper): string
+    {
+        return $this->views->make(self::VIEWS.'::prescription', ['sheet' => $sheet, 'paper' => $paper])->render();
     }
 }

@@ -7,6 +7,7 @@ import { UF_CODES } from '../brazil';
 import { CURRENT_USER_KEY } from '../currentUser';
 import { fieldErrors, NETWORK_ERROR } from '../forms';
 import { ClinicLogoCard } from './ClinicLogoCard';
+import { DocumentPaperCard } from './DocumentPaperCard';
 import { ReadingColumn } from './pages';
 import { SelectField } from './userParts';
 
@@ -281,6 +282,8 @@ function ClinicForm({ clinic, justSaved, onSaved, onLogoChanged }: { clinic: Cli
           </SelectField>
         </div>
       </Card>
+
+      <DocumentPaperCard paperSize={clinic.document_settings.paper_size} editable={!readOnly} hasLogo={clinic.logo !== null} tradeName={clinic.trade_name} onChanged={onLogoChanged} />
 
       <Contractor contractor={clinic.contractor} />
 

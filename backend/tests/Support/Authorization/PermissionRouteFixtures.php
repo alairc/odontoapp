@@ -52,6 +52,7 @@ use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionFixture;
+use Tests\Support\Isolation\Fixtures\PrescriptionPdfFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionsFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionTemplateFixture;
 use Tests\Support\Isolation\Fixtures\PriceAdjustmentFixture;
@@ -164,6 +165,7 @@ final class PermissionRouteFixtures
             'DELETE api/v1/prescriptions/{prescription}' => PrescriptionFixture::class,
             'POST api/v1/prescriptions/{prescription}/issue' => IssuePrescriptionFixture::class,
             'POST api/v1/prescriptions/{prescription}/annul' => AnnulPrescriptionFixture::class,
+            'GET api/v1/prescriptions/{prescription}/pdf' => PrescriptionPdfFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,

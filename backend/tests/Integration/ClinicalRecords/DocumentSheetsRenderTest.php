@@ -6,6 +6,8 @@ use OdontoApp\ClinicalRecords\Application\Documents\CertificateSheet;
 use OdontoApp\ClinicalRecords\Application\Documents\ExamRequestSheet;
 use OdontoApp\ClinicalRecords\Application\Documents\Letterhead;
 use OdontoApp\ClinicalRecords\Application\Documents\Port\DocumentSheets;
+use OdontoApp\ClinicalRecords\Application\Documents\PrescriptionSheet;
+use OdontoApp\ClinicalRecords\Application\Documents\PrintedItem;
 use OdontoApp\ClinicalRecords\Application\Documents\Signature;
 use OdontoApp\ClinicalRecords\Infrastructure\Documents\BladeDocumentSheets;
 use OdontoApp\Shared\Application\Documents\DocumentRenderer;
@@ -14,8 +16,8 @@ use Tests\Support\ClinicalRecords\ExamFileInput;
 
 /*
  * The sheets of the clinical documents rendered by the Gotenberg of the
- * Compose (ADR-0008, RN-PRO-045): a usual certificate or exam request fits
- * one page, in A5 and in A4; a long request goes on to the next page.
+ * Compose (ADR-0008, RN-PRO-045): a usual certificate, prescription or exam
+ * request fits one page, in A5 and in A4; a long one goes on to the next page.
  */
 
 mutates(BladeDocumentSheets::class);
@@ -69,6 +71,34 @@ test('RN-PRO-022: a request with the most exams goes on to the next page instead
     $exams = array_map(static fn (int $n): string => "Exame complementar número {$n}", range(1, 50));
 
     $pdf = app(DocumentRenderer::class)->render(app(DocumentSheets::class)->examRequest(examRequestSheet($exams, null), PaperSize::A5), PaperSize::A5);
+
+    expect(sheetPages($pdf))->toBeGreaterThan(1);
+});
+
+/** @param list<PrintedItem> $internal */
+function prescriptionSheet(array $internal, ?string $guidance): PrescriptionSheet
+{
+    $external = [new PrintedItem('Digluconato de clorexidina 0,12%, Solução para bochecho', 'Bochechar 15 ml por 1 minuto, 2 vezes ao dia, por 7 dias. Não engolir.')];
+
+    return new PrescriptionSheet(sheetLetterhead(), 'Mariana Lopes', '24/12/2026', $internal, $external, $guidance, Signature::of('Maria Teles', '12345', 'PR'), 'Curitiba, 24/12/2026');
+}
+
+test('RN-PRO-042: a prescription with both uses and the guidance fits one page in A5 and in A4', function (PaperSize $paper): void {
+    $sheet = prescriptionSheet([
+        new PrintedItem('Dipirona 500 mg, Comprimido', 'Tomar 1 comprimido a cada 6 horas, se dor, por até 3 dias.'),
+        new PrintedItem('Ibuprofeno 600 mg, Comprimido', "Tomar 1 comprimido a cada 8 horas, por 3 dias.\nApós as refeições."),
+    ], 'Evitar alimentos muito quentes nas primeiras 24 horas.');
+
+    $pdf = app(DocumentRenderer::class)->render(app(DocumentSheets::class)->prescription($sheet, $paper), $paper);
+
+    expect($pdf)->toStartWith('%PDF-')
+        ->and(sheetPages($pdf))->toBe(1);
+})->with([PaperSize::A5, PaperSize::A4]);
+
+test('RN-PRO-042: a prescription with the most items goes on to the next page instead of being cut', function (): void {
+    $items = array_map(static fn (int $n): PrintedItem => new PrintedItem("Medicamento {$n} 500 mg, Comprimido", 'Tomar 1 comprimido a cada 8 horas, por 5 dias.'), range(1, 29));
+
+    $pdf = app(DocumentRenderer::class)->render(app(DocumentSheets::class)->prescription(prescriptionSheet($items, null), PaperSize::A5), PaperSize::A5);
 
     expect(sheetPages($pdf))->toBeGreaterThan(1);
 });

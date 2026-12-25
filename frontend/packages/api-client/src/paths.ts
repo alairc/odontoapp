@@ -167,8 +167,13 @@ export interface ClinicData {
   };
   /** The logo, if any (D-082); the image comes by GET /clinic/logo/link. */
   logo: ClinicLogo | null;
+  /** How the clinic prints its documents (RN-PRO-045, D-085): A5 until the titular chooses A4. */
+  document_settings: { paper_size: PaperSize };
   editable: boolean;
 }
+
+/** Paper of the printed documents (RN-PRO-045). */
+export type PaperSize = 'A5' | 'A4';
 
 /** The logo of the clinic (D-082): PNG or JPEG up to 2 MB. */
 export interface ClinicLogo {
@@ -767,6 +772,7 @@ export interface ApiPaths {
   '/clinic': { parameters: NoParams; get: Get<{ 200: Json<{ data: ClinicData }> }>; put: Send<UpdateClinicDataRequest, { 204: Empty }> };
   '/clinic/logo': { parameters: NoParams; post: Upload<{ 200: Json<{ data: ClinicLogo }> }>; delete: Bare<{ 204: Empty }> };
   '/clinic/logo/link': { parameters: NoParams; get: Get<{ 200: Json<{ data: FileLink }> }> };
+  '/clinic/document-settings': { parameters: NoParams; put: Send<{ paper_size: PaperSize }, { 200: Json<{ data: { paper_size: PaperSize } }> }> };
   '/auth/logout': { parameters: NoParams; post: Bare<{ 204: Empty }> };
   '/auth/captcha': { parameters: NoParams; get: Get<{ 200: Json<{ data: CaptchaChallenge }> }> };
   '/auth/login': { parameters: NoParams; post: Send<LoginRequest, { 204: Empty }> };

@@ -24,4 +24,12 @@ interface ClinicProfessionals
      * @return array<string, string> user id => name
      */
     public function names(array $userIds): array;
+
+    /**
+     * The name and CRO/UF of an active Professional of the current clinic, to
+     * issue a document (RN-PRO-044, RN-IAM-016). Null when the user has no
+     * CRO, is a Collaborator, was removed or belongs to another clinic: the
+     * caller then refuses with PROFESSIONAL_LICENSE_REQUIRED (CA-PRO-005).
+     */
+    public function licenseOf(Uuid $userId): ?ProfessionalLicense;
 }

@@ -48,22 +48,16 @@ return new class extends Migration
             $table->index(['clinic_id', 'patient_id', 'attended_on'], 'certificates_patient_index');
         });
 
-        $checks = [
-            'period' => '(start_time IS NULL) = (end_time IS NULL) AND (start_time IS NULL OR end_time > start_time)',
-            'leave_days' => 'leave_days BETWEEN 0 AND 90',
-            'purpose' => "purpose IN ('work', 'school', 'other') AND (purpose = 'other') = (other_purpose IS NOT NULL)",
-            'other_purpose' => 'char_length(other_purpose) BETWEEN 1 AND 100',
-            'cid' => "cid ~ '^[A-Z][0-9]{2}(\\.[0-9])?$'",
-            'cid_consent' => '(cid IS NULL) = (cid_consent_by IS NULL) AND (cid_consent_by IS NULL) = (cid_consent_at IS NULL)',
-            'issued' => '(issued_at IS NULL) = (issued_data IS NULL)',
-            'annulled' => '(annulled_at IS NULL) = (annulled_by IS NULL) AND (annulled_at IS NULL) = (annul_reason IS NULL) AND (annulled_at IS NULL OR issued_at IS NOT NULL)',
-            'reason' => 'char_length(annul_reason) BETWEEN 1 AND 500',
-            'removed' => '(removed_at IS NULL) = (removed_by IS NULL) AND (removed_at IS NULL OR issued_at IS NULL)',
-        ];
-
-        foreach ($checks as $name => $check) {
-            DB::statement("ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_{$name}_check CHECK ({$check})");
-        }
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_period_check CHECK ((start_time IS NULL) = (end_time IS NULL) AND (start_time IS NULL OR end_time > start_time))');
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_leave_days_check CHECK (leave_days BETWEEN 0 AND 90)');
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_purpose_check CHECK (purpose IN (\'work\', \'school\', \'other\') AND (purpose = \'other\') = (other_purpose IS NOT NULL))');
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_other_purpose_check CHECK (char_length(other_purpose) BETWEEN 1 AND 100)');
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_cid_check CHECK (cid ~ \'^[A-Z][0-9]{2}(\\.[0-9])?$\')');
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_cid_consent_check CHECK ((cid IS NULL) = (cid_consent_by IS NULL) AND (cid_consent_by IS NULL) = (cid_consent_at IS NULL))');
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_issued_check CHECK ((issued_at IS NULL) = (issued_data IS NULL))');
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_annulled_check CHECK ((annulled_at IS NULL) = (annulled_by IS NULL) AND (annulled_at IS NULL) = (annul_reason IS NULL) AND (annulled_at IS NULL OR issued_at IS NOT NULL))');
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_reason_check CHECK (char_length(annul_reason) BETWEEN 1 AND 500)');
+        DB::statement('ALTER TABLE clinical.certificates ADD CONSTRAINT certificates_removed_check CHECK ((removed_at IS NULL) = (removed_by IS NULL) AND (removed_at IS NULL OR issued_at IS NULL))');
 
         DB::statement('ALTER TABLE clinical.certificates ENABLE ROW LEVEL SECURITY');
         DB::statement('ALTER TABLE clinical.certificates FORCE ROW LEVEL SECURITY');

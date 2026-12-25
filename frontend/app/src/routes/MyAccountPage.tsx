@@ -6,6 +6,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useApi } from '../api';
 import { useCurrentUser } from '../currentUser';
 import { fieldErrors, NETWORK_ERROR } from '../forms';
+import { ReadingColumn } from './pages';
 import { UserAvatar } from './userParts';
 
 export const MY_ACCOUNT_PATH = '/minha-conta' as const;
@@ -228,7 +229,7 @@ export function MyAccountPage() {
   const canEdit = mine.data?.includes('users.edit') === true && mine.data.includes('users.view');
 
   return (
-    <>
+    <ReadingColumn>
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[30px] font-bold leading-tight tracking-[-0.02em]">Minha conta</h1>
         <span className="text-sm text-text-muted">Seus dados de acesso nesta clínica.</span>
@@ -238,6 +239,6 @@ export function MyAccountPage() {
         <ChangePassword />
         <Security />
       </div>
-    </>
+    </ReadingColumn>
   );
 }

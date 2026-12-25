@@ -204,7 +204,7 @@ function Versions({ note, clock }: { note: ClinicalNote; clock: Clock }) {
       <ol className="m-0 flex list-none flex-col gap-2 p-0">
         <li className="flex flex-col gap-0.5 rounded-lg bg-surface p-2.5">
           <b className="text-[13.5px]">Versão {note.versions.length + 1} (atual)</b>
-          <span className="whitespace-pre-line text-sm">{note.text}</span>
+          <span className="max-w-[90ch] whitespace-pre-line text-sm">{note.text}</span>
         </li>
         {[...note.versions].reverse().map((version) => (
           <li key={version.number} className="flex flex-col gap-0.5 rounded-lg bg-surface p-2.5">
@@ -215,7 +215,7 @@ function Versions({ note, clock }: { note: ClinicalNote; clock: Clock }) {
             <span className="text-[12.5px] text-text-muted">
               Substituída em {instantText(version.replaced_at, clock.timeZone)} por {version.replaced_by_name ?? 'usuário removido'} · motivo: {version.reason}
             </span>
-            <span className="whitespace-pre-line text-sm text-text-muted">{version.text}</span>
+            <span className="max-w-[90ch] whitespace-pre-line text-sm text-text-muted">{version.text}</span>
           </li>
         ))}
       </ol>
@@ -369,7 +369,7 @@ function NoteBody({ note, clock, today, children, onAnnul }: { note: ClinicalNot
           </button>
         ) : null}
       </div>
-      <p className={`m-0 whitespace-pre-line text-sm leading-relaxed ${annulled ? 'text-[#666666] line-through' : ''}`}>{note.text}</p>
+      <p className={`m-0 max-w-[90ch] whitespace-pre-line text-sm leading-relaxed ${annulled ? 'text-[#666666] line-through' : ''}`}>{note.text}</p>
       <span className="text-[12.5px] text-text-muted">
         Registrada em {instantText(note.recorded_at, clock.timeZone)}
         {note.appointment ? ` · agendamento das ${instantText(note.appointment.starts_at, clock.timeZone).slice(-5)}` : ''}

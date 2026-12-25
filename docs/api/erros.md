@@ -271,6 +271,12 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `CERTIFICATE_ISSUE_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado pode emiti-lo. | Emitir atestado de outro profissional (RN-PRO-046, D-085) |
 | `CERTIFICATE_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado ou o titular da conta pode anular. | RN-PRO-046, D-085 |
 | `PROFESSIONAL_LICENSE_REQUIRED` | `BusinessRule` | Cadastre o CRO/UF do profissional para emitir o documento. | Emitir sem CRO/UF do profissional (CA-PRO-005, RN-PRO-044). Imprimir solicitação de exame cujo solicitante está sem CRO/UF, ou removido (RN-PRO-022): "Cadastre o CRO/UF do profissional solicitante para imprimir a solicitação." |
+| `PRESCRIPTION_TEMPLATE_NOT_FOUND` | `NotFound` | Modelo de receita não encontrado. | Modelo que não existe, de outra clínica ou já apagado (RN-PRO-040) |
+| `PRESCRIPTION_TEMPLATE_DUPLICATED` | `BusinessRule` | Já existe um modelo de receita com este nome. | Nome igual ao de outro modelo da clínica, sem diferenciar maiúsculas e acentos (RN-PRO-040), campo `name` |
+| `PRESCRIPTION_USE_INVALID` | `BusinessRule` | Escolha uso interno ou externo. | `use` fora de `internal` e `external` (RN-PRO-040), campo `use` |
+| `PRESCRIPTION_TEXT_REQUIRED` | `BusinessRule` | Informe o nome. | Nome do modelo em branco (RN-PRO-040), campo `name` |
+| `PRESCRIPTION_TEXT_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | RN-PRO-040, campo `name` |
+| `PRESCRIPTION_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo N caracteres. | Nome acima de 150; concentração ou apresentação acima de 250; posologia ou descrição acima de 1.000 (RN-PRO-040, D-085) |
 
 ### Catalog (PRD-005)
 

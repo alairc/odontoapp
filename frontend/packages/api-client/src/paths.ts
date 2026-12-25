@@ -590,6 +590,30 @@ export interface NoteTemplateCategoryInput {
   phrases: string[];
 }
 
+/** Use of a prescription item (RN-PRO-040). */
+export type PrescriptionUse = 'internal' | 'external';
+
+/** A prescription template of the clinic (RN-PRO-040, D-085). */
+export interface PrescriptionTemplate {
+  id: string;
+  name: string;
+  use: PrescriptionUse;
+  concentration: string | null;
+  presentation: string | null;
+  posology: string | null;
+  description: string | null;
+  version: number;
+}
+
+export interface PrescriptionTemplateInput {
+  name: string;
+  use: PrescriptionUse;
+  concentration?: string | null;
+  presentation?: string | null;
+  posology?: string | null;
+  description?: string | null;
+}
+
 /** Answers of an anamnesis (RN-PRO-010): "yes"/"no", an option code, a list of codes or a text; details under "<key>_detail". */
 export type AnamnesisAnswers = Record<string, string | string[]>;
 
@@ -747,6 +771,7 @@ type ProfessionalPath = PathParams<{ professional: string }>;
 type HolidayPath = PathParams<{ holiday: string }>;
 type NotePath = PathParams<{ note: string }>;
 type CategoryPath = PathParams<{ category: string }>;
+type PrescriptionTemplatePath = PathParams<{ template: string }>;
 type AnamnesisPath = PathParams<{ anamnesis: string }>;
 type LinkPath = PathParams<{ link: string }>;
 type GroupPath = PathParams<{ group: string }>;
@@ -883,6 +908,16 @@ export interface ApiPaths {
     parameters: CategoryPath;
     put: Send<NoteTemplateCategoryInput & { version: number }, { 200: Json<{ data: NoteTemplateCategory }> }, CategoryPath>;
     delete: Send<{ version: number }, { 204: Empty }, CategoryPath>;
+  };
+  '/prescription-templates': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: PrescriptionTemplate[] }> }>;
+    post: Send<PrescriptionTemplateInput, { 201: Json<{ data: PrescriptionTemplate }> }>;
+  };
+  '/prescription-templates/{template}': {
+    parameters: PrescriptionTemplatePath;
+    put: Send<PrescriptionTemplateInput & { version: number }, { 200: Json<{ data: PrescriptionTemplate }> }, PrescriptionTemplatePath>;
+    delete: Send<{ version: number }, { 204: Empty }, PrescriptionTemplatePath>;
   };
   '/exam-groups': {
     parameters: NoParams;

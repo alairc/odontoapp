@@ -27,6 +27,7 @@ use OdontoApp\ClinicalRecords\Domain\Exams\ExamGroupRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamRequestRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuota;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageUsage;
+use OdontoApp\ClinicalRecords\Domain\Prescriptions\PrescriptionTemplateRepository;
 use OdontoApp\ClinicalRecords\Domain\Templates\NoteTemplateRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Documents\BladeDocumentSheets;
 use OdontoApp\ClinicalRecords\Infrastructure\Mail\MailAnamnesisLinkMailer;
@@ -40,6 +41,7 @@ use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamGroupReposi
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamRequestRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamStorageUsage;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresNoteTemplateRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresPrescriptionTemplateRepository;
 use OdontoApp\Clinics\Contracts\Events\V1\ClinicRegistered;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
 
@@ -55,6 +57,7 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
         AnamnesisLinkMailer::class => MailAnamnesisLinkMailer::class,
         PatientAlerts::class => CurrentPatientAlerts::class,
         NoteTemplateRepository::class => PostgresNoteTemplateRepository::class,
+        PrescriptionTemplateRepository::class => PostgresPrescriptionTemplateRepository::class,
         ExamGroupRepository::class => PostgresExamGroupRepository::class,
         ExamRequestRepository::class => PostgresExamRequestRepository::class,
         CertificateRepository::class => PostgresCertificateRepository::class,

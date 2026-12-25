@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\ClinicalRecords\Domain\Certificates;
 
 use DateTimeImmutable;
+use OdontoApp\ClinicalRecords\Domain\Documents\IssuedData;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\ChangeReason;
 use OdontoApp\Shared\Domain\Aggregate\AggregateRoot;
 use OdontoApp\Shared\Domain\Error\DomainException;

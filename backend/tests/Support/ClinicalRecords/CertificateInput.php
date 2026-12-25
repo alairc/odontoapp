@@ -7,7 +7,7 @@ namespace Tests\Support\ClinicalRecords;
 use OdontoApp\ClinicalRecords\Domain\Certificates\Certificate;
 use OdontoApp\ClinicalRecords\Domain\Certificates\CertificateRepository;
 use OdontoApp\ClinicalRecords\Domain\Certificates\CertificateTerms;
-use OdontoApp\ClinicalRecords\Domain\Certificates\IssuedData;
+use OdontoApp\ClinicalRecords\Domain\Documents\IssuedData;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use Tests\Support\Tenancy\InTenant;

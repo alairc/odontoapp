@@ -24,6 +24,7 @@ use Tests\Support\Isolation\Fixtures\AnamnesisVersionFixture;
 use Tests\Support\Isolation\Fixtures\AnnulCertificateFixture;
 use Tests\Support\Isolation\Fixtures\AnnulClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\AnnulExamRequestFixture;
+use Tests\Support\Isolation\Fixtures\AnnulPrescriptionFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
@@ -37,6 +38,7 @@ use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\DraftCertificateFixture;
+use Tests\Support\Isolation\Fixtures\DraftPrescriptionFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\ExamFileContentFixture;
 use Tests\Support\Isolation\Fixtures\ExamFileFixture;
@@ -45,9 +47,12 @@ use Tests\Support\Isolation\Fixtures\ExamRequestFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestsFixture;
 use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\IssueCertificateFixture;
+use Tests\Support\Isolation\Fixtures\IssuePrescriptionFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\PrescriptionFixture;
+use Tests\Support\Isolation\Fixtures\PrescriptionsFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionTemplateFixture;
 use Tests\Support\Isolation\Fixtures\PriceAdjustmentFixture;
 use Tests\Support\Isolation\Fixtures\PriceTableFixture;
@@ -152,6 +157,13 @@ final class PermissionRouteFixtures
             'POST api/v1/certificates/{certificate}/issue' => IssueCertificateFixture::class,
             'POST api/v1/certificates/{certificate}/annul' => AnnulCertificateFixture::class,
             'GET api/v1/certificates/{certificate}/pdf' => CertificatePdfFixture::class,
+            'GET api/v1/patients/{patient}/prescriptions' => PrescriptionsFixture::class,
+            'POST api/v1/patients/{patient}/prescriptions' => DraftPrescriptionFixture::class,
+            'GET api/v1/prescriptions/{prescription}' => PrescriptionFixture::class,
+            'PUT api/v1/prescriptions/{prescription}' => PrescriptionFixture::class,
+            'DELETE api/v1/prescriptions/{prescription}' => PrescriptionFixture::class,
+            'POST api/v1/prescriptions/{prescription}/issue' => IssuePrescriptionFixture::class,
+            'POST api/v1/prescriptions/{prescription}/annul' => AnnulPrescriptionFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,

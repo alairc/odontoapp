@@ -180,6 +180,7 @@ test('RN-PRO-040: a change replaces every field, keeps its own name free, and is
         'presentation' => 'Gel',
         'posology' => null,
         'description' => null,
+        'as_item' => ['medication' => 'IBUPROFENO', 'concentration' => null, 'presentation' => 'Gel', 'posology' => null, 'use' => 'external'],
         'version' => 2,
     ])->and(($this->list)()[0])->toBe($response->json('data'));
 

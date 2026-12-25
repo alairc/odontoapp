@@ -114,6 +114,15 @@ test('ADR-0008: an error answer, or one that is not a PDF, is DOCUMENT_RENDERER_
     'not a PDF' => [200, '<html>oops</html>'],
 ]);
 
+test('ADR-0008: the cause keeps the start of the answer (300 characters), for the log', function (): void {
+    Http::fake(['*' => Http::response('Invalid form data: '.str_repeat('x', 400), 400)]);
+    $renderer = new GotenbergDocumentRenderer(app(Factory::class), 'http://gotenberg:3000', 2);
+
+    expect(fn () => $renderer->render(documentHtml(), PaperSize::A5))->toThrow(function (DomainException $e): void {
+        expect($e->getPrevious()?->getMessage())->toBe('Gotenberg answered 400: Invalid form data: '.str_repeat('x', 281));
+    });
+});
+
 test('ADR-0008: the request carries the HTML as index.html, the paper, the orientation and the margins', function (PaperSize $paper, PageOrientation $orientation, string $landscape): void {
     Http::fake(['*' => Http::response('%PDF-1.4 fake', 200)]);
     $renderer = new GotenbergDocumentRenderer(app(Factory::class), 'http://gotenberg:3000/', 5);
@@ -126,6 +135,7 @@ test('ADR-0008: the request carries the HTML as index.html, the paper, the orien
             $fields[$part['name']] = $part['contents'];
             if ($part['name'] === 'files') {
                 expect($part['filename'] ?? null)->toBe('index.html')
+                    ->and($part['headers'] ?? [])->toBe(['Content-Type' => 'text/html; charset=utf-8'])
                     ->and($part['contents'])->toBe(documentHtml());
             }
         }

@@ -139,3 +139,4 @@ RN-PRO-031 tipos JPEG, PNG, HEIC, PDF e DICOM pelo conteúdo; até 50 MB por arq
 RN-PRO-032 original guardado sem perda; miniatura só de JPEG e PNG
 RN-PRO-033 remover arquivo é lógico e auditado; o objeto fica guardado
 RN-PRO-034 cota de armazenamento de exames por clínica (5 GB); acima dela PLAN_LIMIT_REACHED
+RN-PRO-045 papel A5 (padrão) ou A4, escolhido pelo titular em Dados da clínica; vale para todo PDF

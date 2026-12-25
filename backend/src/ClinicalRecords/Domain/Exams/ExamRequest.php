@@ -187,6 +187,16 @@ final class ExamRequest extends AggregateRoot
         $this->resultFiles = max(0, $this->resultFiles - 1);
     }
 
+    /**
+     * An annulled request does not print (RN-PRO-022).
+     *
+     * @throws DomainException EXAM_REQUEST_ANNULLED
+     */
+    public function assertPrintable(): void
+    {
+        $this->assertNotAnnulled();
+    }
+
     public function hasResults(): bool
     {
         return $this->resultFiles > 0;

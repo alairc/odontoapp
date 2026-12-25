@@ -113,6 +113,8 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `NAME_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | RN-PAC-001 (`PatientName`) |
 | `PATIENT_CPF_DUPLICATED` | `BusinessRule` | Este CPF já é do paciente {nome}. | RN-PAC-003: o CPF já é de outro paciente da clínica; a mensagem diz quem. Vem como violação do campo `cpf` |
 | `MOBILE_INVALID` | `BusinessRule` | Informe um celular com DDD e 9 dígitos. | RN-PAC-004: telefone fixo no campo do celular |
+| `PRICE_TABLE_INVALID` | `BusinessRule` | Escolha uma tabela de convênio da clínica. | RN-PAC-008: `price_table_id` malformado, inexistente ou de outra clínica |
+| `PRICE_TABLE_INACTIVE` | `BusinessRule` | Esta tabela de preço está inativa. Escolha uma tabela ativa. | RN-PAC-008, RN-CAT-014: tabela inativa que o paciente ainda não tinha, campo `price_table_id` |
 | `BIRTH_DATE_INVALID` | `BusinessRule` | Data de nascimento inválida. | RN-PAC-006: não é uma data `AAAA-MM-DD` (`BirthDate`) |
 | `BIRTH_DATE_IN_FUTURE` | `BusinessRule` | A data de nascimento não pode ser futura. | RN-PAC-006: depois do hoje da clínica (`BirthDate`) |
 | `GENDER_INVALID` | `BusinessRule` | Gênero inválido. | RN-PAC-007: fora de `female`, `male`, `other`, `not_informed` |
@@ -303,6 +305,7 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `TUSS_CODE_INVALID` | `BusinessRule` | O código TUSS tem só números, até 10 dígitos. | Campo `tuss_code` (RN-CAT-002, D-048) |
 | `PRICE_TABLE_NOT_FOUND` | `NotFound` | Tabela de preço não encontrada. | Tabela que não existe ou é de outra clínica (RN-CAT-013) |
 | `PRICE_TABLE_DUPLICATED` | `BusinessRule` | Já existe uma tabela de preço com este nome. | Nome igual ao de outra tabela da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-013) |
+| `PRICE_TABLE_IN_USE` | `BusinessRule` | Esta tabela é usada por pacientes. Inative-a em vez de excluir. | Excluir tabela que algum paciente tem, mesmo excluído (RN-CAT-014, CA-CAT-007) |
 | `PRICE_TABLE_PROTECTED` | `BusinessRule` | A tabela Particular não pode ser inativada nem excluída. Ela pode ser renomeada. | RN-CAT-013, CA-CAT-001 |
 | `PRICE_INVALID` | `BusinessRule` | O preço vai de R$ 0,00 a R$ 9.999.999,99. | Preço negativo ou acima do limite, campo `price_cents` ou `items.N.after_cents` (RN-CAT-004) |
 | `ADJUSTMENT_PERCENT_INVALID` | `BusinessRule` | Informe um percentual de −50% a +100%, com até duas casas decimais. | Campo `percent` do reajuste (RN-CAT-018) |

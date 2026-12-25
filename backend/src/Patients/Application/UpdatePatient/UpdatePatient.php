@@ -49,7 +49,7 @@ final readonly class UpdatePatient
             $patient->assertVersion($command->version);
             $patient->assertNotRemoved();
 
-            $data = $this->rules->validate($command->data, $patient->id());
+            $data = $this->rules->validate($command->data, $patient->id(), $patient->data()->priceTableId);
             $now = $this->clock->now();
 
             $patient->update($data, Uuid::generate($this->clock), $now);

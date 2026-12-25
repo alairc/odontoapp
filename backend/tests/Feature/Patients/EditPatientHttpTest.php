@@ -88,6 +88,8 @@ test('RN-PAC-023: the record shows the basic data of the patient, as the form ed
         'reference_dentist_id' => $dentist->value,
         'guardian' => null,
         'guardian_missing' => false,
+        'price_table_id' => null,
+        'insurance_card' => null,
         'version' => 1,
         'registered_at' => '2026-12-18T12:00:00.000Z',
         'updated_at' => '2026-12-18T12:00:00.000Z',

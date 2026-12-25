@@ -133,7 +133,8 @@ test('RN-PRO-020: an added exam is active, its name has 5 to 200 characters and 
     ($this->addExam)($digital, ['version' => 1, 'name' => 'Radiografia panorâmica'])->assertCreated();
     ($this->addExam)($radio, ['version' => 1, 'name' => 'Radiografia oclusal'])->assertStatus(409)->assertJsonPath('code', 'VERSION_CONFLICT');
 
-    $audit = ($this->audits)('clinical.catalog_exam_added')->first();
+    // Two exams were added at the same frozen instant: pick the one of Radiografias, not the first row.
+    $audit = ($this->audits)('clinical.catalog_exam_added')->filter(static fn ($row): bool => json_decode($row->metadata, true)['group'] === 'Radiografias')->sole();
     expect($audit->subject_id)->toBe($exam['id'])
         ->and($audit->subject_type)->toBe('clinical.catalog_exam')
         ->and(json_decode($audit->metadata, true))->toEqual(['group' => 'Radiografias', 'name' => 'Radiografia panorâmica']);

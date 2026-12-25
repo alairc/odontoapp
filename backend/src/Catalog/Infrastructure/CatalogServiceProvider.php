@@ -7,10 +7,16 @@ namespace OdontoApp\Catalog\Infrastructure;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Catalog\Application\SeedDefaultCatalog;
+use OdontoApp\Catalog\Contracts\PriceTables;
+use OdontoApp\Catalog\Contracts\ProcedureCatalog;
 use OdontoApp\Catalog\Domain\Groups\ProcedureGroupRepository;
+use OdontoApp\Catalog\Domain\Prices\PriceRepository;
 use OdontoApp\Catalog\Domain\PriceTables\PriceTableRepository;
 use OdontoApp\Catalog\Domain\Procedures\ProcedureRepository;
+use OdontoApp\Catalog\Infrastructure\Persistence\PostgresPriceRepository;
 use OdontoApp\Catalog\Infrastructure\Persistence\PostgresPriceTableRepository;
+use OdontoApp\Catalog\Infrastructure\Persistence\PostgresPriceTables;
+use OdontoApp\Catalog\Infrastructure\Persistence\PostgresProcedureCatalog;
 use OdontoApp\Catalog\Infrastructure\Persistence\PostgresProcedureGroupRepository;
 use OdontoApp\Catalog\Infrastructure\Persistence\PostgresProcedureRepository;
 use OdontoApp\Clinics\Contracts\Events\V1\ClinicRegistered;
@@ -24,6 +30,9 @@ final class CatalogServiceProvider extends ServiceProvider
         PriceTableRepository::class => PostgresPriceTableRepository::class,
         ProcedureGroupRepository::class => PostgresProcedureGroupRepository::class,
         ProcedureRepository::class => PostgresProcedureRepository::class,
+        PriceRepository::class => PostgresPriceRepository::class,
+        PriceTables::class => PostgresPriceTables::class,
+        ProcedureCatalog::class => PostgresProcedureCatalog::class,
     ];
 
     public function boot(): void

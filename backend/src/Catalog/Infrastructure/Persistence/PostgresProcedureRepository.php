@@ -92,11 +92,7 @@ final readonly class PostgresProcedureRepository implements ProcedureRepository
         }
 
         if ($filter->text !== '') {
-            $contains = '%'.CatalogRows::escapeLike($filter->text).'%';
-            $query->where(static fn (Builder $matches) => $matches
-                ->whereRaw('unaccent(lower(p.name)) LIKE unaccent(lower(?))', [$contains])
-                ->orWhereRaw('lower(p.code) LIKE lower(?)', [$contains])
-                ->orWhere('p.tuss_code', 'like', $contains));
+            CatalogRows::matching($query, $filter->text);
         }
 
         return array_values(array_map(

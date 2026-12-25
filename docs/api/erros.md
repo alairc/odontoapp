@@ -288,6 +288,12 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `PRICE_TABLE_NOT_FOUND` | `NotFound` | Tabela de preço não encontrada. | Tabela que não existe ou é de outra clínica (RN-CAT-013) |
 | `PRICE_TABLE_DUPLICATED` | `BusinessRule` | Já existe uma tabela de preço com este nome. | Nome igual ao de outra tabela da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-013) |
 | `PRICE_TABLE_PROTECTED` | `BusinessRule` | A tabela Particular não pode ser inativada nem excluída. Ela pode ser renomeada. | RN-CAT-013, CA-CAT-001 |
+| `PRICE_INVALID` | `BusinessRule` | O preço vai de R$ 0,00 a R$ 9.999.999,99. | Preço negativo ou acima do limite, campo `price_cents` ou `items.N.after_cents` (RN-CAT-004) |
+| `ADJUSTMENT_PERCENT_INVALID` | `BusinessRule` | Informe um percentual de −50% a +100%, com até duas casas decimais. | Campo `percent` do reajuste (RN-CAT-018) |
+| `ADJUSTMENT_EMPTY` | `BusinessRule` | Nenhum procedimento com preço nesta tabela para reajustar. | Prévia sem procedimento com preço na seleção; na confirmação, `items` vazio (RN-CAT-018) |
+| `ADJUSTMENT_TOO_MANY_ITEMS` | `BusinessRule` | Um reajuste pode ter no máximo 2.000 procedimentos. | Campo `items` (T-262) |
+| `ADJUSTMENT_ITEM_DUPLICATED` | `BusinessRule` | Este procedimento aparece mais de uma vez no reajuste. | Campo `items.N.procedure_id` (RN-CAT-018) |
+| `ADJUSTMENT_STALE` | `Conflict` | Algum preço mudou desde a prévia. Gere uma nova prévia. | Na confirmação, o preço de uma linha não é mais o da prévia, ou o procedimento perdeu o preço ou foi excluído; nada é gravado (RN-CAT-018) |
 | `CATALOG_NAME_REQUIRED`, `CATALOG_NAME_TOO_SHORT`, `CATALOG_NAME_TOO_LONG` | `BusinessRule` | Os mesmos do prontuário, com os limites do Catalog | Grupo e tabela de 3 a 100 caracteres; procedimento de 5 a 150, campo `name` (RN-CAT-001, 002, 013) |
 
 ### IdentityAccess (PRD-001)

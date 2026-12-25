@@ -46,9 +46,11 @@ use Tests\Support\Isolation\Fixtures\IssueCertificateFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\PriceAdjustmentFixture;
 use Tests\Support\Isolation\Fixtures\PriceTableFixture;
 use Tests\Support\Isolation\Fixtures\ProcedureFixture;
 use Tests\Support\Isolation\Fixtures\ProcedureGroupFixture;
+use Tests\Support\Isolation\Fixtures\ProcedurePriceFixture;
 use Tests\Support\Isolation\Fixtures\RecordAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RecordClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
@@ -126,6 +128,9 @@ final class PermissionRouteFixtures
             'POST api/v1/price-tables' => CreatePriceTableFixture::class,
             'PUT api/v1/price-tables/{table}' => PriceTableFixture::class,
             'DELETE api/v1/price-tables/{table}' => PriceTableFixture::class,
+            'PUT api/v1/price-tables/{table}/prices/{procedure}' => ProcedurePriceFixture::class,
+            'POST api/v1/price-tables/{table}/adjustments/preview' => PriceAdjustmentFixture::class,
+            'POST api/v1/price-tables/{table}/adjustments' => PriceAdjustmentFixture::class,
             'GET api/v1/patients/{patient}/exam-requests' => ExamRequestsFixture::class,
             'POST api/v1/patients/{patient}/exam-requests' => RequestExamsFixture::class,
             'GET api/v1/exam-requests/{request}' => ExamRequestFixture::class,

@@ -72,6 +72,7 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `MONEY_OUT_OF_RANGE` | `BusinessRule` | Valor fora do limite permitido. | `Money` |
 | `FILE_STORAGE_UNAVAILABLE` | `Unavailable` | O armazenamento de arquivos não respondeu. | `FileStorage`: o S3 falhou ou está fora do ar (ADR-0017) |
 | `FILE_NOT_STORED` | `NotFound` | Arquivo não encontrado. | `FileStorage::read` sem objeto na chave (ADR-0017) |
+| `DOCUMENT_RENDERER_UNAVAILABLE` | `Unavailable` | Não foi possível gerar o PDF agora. Tente de novo em instantes. | `DocumentRenderer`: o Gotenberg falhou, não respondeu ou não devolveu um PDF (ADR-0008) |
 | `CPF_INVALID` | `BusinessRule` | CPF inválido. | `Cpf` |
 | `CNPJ_INVALID` | `BusinessRule` | CNPJ inválido. | `Cnpj` |
 | `CEP_INVALID` | `BusinessRule` | CEP inválido. | `Cep` |

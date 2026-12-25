@@ -687,3 +687,4 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-25 — Fase 5, entrega 3, passo 7: `make ci` completo verde (1.640 testes de back-end, 365 de front-end, mutação 81,88%, E2E 18/18). Entrega 3 fechada. D-084: trabalho em paralelo pelo quadro `.worktrees/PLANO.md`.
 - 2026-12-25 — P-1 e P-3 integradas (janela C): D-086 (Catalog sem RN, lista padrão de 12 grupos e 124 procedimentos no anexo do PRD-005) e D-087 (planos e financeiro sem RN); PRD-005, PRD-006, RN-PAC-008, RN-PAC-031 e RN-IAM-026 ajustados. Só documento.
 - 2026-12-25 — E4-0 integrada (janela B): D-085 (pontos da entrega 4 sem RN: quem emite, modelos de receita, A5/A4, CID, texto do atestado, solicitação impressa, dados gravados ao emitir); PRD-004 ajustado (RN-PRO-022, 040, 042 a 046, nova 049); Gotenberg `9.13.0` escolhido para a E4-1.
+- 2026-12-25 — Regra de branches do `CLAUDE.md` trocada para uma branch por etapa do quadro (D-084), com o ok do dono do produto.

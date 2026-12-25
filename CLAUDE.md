@@ -44,7 +44,7 @@ Adaptadas da referência (§10) aos ADRs do projeto. Onde a referência e um ADR
 
 ## Regras de trabalho
 
-- **Git:** nada direto na `main`; uma branch por entrega. Não fazer push nem abrir PR sem pedir ao dono do produto. Mensagens de commit em inglês.
+- **Git:** nada direto na `main`; uma branch por etapa do quadro `.worktrees/PLANO.md`, saindo da branch de integração da fase e voltando para ela por merge local (D-084). Não fazer push nem abrir PR sem pedir ao dono do produto. Mensagens de commit em inglês.
 - **Versões:** última estável publicada há pelo menos 2 semanas, com tag exata (nunca `latest`, nunca `^`/`~`). Versões escolhidas ficam registradas no `PROGRESS.md`.
 - **Nenhum dado real:** do legado (`~/Documentos/projetos/odontoapp/adminapp`) só se lê código-fonte. Nunca abrir `public/files/`, `storage/` ou `.env` do legado (há dados de pacientes). Dados de exemplo são sempre fictícios.
 - **Segredos:** `.env` fora do git; `.env.example` sem valores reais.

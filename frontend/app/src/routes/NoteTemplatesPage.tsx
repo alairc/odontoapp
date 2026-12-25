@@ -7,6 +7,7 @@ import { CATALOG_MANAGE, NOTE_TEMPLATES_KEY, useNoteTemplates } from '../clinica
 import { fieldErrors } from '../forms';
 import { useMyPermissions } from '../patients';
 import { ExamCatalogPanel } from './ExamCatalogPanel';
+import { PrescriptionTemplatesPanel } from './PrescriptionTemplatesPanel';
 import { errorText } from './PatientsPage';
 
 const small = 'h-8 px-2.5 text-[13px] wide:h-8';
@@ -254,8 +255,9 @@ function RemoveCategoryDialog({ category, onClose }: { category: NoteTemplateCat
 /**
  * Modelos do prontuário (prototype ModelosProntuario): the tab Evolução, with
  * the categories of evolution templates and their phrases (RN-PRO-003), and
- * the tab Exames, with the exam catalog (RN-PRO-020). Everyone reads them;
- * changing asks catalog.manage. Prescriptions come with delivery 4.
+ * the tab Exames, with the exam catalog (RN-PRO-020), and the tab Receita,
+ * with the prescription templates (RN-PRO-040). Everyone reads them; changing
+ * asks catalog.manage.
  */
 export function NoteTemplatesPage() {
   const templates = useNoteTemplates();
@@ -264,7 +266,7 @@ export function NoteTemplatesPage() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [removing, setRemoving] = useState<NoteTemplateCategory | null>(null);
-  const [tab, setTab] = useState<'evo' | 'exa'>('evo');
+  const [tab, setTab] = useState<'evo' | 'exa' | 'rec'>('evo');
   const categories = templates.data ?? [];
   const current = categories.find((category) => category.id === chosen) ?? categories[0];
 
@@ -280,6 +282,7 @@ export function NoteTemplatesPage() {
           [
             ['evo', 'Evolução'],
             ['exa', 'Exames'],
+            ['rec', 'Receita'],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -297,6 +300,8 @@ export function NoteTemplatesPage() {
 
       {tab === 'exa' ? (
         <ExamCatalogPanel canManage={canManage} />
+      ) : tab === 'rec' ? (
+        <PrescriptionTemplatesPanel canManage={canManage} />
       ) : templates.isPending ? (
         <p role="status" className="m-0 text-text-muted">
           Carregando…

@@ -157,3 +157,4 @@ RN-CAT-018 reajuste de −50% a +100%, meio centavo para cima, prévia no servid
 RN-PRO-043 atestado: data não futura, horário com início e fim, afastamento de 0 a 90, finalidade, CID no formato com consentimento; texto sem edição à mão
 RN-PRO-046 rascunho por quem tem clinical.documents; emitido não se edita, anula-se com motivo pelo profissional ou titular
 RN-PRO-049 documento emitido grava o que imprime (paciente, profissional com CRO/UF, clínica, data)
+RN-PRO-040 modelo de receita: nome 5 a 150 único na clínica (sem maiúsculas/acentos), uso interno/externo, textos até 250/1000; muda com catalog.manage e se apaga de verdade

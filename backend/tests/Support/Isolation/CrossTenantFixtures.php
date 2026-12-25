@@ -41,6 +41,7 @@ use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\PrescriptionTemplateFixture;
 use Tests\Support\Isolation\Fixtures\PriceAdjustmentFixture;
 use Tests\Support\Isolation\Fixtures\PriceTableFixture;
 use Tests\Support\Isolation\Fixtures\ProcedureFixture;
@@ -117,6 +118,8 @@ final class CrossTenantFixtures
             'POST api/v1/clinical-notes/{note}/addenda' => ClinicalNoteAddendumFixture::class,
             'PUT api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
             'DELETE api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
+            'PUT api/v1/prescription-templates/{template}' => PrescriptionTemplateFixture::class,
+            'DELETE api/v1/prescription-templates/{template}' => PrescriptionTemplateFixture::class,
             'PUT api/v1/exam-groups/{group}' => ExamGroupFixture::class,
             'DELETE api/v1/exam-groups/{group}' => ExamGroupFixture::class,
             'POST api/v1/exam-groups/{group}/exams' => AddCatalogExamFixture::class,

@@ -16,10 +16,12 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CertificatesController
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ChangeCatalogExamController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ChangeCertificateController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ChangeNoteTemplateCategoryController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ChangePrescriptionTemplateController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ClinicalNotesController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CorrectClinicalNoteController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CreateExamGroupController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CreateNoteTemplateCategoryController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CreatePrescriptionTemplateController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\DraftCertificateController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamCatalogController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamFileContentController;
@@ -32,6 +34,7 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\IssueAnamnesisLinkCont
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\IssueCertificateController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteAppointmentsController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteTemplatesController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\PrescriptionTemplatesController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordAnamnesisController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordClinicalNoteController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveCertificateController;
@@ -39,6 +42,7 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveExamFileControll
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveExamGroupController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveExamRequestController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemoveNoteTemplateCategoryController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RemovePrescriptionTemplateController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RenameExamGroupController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RequestExamsController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ReviewAnamnesisController;
@@ -71,6 +75,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('note-templates', CreateNoteTemplateCategoryController::class);
     Route::put('note-templates/{category}', ChangeNoteTemplateCategoryController::class);
     Route::delete('note-templates/{category}', RemoveNoteTemplateCategoryController::class);
+    Route::get('prescription-templates', PrescriptionTemplatesController::class);
+    Route::post('prescription-templates', CreatePrescriptionTemplateController::class);
+    Route::put('prescription-templates/{template}', ChangePrescriptionTemplateController::class);
+    Route::delete('prescription-templates/{template}', RemovePrescriptionTemplateController::class);
     Route::get('exam-groups', ExamCatalogController::class);
     Route::post('exam-groups', CreateExamGroupController::class);
     Route::put('exam-groups/{group}', RenameExamGroupController::class);

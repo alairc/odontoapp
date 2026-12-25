@@ -18,10 +18,6 @@ use OdontoApp\Shared\Domain\Error\Violations;
  */
 final readonly class CertificateTerms
 {
-    public const int MAX_LEAVE_DAYS = 90;
-
-    public const int MAX_OTHER_PURPOSE = 100;
-
     private const string TIME = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
     private const string CID = '/^[A-Z]\d{2}(\.\d)?$/';
@@ -61,7 +57,7 @@ final readonly class CertificateTerms
 
         $days = $leaveDays ?? 0;
 
-        if ($days < 0 || $days > self::MAX_LEAVE_DAYS) {
+        if ($days < 0 || $days > 90) {
             $violations->add(new Violation('CERTIFICATE_LEAVE_DAYS_INVALID', 'Os dias de afastamento vão de 0 a 90.', 'leave_days'));
         }
 
@@ -74,7 +70,7 @@ final readonly class CertificateTerms
             $other = self::otherPurpose($otherPurpose, $violations);
         }
 
-        $code = self::blankToNull($cid === null ? null : mb_strtoupper(trim($cid)));
+        $code = self::blankToNull($cid === null ? null : mb_strtoupper($cid));
 
         if ($code !== null && preg_match(self::CID, $code) !== 1) {
             $violations->add(new Violation('CERTIFICATE_CID_INVALID', 'Informe o CID com uma letra e dois números, como K08 ou K08.1.', 'cid'));
@@ -142,7 +138,7 @@ final readonly class CertificateTerms
             return [null, null];
         }
 
-        if ($start !== null && $end !== null && $end <= $start) {
+        if ($start !== null && $end <= $start) {
             $violations->add(new Violation('CERTIFICATE_PERIOD_INVALID', 'O fim do horário precisa ser depois do início.', 'end_time'));
 
             return [null, null];
@@ -162,7 +158,7 @@ final readonly class CertificateTerms
             return null;
         }
 
-        if (mb_strlen($text) > self::MAX_OTHER_PURPOSE) {
+        if (mb_strlen($text) > 100) {
             $violations->add(new Violation('CERTIFICATE_OTHER_PURPOSE_TOO_LONG', 'A finalidade pode ter no máximo 100 caracteres.', 'other_purpose'));
 
             return null;

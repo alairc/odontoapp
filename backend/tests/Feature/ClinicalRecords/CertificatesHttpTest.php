@@ -122,6 +122,8 @@ test('RN-PRO-046: the reception, with clinical.documents, drafts for a Professio
     expect(($this->codes)(($this->draft)()->assertUnprocessable()))->toBe([['CERTIFICATE_PROFESSIONAL_REQUIRED', 'professional_id']])
         ->and(($this->codes)(($this->draft)(['professional_id' => $this->joana->value])->assertUnprocessable()))->toBe([['CERTIFICATE_PROFESSIONAL_INVALID', 'professional_id']])
         ->and(($this->codes)(($this->draft)(['professional_id' => 'nao-e-id'])->assertUnprocessable()))->toBe([['UUID_INVALID', 'professional_id']]);
+    expect(($this->codes)(($this->draft)(['professional_id' => ''])->assertUnprocessable()))->toBe([['CERTIFICATE_PROFESSIONAL_REQUIRED', 'professional_id']])
+        ->and(($this->draft)(['professional_id' => $this->rui->value, 'cid' => '   '])->assertCreated()->json('data.cid'))->toBeNull();
 
     $data = ($this->draft)(['professional_id' => $this->rui->value])->assertCreated()->json('data');
 
@@ -187,7 +189,7 @@ test('RN-PRO-046: any user with clinical.documents changes a draft; the version 
         'updated_at' => '2026-12-24T09:01:00-03:00',
         'version' => 2,
     ]);
-    ($this->change)($id, ['version' => 1, 'professional_id' => $this->rui->value])->assertConflict()->assertJsonPath('code', 'VERSION_CONFLICT');
+    ($this->change)($id, ['version' => 1, 'professional_id' => $this->rui->value, 'date' => 'ontem'])->assertConflict()->assertJsonPath('code', 'VERSION_CONFLICT');
     expect(($this->codes)(($this->change)($id, ['version' => 2, 'professional_id' => $this->rui->value, 'date' => 'ontem'])->assertUnprocessable()))->toBe([['DATE_INVALID', 'date']]);
 
     $audit = ($this->audits)('clinical.certificate_changed')->sole();

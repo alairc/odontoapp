@@ -15,7 +15,7 @@ final class CertificateText
     public static function of(CertificateTerms $terms, string $patientName): string
     {
         $date = self::date($terms->attendedOn);
-        $period = $terms->startTime !== null && $terms->endTime !== null ? ", das {$terms->startTime} às {$terms->endTime}" : '';
+        $period = $terms->startTime === null ? '' : ", das {$terms->startTime} às {$terms->endTime}";
         $leave = $terms->leaveDays === 0
             ? "O(a) paciente deverá ficar em repouso no dia {$date}."
             : sprintf('O(a) paciente deverá ficar afastado(a) de suas atividades por %d %s, a partir de %s.', $terms->leaveDays, $terms->leaveDays === 1 ? 'dia' : 'dias', $date);

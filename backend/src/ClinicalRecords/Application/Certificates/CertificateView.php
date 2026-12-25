@@ -79,7 +79,7 @@ final class CertificateView
             'created_by_name' => $names[$certificate->createdBy()->value] ?? null,
             'created_at' => $local($certificate->createdAt()),
             'updated_at' => $local($certificate->updatedAt()),
-            'issued' => $issuedAt === null || $issued === null ? null : ['at' => $local($issuedAt), ...$issued->toArray()],
+            'issued' => $issuedAt === null ? null : ['at' => $local($issuedAt), ...($issued?->toArray() ?? [])],
             'annulled' => $annulledBy === null || $annulledAt === null || $annulReason === null ? null : [
                 'by' => $annulledBy->value,
                 'by_name' => $names[$annulledBy->value] ?? null,
@@ -104,18 +104,12 @@ final class CertificateView
         $ids = [];
 
         foreach ($certificates as $certificate) {
-            $ids[$certificate->professionalId()->value] = true;
-            $ids[$certificate->createdBy()->value] = true;
-
-            if ($certificate->cidConsent() !== null) {
-                $ids[$certificate->cidConsent()->by->value] = true;
-            }
-
-            if ($certificate->annulledBy() !== null) {
-                $ids[$certificate->annulledBy()->value] = true;
-            }
+            $ids[] = $certificate->professionalId()->value;
+            $ids[] = $certificate->createdBy()->value;
+            $ids[] = $certificate->cidConsent()?->by->value;
+            $ids[] = $certificate->annulledBy()?->value;
         }
 
-        return array_map(strval(...), array_keys($ids));
+        return array_values(array_unique(array_filter($ids, is_string(...))));
     }
 }

@@ -278,3 +278,18 @@ test('CA-PRO-005: what an issued document prints needs the CRO/UF of the Profess
             'document_date' => CERT_TODAY,
         ]);
 });
+
+test('RN-PRO-043: blanks mean the defaults, and typed values are trimmed', function (): void {
+    $terms = terms(['purpose' => '', 'start' => ' 08:00 ', 'end' => '09:00 ']);
+
+    expect($terms->purpose)->toBe(CertificatePurpose::Work)
+        ->and($terms->startTime)->toBe('08:00')
+        ->and($terms->endTime)->toBe('09:00')
+        ->and(termViolations(static fn () => terms(['date' => 'ontem'])))->toBe([['DATE_INVALID', 'date']])
+        ->and(termViolations(static fn () => terms(['start' => '25:00', 'end' => '10:00'])))->toBe([['TIME_INVALID', 'start_time']])
+        ->and(termViolations(static fn () => terms(['start' => '08:00', 'end' => '7h'])))->toBe([['TIME_INVALID', 'end_time']]);
+});
+
+test('CA-PRO-005: a CRO/UF made only of spaces is no CRO/UF', function (): void {
+    expect(certError(static fn () => new IssuedData('Mariana Lopes', 'Rui Almeida', '54321', '  ', 'Clínica', 'Rua', 'São Paulo', 'SP', null, CERT_TODAY)))->toBe('PROFESSIONAL_LICENSE_REQUIRED/BusinessRule');
+});

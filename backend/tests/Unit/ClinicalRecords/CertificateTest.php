@@ -7,7 +7,7 @@ use OdontoApp\ClinicalRecords\Domain\Certificates\CertificatePurpose;
 use OdontoApp\ClinicalRecords\Domain\Certificates\CertificateTerms;
 use OdontoApp\ClinicalRecords\Domain\Certificates\CertificateText;
 use OdontoApp\ClinicalRecords\Domain\Certificates\CidConsent;
-use OdontoApp\ClinicalRecords\Domain\Certificates\IssuedData;
+use OdontoApp\ClinicalRecords\Domain\Documents\IssuedData;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\ChangeReason;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;

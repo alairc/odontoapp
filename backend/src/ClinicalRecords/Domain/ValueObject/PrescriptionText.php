@@ -25,6 +25,8 @@ final readonly class PrescriptionText
 
     public const int TEXT_MAX_LENGTH = 1000;
 
+    public const int GUIDANCE_MAX_LENGTH = 2000;
+
     private function __construct(public string $value) {}
 
     /**
@@ -40,6 +42,24 @@ final readonly class PrescriptionText
 
         if (mb_strlen($value) < self::NAME_MIN_LENGTH) {
             throw DomainException::businessRule('PRESCRIPTION_TEXT_TOO_SHORT', 'O nome precisa ter pelo menos 5 caracteres.');
+        }
+
+        return new self(self::limited($value, self::NAME_MAX_LENGTH));
+    }
+
+    /**
+     * The medicine of a prescription item (RN-PRO-042): required, on one line,
+     * up to the length of a template name. It may be shorter than a template
+     * name ("AAS"), because an item is also written by hand (T-221).
+     *
+     * @throws DomainException PRESCRIPTION_TEXT_REQUIRED or PRESCRIPTION_TEXT_TOO_LONG
+     */
+    public static function medication(string $value): self
+    {
+        $value = self::oneLine($value);
+
+        if ($value === '') {
+            throw DomainException::businessRule('PRESCRIPTION_TEXT_REQUIRED', 'Informe o medicamento.');
         }
 
         return new self(self::limited($value, self::NAME_MAX_LENGTH));
@@ -64,10 +84,33 @@ final readonly class PrescriptionText
      */
     public static function optionalText(?string $value): ?self
     {
-        $normalized = Normalizer::normalize(str_replace(["\r\n", "\r"], "\n", $value ?? ''), Normalizer::FORM_C);
-        $value = trim($normalized === false ? '' : $normalized);
+        $value = self::lines($value);
 
         return $value === '' ? null : new self(self::limited($value, self::TEXT_MAX_LENGTH));
+    }
+
+    /**
+     * The general guidance of a prescription (RN-PRO-042), up to 2,000, with
+     * its line breaks, or null when blank.
+     *
+     * @throws DomainException PRESCRIPTION_TEXT_TOO_LONG
+     */
+    public static function guidance(?string $value): ?self
+    {
+        $value = self::lines($value);
+
+        return $value === '' ? null : new self(self::limited($value, self::GUIDANCE_MAX_LENGTH));
+    }
+
+    /**
+     * The posology of an item copied from a template: the template's
+     * posology, and its description on a line below (D-085).
+     */
+    public static function joined(?self $first, ?self $second): ?self
+    {
+        $parts = array_values(array_filter([$first?->value, $second?->value], is_string(...)));
+
+        return $parts === [] ? null : new self(implode("\n", $parts));
     }
 
     /** The key two template names of a clinic may not share: case and accents ignored. */
@@ -76,6 +119,13 @@ final readonly class PrescriptionText
         $decomposed = Normalizer::normalize(mb_strtolower($this->value), Normalizer::FORM_D);
 
         return (string) preg_replace('/\p{Mn}/u', '', $decomposed === false ? '' : $decomposed);
+    }
+
+    private static function lines(?string $value): string
+    {
+        $normalized = Normalizer::normalize(str_replace(["\r\n", "\r"], "\n", $value ?? ''), Normalizer::FORM_C);
+
+        return trim($normalized === false ? '' : $normalized);
     }
 
     private static function oneLine(string $value): string

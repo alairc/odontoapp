@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OdontoApp\ClinicalRecords\Domain\Certificates;
+namespace OdontoApp\ClinicalRecords\Domain\Documents;
 
 use OdontoApp\Shared\Domain\Error\DomainException;
 

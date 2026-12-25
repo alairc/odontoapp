@@ -273,10 +273,20 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `PROFESSIONAL_LICENSE_REQUIRED` | `BusinessRule` | Cadastre o CRO/UF do profissional para emitir o documento. | Emitir sem CRO/UF do profissional (CA-PRO-005, RN-PRO-044). Imprimir solicitação de exame cujo solicitante está sem CRO/UF, ou removido (RN-PRO-022): "Cadastre o CRO/UF do profissional solicitante para imprimir a solicitação." |
 | `PRESCRIPTION_TEMPLATE_NOT_FOUND` | `NotFound` | Modelo de receita não encontrado. | Modelo que não existe, de outra clínica ou já apagado (RN-PRO-040) |
 | `PRESCRIPTION_TEMPLATE_DUPLICATED` | `BusinessRule` | Já existe um modelo de receita com este nome. | Nome igual ao de outro modelo da clínica, sem diferenciar maiúsculas e acentos (RN-PRO-040), campo `name` |
-| `PRESCRIPTION_USE_INVALID` | `BusinessRule` | Escolha uso interno ou externo. | `use` fora de `internal` e `external` (RN-PRO-040), campo `use` |
-| `PRESCRIPTION_TEXT_REQUIRED` | `BusinessRule` | Informe o nome. | Nome do modelo em branco (RN-PRO-040), campo `name` |
+| `PRESCRIPTION_USE_INVALID` | `BusinessRule` | Escolha uso interno ou externo. | `use` fora de `internal` e `external` (RN-PRO-040), campo `use`; no item da receita, campo `items.{n}.use` (RN-PRO-042) |
+| `PRESCRIPTION_TEXT_REQUIRED` | `BusinessRule` | Informe o nome. | Nome do modelo em branco (RN-PRO-040), campo `name`. No item da receita: "Informe o medicamento.", campo `items.{n}.medication` (RN-PRO-042) |
 | `PRESCRIPTION_TEXT_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | RN-PRO-040, campo `name` |
-| `PRESCRIPTION_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo N caracteres. | Nome acima de 150; concentração ou apresentação acima de 250; posologia ou descrição acima de 1.000 (RN-PRO-040, D-085) |
+| `PRESCRIPTION_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo N caracteres. | Nome acima de 150; concentração ou apresentação acima de 250; posologia ou descrição acima de 1.000 (RN-PRO-040, D-085). Na receita: medicamento acima de 150, concentração ou apresentação acima de 250, posologia acima de 1.000 (campos `items.{n}.…`) e orientações gerais acima de 2.000 (`guidance`) (RN-PRO-042) |
+| `PRESCRIPTION_NOT_FOUND` | `NotFound` | Receita não encontrada. | Receita que não existe, de outra clínica, excluída ou de paciente removido (RN-PRO-046) |
+| `PRESCRIPTION_ITEMS_REQUIRED` | `BusinessRule` | Inclua pelo menos um item na receita. | Receita sem itens (RN-PRO-042), campo `items` |
+| `PRESCRIPTION_ITEMS_LIMIT` | `BusinessRule` | Uma receita pode ter no máximo 30 itens. | RN-PRO-042, campo `items` |
+| `PRESCRIPTION_PROFESSIONAL_REQUIRED` | `BusinessRule` | Escolha o profissional da receita. | Quem não é profissional cria a receita sem escolher o profissional (RN-PRO-046), campo `professional_id` |
+| `PRESCRIPTION_PROFESSIONAL_INVALID` | `BusinessRule` | A receita precisa ser de um profissional da clínica. | `professional_id` de quem não é profissional ativo da clínica (RN-PRO-046) |
+| `PRESCRIPTION_NOT_DRAFT` | `BusinessRule` | Receita emitida não se altera: anule-a e emita outra. | Alterar, excluir ou emitir de novo uma receita emitida (RN-PRO-046) |
+| `PRESCRIPTION_NOT_ISSUED` | `BusinessRule` | A receita ainda é rascunho: exclua-a. | Anular um rascunho (RN-PRO-046) |
+| `PRESCRIPTION_ANNULLED` | `BusinessRule` | Esta receita já foi anulada. | Anular de novo (RN-PRO-046) |
+| `PRESCRIPTION_ISSUE_NOT_ALLOWED` | `NotAllowed` | Só o profissional da receita pode emiti-la. | Emitir receita de outro profissional (RN-PRO-046, D-085) |
+| `PRESCRIPTION_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só o profissional da receita ou o titular da conta pode anular. | RN-PRO-046, D-085 |
 
 ### Catalog (PRD-005)
 

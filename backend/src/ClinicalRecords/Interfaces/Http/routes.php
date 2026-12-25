@@ -12,6 +12,7 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AnnulCertificateContro
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AnnulClinicalNoteController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\AnnulExamRequestController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CertificateController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CertificatePdfController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\CertificatesController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ChangeCatalogExamController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ChangeCertificateController;
@@ -25,6 +26,7 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamCatalogController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamFileContentController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamFileLinkController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamRequestController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamRequestPdfController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamRequestsController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamStorageController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\InspectAnamnesisLinkController;
@@ -82,6 +84,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('exam-requests/{request}', ExamRequestController::class);
     Route::delete('exam-requests/{request}', RemoveExamRequestController::class);
     Route::post('exam-requests/{request}/annul', AnnulExamRequestController::class);
+    Route::get('exam-requests/{request}/pdf', ExamRequestPdfController::class);
     Route::post('exam-requests/{request}/files', UploadExamFileController::class);
     Route::get('exam-files/{file}/link', ExamFileLinkController::class);
     Route::get('exam-files/{file}/content', ExamFileContentController::class);
@@ -94,6 +97,7 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('certificates/{certificate}', RemoveCertificateController::class);
     Route::post('certificates/{certificate}/issue', IssueCertificateController::class);
     Route::post('certificates/{certificate}/annul', AnnulCertificateController::class);
+    Route::get('certificates/{certificate}/pdf', CertificatePdfController::class);
     Route::get('patients/{patient}/anamnesis', AnamnesisController::class);
     Route::post('patients/{patient}/anamnesis', RecordAnamnesisController::class);
     Route::get('anamnesis/{anamnesis}', AnamnesisVersionController::class);

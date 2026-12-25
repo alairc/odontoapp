@@ -28,6 +28,7 @@ use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
 use Tests\Support\Isolation\Fixtures\CertificateFixture;
+use Tests\Support\Isolation\Fixtures\CertificatePdfFixture;
 use Tests\Support\Isolation\Fixtures\CertificatesFixture;
 use Tests\Support\Isolation\Fixtures\ChangeCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNoteAddendumFixture;
@@ -136,6 +137,7 @@ final class PermissionRouteFixtures
             'GET api/v1/exam-requests/{request}' => ExamRequestFixture::class,
             'DELETE api/v1/exam-requests/{request}' => ExamRequestFixture::class,
             'POST api/v1/exam-requests/{request}/annul' => AnnulExamRequestFixture::class,
+            'GET api/v1/exam-requests/{request}/pdf' => ExamRequestFixture::class,
             'POST api/v1/exam-requests/{request}/files' => UploadExamFileFixture::class,
             'GET api/v1/patients/{patient}/certificates' => CertificatesFixture::class,
             'POST api/v1/patients/{patient}/certificates' => DraftCertificateFixture::class,
@@ -144,6 +146,7 @@ final class PermissionRouteFixtures
             'DELETE api/v1/certificates/{certificate}' => CertificateFixture::class,
             'POST api/v1/certificates/{certificate}/issue' => IssueCertificateFixture::class,
             'POST api/v1/certificates/{certificate}/annul' => AnnulCertificateFixture::class,
+            'GET api/v1/certificates/{certificate}/pdf' => CertificatePdfFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,

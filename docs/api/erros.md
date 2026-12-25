@@ -252,6 +252,24 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `ANAMNESIS_LINK_NOT_OPEN` | `BusinessRule` | Este link já foi usado ou revogado. | Revogar link usado ou já revogado (RN-PRO-016) |
 | `ANAMNESIS_LINK_EMAIL_MISSING` | `BusinessRule` | O paciente não tem e-mail no cadastro. Copie o link ou envie pelo WhatsApp. | `send_email` sem e-mail no cadastro (RN-PRO-018, D-081) |
 
+### Catalog (PRD-005)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PROCEDURE_GROUP_NOT_FOUND` | `NotFound` | Grupo de procedimentos não encontrado. | Grupo que não existe ou é de outra clínica (RN-CAT-001). No procedimento vem como violação, campo `group_id` |
+| `PROCEDURE_GROUP_REQUIRED` | `BusinessRule` | Escolha o grupo. | Procedimento sem grupo, campo `group_id` (RN-CAT-002) |
+| `PROCEDURE_GROUP_DUPLICATED` | `BusinessRule` | Já existe um grupo com este nome. | Nome igual ao de outro grupo da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-001) |
+| `PROCEDURE_GROUP_NOT_EMPTY` | `BusinessRule` | Só é possível excluir um grupo sem procedimentos. Mova ou exclua os procedimentos dele, inclusive os inativos. | Excluir grupo com procedimentos, ativos ou inativos; os excluídos não contam (RN-CAT-017, CA-CAT-006) |
+| `PROCEDURE_NOT_FOUND` | `NotFound` | Procedimento não encontrado. | Procedimento que não existe, foi excluído ou é de outra clínica (RN-CAT-016) |
+| `PROCEDURE_NAME_TAKEN` | `BusinessRule` | Já existe um procedimento com este nome. | Nome igual ao de outro procedimento não excluído da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-002) |
+| `PROCEDURE_CODE_TAKEN` | `BusinessRule` | Já existe um procedimento com este código. | Código igual ao de outro procedimento não excluído da clínica, sem diferenciar maiúsculas, campo `code` (RN-CAT-002) |
+| `PROCEDURE_CODE_TOO_LONG` | `BusinessRule` | O código pode ter no máximo 20 caracteres. | Campo `code` (RN-CAT-002) |
+| `TUSS_CODE_INVALID` | `BusinessRule` | O código TUSS tem só números, até 10 dígitos. | Campo `tuss_code` (RN-CAT-002, D-048) |
+| `PRICE_TABLE_NOT_FOUND` | `NotFound` | Tabela de preço não encontrada. | Tabela que não existe ou é de outra clínica (RN-CAT-013) |
+| `PRICE_TABLE_DUPLICATED` | `BusinessRule` | Já existe uma tabela de preço com este nome. | Nome igual ao de outra tabela da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-013) |
+| `PRICE_TABLE_PROTECTED` | `BusinessRule` | A tabela Particular não pode ser inativada nem excluída. Ela pode ser renomeada. | RN-CAT-013, CA-CAT-001 |
+| `CATALOG_NAME_REQUIRED`, `CATALOG_NAME_TOO_SHORT`, `CATALOG_NAME_TOO_LONG` | `BusinessRule` | Os mesmos do prontuário, com os limites do Catalog | Grupo e tabela de 3 a 100 caracteres; procedimento de 5 a 150, campo `name` (RN-CAT-001, 002, 013) |
+
 ### IdentityAccess (PRD-001)
 
 | `code` | Tipo | Mensagem | Origem |

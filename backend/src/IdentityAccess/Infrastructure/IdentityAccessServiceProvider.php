@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use OdontoApp\Catalog\Contracts\Permissions as CatalogPermissions;
 use OdontoApp\ClinicalRecords\Contracts\Permissions as ClinicalRecordsPermissions;
 use OdontoApp\IdentityAccess\Application\Authorization\PermissionAuthorizer;
 use OdontoApp\IdentityAccess\Application\Authorization\PlannedModulePermissions;
@@ -105,7 +106,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         // own keys here when it is created; the planned ones leave the list then (T-079).
         $this->app->singleton(PermissionCatalog::class, static function (): PermissionCatalog {
             $catalog = new PermissionCatalog;
-            $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PermissionDefinition::fromModule(ClinicalRecordsPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...Permissions::definitions());
+            $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PermissionDefinition::fromModule(ClinicalRecordsPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...PermissionDefinition::fromModule(CatalogPermissions::definitions()), ...Permissions::definitions());
 
             return $catalog;
         });

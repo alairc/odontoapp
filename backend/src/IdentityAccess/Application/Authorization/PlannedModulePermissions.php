@@ -11,8 +11,9 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionDefinition;
  * moves to the Contracts\Permissions of its module when the module is created,
  * with the same key and text; the catalog keeps the 20 keys (ADR-0015 §1).
  * Patients left the list in phase 3 (Patients\Contracts\Permissions),
- * Scheduling in phase 4 (Scheduling\Contracts\Permissions) and
- * ClinicalRecords in phase 5 (ClinicalRecords\Contracts\Permissions).
+ * Scheduling in phase 4 (Scheduling\Contracts\Permissions),
+ * ClinicalRecords in phase 5 (ClinicalRecords\Contracts\Permissions) and
+ * Catalog in phase 6 (Catalog\Contracts\Permissions).
  */
 final class PlannedModulePermissions
 {
@@ -30,7 +31,6 @@ final class PlannedModulePermissions
             new PermissionDefinition('payments.manage', 'Financeiro', 'Registrar, alterar e estornar pagamentos'),
             new PermissionDefinition('reports.financial', 'Financeiro', 'Indicadores financeiros do painel e relatório de inadimplentes'),
             new PermissionDefinition('reports.view', 'Relatórios', 'Relatórios de pacientes (aniversariantes, retorno, atendidos)'),
-            new PermissionDefinition('catalog.manage', 'Catálogos', 'Procedimentos, grupos, tabelas de preço, modelos de evolução/receita, exames'),
         ];
     }
 }

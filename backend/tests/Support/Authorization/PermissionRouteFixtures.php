@@ -8,6 +8,7 @@ use Tests\Support\Authorization\Fixtures\AddWaitlistRequestFixture;
 use Tests\Support\Authorization\Fixtures\CreateClinicHolidayFixture;
 use Tests\Support\Authorization\Fixtures\CreateExamGroupFixture;
 use Tests\Support\Authorization\Fixtures\CreateNoteTemplateCategoryFixture;
+use Tests\Support\Authorization\Fixtures\CreatePrescriptionTemplateFixture;
 use Tests\Support\Authorization\Fixtures\CreatePriceTableFixture;
 use Tests\Support\Authorization\Fixtures\CreateProcedureFixture;
 use Tests\Support\Authorization\Fixtures\CreateProcedureGroupFixture;
@@ -28,6 +29,7 @@ use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
 use Tests\Support\Isolation\Fixtures\CertificateFixture;
+use Tests\Support\Isolation\Fixtures\CertificatePdfFixture;
 use Tests\Support\Isolation\Fixtures\CertificatesFixture;
 use Tests\Support\Isolation\Fixtures\ChangeCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNoteAddendumFixture;
@@ -46,6 +48,7 @@ use Tests\Support\Isolation\Fixtures\IssueCertificateFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\PrescriptionTemplateFixture;
 use Tests\Support\Isolation\Fixtures\PriceAdjustmentFixture;
 use Tests\Support\Isolation\Fixtures\PriceTableFixture;
 use Tests\Support\Isolation\Fixtures\ProcedureFixture;
@@ -114,6 +117,9 @@ final class PermissionRouteFixtures
             'POST api/v1/note-templates' => CreateNoteTemplateCategoryFixture::class,
             'PUT api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
             'DELETE api/v1/note-templates/{category}' => NoteTemplateCategoryFixture::class,
+            'POST api/v1/prescription-templates' => CreatePrescriptionTemplateFixture::class,
+            'PUT api/v1/prescription-templates/{template}' => PrescriptionTemplateFixture::class,
+            'DELETE api/v1/prescription-templates/{template}' => PrescriptionTemplateFixture::class,
             'POST api/v1/exam-groups' => CreateExamGroupFixture::class,
             'PUT api/v1/exam-groups/{group}' => ExamGroupFixture::class,
             'DELETE api/v1/exam-groups/{group}' => ExamGroupFixture::class,
@@ -136,6 +142,7 @@ final class PermissionRouteFixtures
             'GET api/v1/exam-requests/{request}' => ExamRequestFixture::class,
             'DELETE api/v1/exam-requests/{request}' => ExamRequestFixture::class,
             'POST api/v1/exam-requests/{request}/annul' => AnnulExamRequestFixture::class,
+            'GET api/v1/exam-requests/{request}/pdf' => ExamRequestFixture::class,
             'POST api/v1/exam-requests/{request}/files' => UploadExamFileFixture::class,
             'GET api/v1/patients/{patient}/certificates' => CertificatesFixture::class,
             'POST api/v1/patients/{patient}/certificates' => DraftCertificateFixture::class,
@@ -144,6 +151,7 @@ final class PermissionRouteFixtures
             'DELETE api/v1/certificates/{certificate}' => CertificateFixture::class,
             'POST api/v1/certificates/{certificate}/issue' => IssueCertificateFixture::class,
             'POST api/v1/certificates/{certificate}/annul' => AnnulCertificateFixture::class,
+            'GET api/v1/certificates/{certificate}/pdf' => CertificatePdfFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,

@@ -14,6 +14,7 @@ use OdontoApp\ClinicalRecords\Application\Anamnesis\AnamnesisLinkSettings;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\CurrentPatientAlerts;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkLocator;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkMailer;
+use OdontoApp\ClinicalRecords\Application\Documents\Port\DocumentSheets;
 use OdontoApp\ClinicalRecords\Application\Exams\SeedDefaultExamGroups;
 use OdontoApp\ClinicalRecords\Application\Templates\SeedDefaultNoteTemplates;
 use OdontoApp\ClinicalRecords\Contracts\PatientAlerts;
@@ -26,7 +27,9 @@ use OdontoApp\ClinicalRecords\Domain\Exams\ExamGroupRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamRequestRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuota;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageUsage;
+use OdontoApp\ClinicalRecords\Domain\Prescriptions\PrescriptionTemplateRepository;
 use OdontoApp\ClinicalRecords\Domain\Templates\NoteTemplateRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Documents\BladeDocumentSheets;
 use OdontoApp\ClinicalRecords\Infrastructure\Mail\MailAnamnesisLinkMailer;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkLocator;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkRepository;
@@ -38,6 +41,7 @@ use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamGroupReposi
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamRequestRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresExamStorageUsage;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresNoteTemplateRepository;
+use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresPrescriptionTemplateRepository;
 use OdontoApp\Clinics\Contracts\Events\V1\ClinicRegistered;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
 
@@ -53,11 +57,13 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
         AnamnesisLinkMailer::class => MailAnamnesisLinkMailer::class,
         PatientAlerts::class => CurrentPatientAlerts::class,
         NoteTemplateRepository::class => PostgresNoteTemplateRepository::class,
+        PrescriptionTemplateRepository::class => PostgresPrescriptionTemplateRepository::class,
         ExamGroupRepository::class => PostgresExamGroupRepository::class,
         ExamRequestRepository::class => PostgresExamRequestRepository::class,
         CertificateRepository::class => PostgresCertificateRepository::class,
         ExamFileRepository::class => PostgresExamFileRepository::class,
         ExamStorageUsage::class => PostgresExamStorageUsage::class,
+        DocumentSheets::class => BladeDocumentSheets::class,
     ];
 
     /** Requests a minute, per IP, to the page of an anamnesis link (RN-PRO-016, D-081). */
@@ -76,6 +82,7 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadViewsFrom(__DIR__.'/Documents/views', BladeDocumentSheets::VIEWS);
         RateLimiter::for('anamnesis-link', static fn (Request $request): Limit => Limit::perMinute(self::LINK_REQUESTS_PER_MINUTE)->by((string) $request->ip()));
         $this->app->make(EventSubscriptions::class)->subscribe(ClinicRegistered::name(), SeedDefaultNoteTemplates::class);
         $this->app->make(EventSubscriptions::class)->subscribe(ClinicRegistered::name(), SeedDefaultExamGroups::class);

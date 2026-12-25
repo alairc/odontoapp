@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OdontoApp\ClinicalRecords\Application\Templates;
 
+use OdontoApp\Catalog\Contracts\Permissions as CatalogPermissions;
 use OdontoApp\ClinicalRecords\Domain\Templates\NoteTemplateRepository;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\TemplateText;
 use OdontoApp\Shared\Domain\Error\DomainException;
@@ -15,13 +16,12 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * What creating and changing a category check, all at once (RN-GER-008): the
  * name, unique in the clinic, and each phrase (RN-PRO-003).
  *
- * The templates are managed with catalog.manage (RN-PRO-003). That key still
- * lives in IdentityAccess's PlannedModulePermissions, because the Catalog
- * module that will own it does not exist yet (T-079, T-196).
+ * The templates are managed with catalog.manage (RN-PRO-003), owned by the
+ * Catalog module (Catalog\Contracts\Permissions, T-079, T-196).
  */
 final readonly class NoteTemplateRules
 {
-    public const string MANAGE = 'catalog.manage';
+    public const string MANAGE = CatalogPermissions::CATALOG_MANAGE;
 
     public function __construct(private NoteTemplateRepository $templates) {}
 

@@ -139,3 +139,12 @@ RN-PRO-031 tipos JPEG, PNG, HEIC, PDF e DICOM pelo conteúdo; até 50 MB por arq
 RN-PRO-032 original guardado sem perda; miniatura só de JPEG e PNG
 RN-PRO-033 remover arquivo é lógico e auditado; o objeto fica guardado
 RN-PRO-034 cota de armazenamento de exames por clínica (5 GB); acima dela PLAN_LIMIT_REACHED
+RN-CAT-001 grupo de procedimento: nome de 3 a 100, único na clínica sem maiúsculas e acentos, renomeável
+RN-CAT-002 procedimento: nome de 5 a 150 único, código até 20 único sem maiúsculas, TUSS só dígitos até 10, grupo obrigatório
+RN-CAT-006 procedimento inativo e reativado a qualquer momento
+RN-CAT-011 clínica nova recebe a Particular e a lista padrão do anexo do PRD-005, sem preço
+RN-CAT-013 tabela de preço: nome de 3 a 100 único, ativa ou inativa; a Particular só é renomeada
+RN-CAT-016 excluir procedimento é lógico e libera o nome e o código
+RN-CAT-017 grupo só é excluído vazio, contando os inativos
+RN-CAT-019 busca por nome sem acento, código ou TUSS; filtros por grupo e inativos; ordem por grupo e nome
+RN-CAT-020 ler o catálogo sem chave; mudar exige catalog.manage e fica na auditoria

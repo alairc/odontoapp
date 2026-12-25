@@ -36,6 +36,9 @@ use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\PriceTableFixture;
+use Tests\Support\Isolation\Fixtures\ProcedureFixture;
+use Tests\Support\Isolation\Fixtures\ProcedureGroupFixture;
 use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
 use Tests\Support\Isolation\Fixtures\RecordAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RecordClinicalNoteFixture;
@@ -111,6 +114,12 @@ final class CrossTenantFixtures
             'DELETE api/v1/exam-groups/{group}' => ExamGroupFixture::class,
             'POST api/v1/exam-groups/{group}/exams' => AddCatalogExamFixture::class,
             'PUT api/v1/exam-groups/{group}/exams/{exam}' => ChangeCatalogExamFixture::class,
+            'PUT api/v1/procedure-groups/{group}' => ProcedureGroupFixture::class,
+            'DELETE api/v1/procedure-groups/{group}' => ProcedureGroupFixture::class,
+            'PUT api/v1/procedures/{procedure}' => ProcedureFixture::class,
+            'DELETE api/v1/procedures/{procedure}' => ProcedureFixture::class,
+            'PUT api/v1/price-tables/{table}' => PriceTableFixture::class,
+            'DELETE api/v1/price-tables/{table}' => PriceTableFixture::class,
             'GET api/v1/patients/{patient}/exam-requests' => ExamRequestsFixture::class,
             'POST api/v1/patients/{patient}/exam-requests' => RequestExamsFixture::class,
             'GET api/v1/exam-requests/{request}' => ExamRequestFixture::class,

@@ -10,6 +10,7 @@ use OdontoApp\ClinicalRecords\Application\Certificates\CertificatesDesk;
 use OdontoApp\ClinicalRecords\Application\Certificates\CertificateView;
 use OdontoApp\ClinicalRecords\Application\Certificates\ChangeCertificate;
 use OdontoApp\ClinicalRecords\Application\Certificates\DraftCertificate;
+use OdontoApp\ClinicalRecords\Application\Certificates\IssueCertificate;
 use OdontoApp\ClinicalRecords\Application\Certificates\ListCertificates;
 use OdontoApp\ClinicalRecords\Application\Certificates\RemoveCertificate;
 use OdontoApp\ClinicalRecords\Application\Certificates\ShowCertificate;
@@ -34,6 +35,7 @@ use Tests\Support\Tenancy\InTenant;
 
 mutates(
     DraftCertificate::class,
+    IssueCertificate::class,
     ChangeCertificate::class,
     RemoveCertificate::class,
     AnnulCertificate::class,
@@ -337,4 +339,64 @@ test('ADR-0010: the application role never deletes a certificate, and the table 
     expect($refused('DELETE FROM clinical.certificates WHERE certificate_id = ?', 'permission denied'))->toBeTrue()
         ->and($refused("UPDATE clinical.certificates SET annulled_at = now(), annulled_by = clinic_id, annul_reason = 'x' WHERE certificate_id = ?", 'certificates_annulled_check'))->toBeTrue()
         ->and($refused("UPDATE clinical.certificates SET cid = 'K08' WHERE certificate_id = ?", 'certificates_cid_consent_check'))->toBeTrue();
+});
+
+test('RN-PRO-049: the Professional issues the draft, which keeps the patient, the CRO/UF, the clinic and the day as they were; it is audited', function (): void {
+    $id = ($this->draft)()->json('data.id');
+
+    $data = $this->postJson("/api/v1/certificates/{$id}/issue", ['version' => 1])->assertOk()->json('data');
+
+    $printed = [
+        'at' => '2026-12-24T09:01:00-03:00',
+        'patient_name' => 'Mariana Lopes',
+        'professional_name' => 'Maria Teles',
+        'license_number' => '12345',
+        'license_state' => 'SP',
+        'clinic_name' => 'Clínica Sorriso',
+        'clinic_address' => 'Avenida Central, 2000 - Jardim Exemplo - São Paulo/SP - CEP 01310-100',
+        'clinic_city' => 'São Paulo',
+        'clinic_state' => 'SP',
+        'clinic_phone' => '(11) 3456-7890',
+        'document_date' => '2026-12-24',
+    ];
+    expect($data)->toMatchArray(['status' => 'issued', 'issued' => $printed, 'may_edit' => false, 'may_issue' => false, 'may_annul' => true, 'version' => 2]);
+    expect(json_decode(($this->audits)('clinical.certificate_issued')->sole()->metadata, true))->toEqual(['patient_id' => $this->mariana->value]);
+
+    $this->putJson('/api/v1/clinic', [
+        'trade_name' => 'Clínica Sorriso Vivo',
+        'commercial_phone' => '(19) 3000-1234',
+        'time_zone' => 'America/Sao_Paulo',
+        'commercial_address' => ['cep' => '13010-000', 'street' => 'Rua Nova', 'number' => '5', 'complement' => null, 'district' => 'Centro', 'city' => 'Campinas', 'state' => 'SP'],
+    ])->assertSuccessful();
+    InTenant::run($this->clinic, fn () => DB::table('patients.patients')->where('patient_id', $this->mariana->value)->update(['name' => 'Mariana Lopes Souza']));
+
+    $later = $this->getJson("/api/v1/certificates/{$id}")->assertOk()->json('data');
+    expect($later['issued'])->toBe($printed)
+        ->and($later['text'])->toContain('que Mariana Lopes esteve');
+});
+
+test('RN-PRO-046: only the Professional of the certificate issues it, once, and at the version seen', function (): void {
+    $ruis = ($this->draft)(['professional_id' => $this->rui->value])->json('data.id');
+    $this->postJson("/api/v1/certificates/{$ruis}/issue", ['version' => 1])->assertForbidden()->assertJsonPath('code', 'CERTIFICATE_ISSUE_NOT_ALLOWED');
+
+    ($this->permissions)($this->joana, ['clinical.view', 'clinical.documents']);
+    ($this->as)($this->joana);
+    $this->postJson("/api/v1/certificates/{$ruis}/issue", ['version' => 1])->assertForbidden()->assertJsonPath('code', 'CERTIFICATE_ISSUE_NOT_ALLOWED');
+
+    ($this->as)($this->rui);
+    $this->postJson("/api/v1/certificates/{$ruis}/issue", ['version' => 2])->assertConflict()->assertJsonPath('code', 'VERSION_CONFLICT');
+    $this->postJson("/api/v1/certificates/{$ruis}/issue", ['version' => 1])->assertOk()->assertJsonPath('data.issued.license_state', 'RJ')->assertJsonPath('data.issued.professional_name', 'Rui Almeida');
+    $this->postJson("/api/v1/certificates/{$ruis}/issue", ['version' => 2])->assertUnprocessable()->assertJsonPath('code', 'CERTIFICATE_NOT_DRAFT');
+    expect(($this->audits)('clinical.certificate_issued'))->toHaveCount(1);
+});
+
+test('CA-PRO-005: a Professional without a CRO/UF does not issue: PROFESSIONAL_LICENSE_REQUIRED, and the draft stays', function (): void {
+    $id = ($this->draft)(['professional_id' => $this->rui->value])->json('data.id');
+    InTenant::run($this->clinic, fn () => DB::table('identity.users')->where('user_id', $this->rui->value)->update(['cro_number' => null, 'cro_state' => null]));
+    ($this->as)($this->rui);
+
+    $this->postJson("/api/v1/certificates/{$id}/issue", ['version' => 1])->assertUnprocessable()->assertJsonPath('code', 'PROFESSIONAL_LICENSE_REQUIRED');
+
+    expect($this->getJson("/api/v1/certificates/{$id}")->json('data'))->toMatchArray(['status' => 'draft', 'issued' => null, 'version' => 1])
+        ->and(($this->audits)('clinical.certificate_issued'))->toHaveCount(0);
 });

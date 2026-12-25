@@ -36,6 +36,7 @@ use Tests\Support\Isolation\Fixtures\ExamGroupFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestsFixture;
 use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
+use Tests\Support\Isolation\Fixtures\IssueCertificateFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PatientFixture;
@@ -135,6 +136,7 @@ final class CrossTenantFixtures
             'GET api/v1/certificates/{certificate}' => CertificateFixture::class,
             'PUT api/v1/certificates/{certificate}' => CertificateFixture::class,
             'DELETE api/v1/certificates/{certificate}' => CertificateFixture::class,
+            'POST api/v1/certificates/{certificate}/issue' => IssueCertificateFixture::class,
             'POST api/v1/certificates/{certificate}/annul' => AnnulCertificateFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,

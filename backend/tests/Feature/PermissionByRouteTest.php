@@ -86,6 +86,7 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'GET api/v1/certificates/{certificate} clinical.view',
         'PUT api/v1/certificates/{certificate} clinical.documents',
         'DELETE api/v1/certificates/{certificate} clinical.documents',
+        'POST api/v1/certificates/{certificate}/issue clinical.documents',
         'POST api/v1/certificates/{certificate}/annul clinical.documents',
         'GET api/v1/exam-files/{file}/link clinical.view',
         'GET api/v1/exam-files/{file}/content clinical.view',

@@ -29,6 +29,7 @@ use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamRequestsController
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\ExamStorageController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\InspectAnamnesisLinkController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\IssueAnamnesisLinkController;
+use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\IssueCertificateController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteAppointmentsController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\NoteTemplatesController;
 use OdontoApp\ClinicalRecords\Interfaces\Http\Controllers\RecordAnamnesisController;
@@ -91,6 +92,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('certificates/{certificate}', CertificateController::class);
     Route::put('certificates/{certificate}', ChangeCertificateController::class);
     Route::delete('certificates/{certificate}', RemoveCertificateController::class);
+    Route::post('certificates/{certificate}/issue', IssueCertificateController::class);
     Route::post('certificates/{certificate}/annul', AnnulCertificateController::class);
     Route::get('patients/{patient}/anamnesis', AnamnesisController::class);
     Route::post('patients/{patient}/anamnesis', RecordAnamnesisController::class);

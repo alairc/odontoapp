@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OdontoApp\ClinicalRecords\Application\Exams;
 
+use OdontoApp\Catalog\Contracts\Permissions as CatalogPermissions;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamGroupRepository;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\CatalogName;
 use OdontoApp\Shared\Domain\Error\DomainException;
@@ -14,12 +15,12 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
 /**
  * What the exam catalog checks before a change (RN-PRO-020, D-082), as
  * VALIDATION_FAILED with the field. The catalog is managed with
- * catalog.manage, still in IdentityAccess's PlannedModulePermissions until the
- * Catalog module exists (T-079, T-196).
+ * catalog.manage, owned by the Catalog module (Catalog\Contracts\Permissions,
+ * T-079, T-196).
  */
 final readonly class ExamCatalogRules
 {
-    public const string MANAGE = 'catalog.manage';
+    public const string MANAGE = CatalogPermissions::CATALOG_MANAGE;
 
     public function __construct(private ExamGroupRepository $groups) {}
 

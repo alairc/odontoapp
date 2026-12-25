@@ -8,6 +8,9 @@ use Tests\Support\Authorization\Fixtures\AddWaitlistRequestFixture;
 use Tests\Support\Authorization\Fixtures\CreateClinicHolidayFixture;
 use Tests\Support\Authorization\Fixtures\CreateExamGroupFixture;
 use Tests\Support\Authorization\Fixtures\CreateNoteTemplateCategoryFixture;
+use Tests\Support\Authorization\Fixtures\CreatePriceTableFixture;
+use Tests\Support\Authorization\Fixtures\CreateProcedureFixture;
+use Tests\Support\Authorization\Fixtures\CreateProcedureGroupFixture;
 use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
@@ -42,6 +45,9 @@ use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\PriceTableFixture;
+use Tests\Support\Isolation\Fixtures\ProcedureFixture;
+use Tests\Support\Isolation\Fixtures\ProcedureGroupFixture;
 use Tests\Support\Isolation\Fixtures\RecordAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RecordClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
@@ -110,6 +116,15 @@ final class PermissionRouteFixtures
             'DELETE api/v1/exam-groups/{group}' => ExamGroupFixture::class,
             'POST api/v1/exam-groups/{group}/exams' => AddCatalogExamFixture::class,
             'PUT api/v1/exam-groups/{group}/exams/{exam}' => ChangeCatalogExamFixture::class,
+            'POST api/v1/procedure-groups' => CreateProcedureGroupFixture::class,
+            'PUT api/v1/procedure-groups/{group}' => ProcedureGroupFixture::class,
+            'DELETE api/v1/procedure-groups/{group}' => ProcedureGroupFixture::class,
+            'POST api/v1/procedures' => CreateProcedureFixture::class,
+            'PUT api/v1/procedures/{procedure}' => ProcedureFixture::class,
+            'DELETE api/v1/procedures/{procedure}' => ProcedureFixture::class,
+            'POST api/v1/price-tables' => CreatePriceTableFixture::class,
+            'PUT api/v1/price-tables/{table}' => PriceTableFixture::class,
+            'DELETE api/v1/price-tables/{table}' => PriceTableFixture::class,
             'GET api/v1/patients/{patient}/exam-requests' => ExamRequestsFixture::class,
             'POST api/v1/patients/{patient}/exam-requests' => RequestExamsFixture::class,
             'GET api/v1/exam-requests/{request}' => ExamRequestFixture::class,

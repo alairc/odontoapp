@@ -43,6 +43,9 @@ services:
       - /var/lib/garage
     restart: "no"
 
+  gotenberg:
+    restart: "no"
+
   mailpit:
     ports: !reset []
     restart: "no"

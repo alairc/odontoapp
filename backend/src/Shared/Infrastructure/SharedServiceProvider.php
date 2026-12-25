@@ -6,10 +6,12 @@ namespace OdontoApp\Shared\Infrastructure;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Queue\Failed\DatabaseUuidFailedJobProvider;
 use Illuminate\Queue\QueueManager;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
+use OdontoApp\Shared\Application\Documents\DocumentRenderer;
 use OdontoApp\Shared\Application\Messaging\EventPublisher;
 use OdontoApp\Shared\Application\Security\CommonPasswords;
 use OdontoApp\Shared\Application\Storage\FileStorage;
@@ -20,6 +22,7 @@ use OdontoApp\Shared\Application\Transaction\TransactionManager;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Infrastructure\Audit\DatabaseAuditTrail;
 use OdontoApp\Shared\Infrastructure\Context\CorrelationId;
+use OdontoApp\Shared\Infrastructure\Documents\GotenbergDocumentRenderer;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
 use OdontoApp\Shared\Infrastructure\Messaging\InboxGuard;
 use OdontoApp\Shared\Infrastructure\Messaging\OutboxEventPublisher;
@@ -57,6 +60,13 @@ final class SharedServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        // PDF by the Gotenberg of the Compose (ADR-0008 §2).
+        $this->app->singleton(DocumentRenderer::class, static fn (Application $app): DocumentRenderer => new GotenbergDocumentRenderer(
+            $app->make(HttpFactory::class),
+            (string) $app->make('config')->get('documents.gotenberg.url'),
+            (int) $app->make('config')->get('documents.gotenberg.timeout_seconds'),
+        ));
+
         // Links signed with a key derived from APP_KEY, apart from any other use of it (ADR-0017 §2).
         $this->app->singleton(SignedLinks::class, static fn (Application $app): SignedLinks => new SignedLinks(
             hash_hmac('sha256', 'odontoapp/file-links', (string) $app->make('config')->get('app.key'), true),

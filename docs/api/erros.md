@@ -72,6 +72,7 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `MONEY_OUT_OF_RANGE` | `BusinessRule` | Valor fora do limite permitido. | `Money` |
 | `FILE_STORAGE_UNAVAILABLE` | `Unavailable` | O armazenamento de arquivos não respondeu. | `FileStorage`: o S3 falhou ou está fora do ar (ADR-0017) |
 | `FILE_NOT_STORED` | `NotFound` | Arquivo não encontrado. | `FileStorage::read` sem objeto na chave (ADR-0017) |
+| `DOCUMENT_RENDERER_UNAVAILABLE` | `Unavailable` | Não foi possível gerar o PDF agora. Tente de novo em instantes. | `DocumentRenderer`: o Gotenberg falhou, não respondeu ou não devolveu um PDF (ADR-0008) |
 | `CPF_INVALID` | `BusinessRule` | CPF inválido. | `Cpf` |
 | `CNPJ_INVALID` | `BusinessRule` | CNPJ inválido. | `Cnpj` |
 | `CEP_INVALID` | `BusinessRule` | CEP inválido. | `Cep` |
@@ -101,6 +102,7 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `CLINIC_LOGO_TOO_LARGE` | `BusinessRule` | O logotipo pode ter no máximo 2 MB. | Em `violations[]` (`file`): acima de 2 MB (D-082) |
 | `CLINIC_LOGO_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie uma imagem PNG ou JPEG. | Em `violations[]` (`file`): o conteúdo não é PNG nem JPEG, qualquer que seja o nome (D-082) |
 | `CLINIC_LOGO_LINK_INVALID` | `NotAllowed` | O link do logotipo expirou ou não é válido. Abra a página de novo. | Download do logotipo com assinatura alterada ou vencida (ADR-0017 §3) |
+| `DOCUMENT_PAPER_SIZE_INVALID` | `BusinessRule` | Escolha A5 ou A4. | Em `violations[]` (`paper_size`): formato de impressão que não é A5 nem A4 (RN-PRO-045, D-085) |
 
 Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.cep`, `commercial_address.state` etc.
 
@@ -269,6 +271,24 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `CERTIFICATE_ISSUE_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado pode emiti-lo. | Emitir atestado de outro profissional (RN-PRO-046, D-085) |
 | `CERTIFICATE_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado ou o titular da conta pode anular. | RN-PRO-046, D-085 |
 | `PROFESSIONAL_LICENSE_REQUIRED` | `BusinessRule` | Cadastre o CRO/UF do profissional para emitir o documento. | Emitir sem CRO/UF do profissional (CA-PRO-005, RN-PRO-044) |
+
+### Catalog (PRD-005)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PROCEDURE_GROUP_NOT_FOUND` | `NotFound` | Grupo de procedimentos não encontrado. | Grupo que não existe ou é de outra clínica (RN-CAT-001). No procedimento vem como violação, campo `group_id` |
+| `PROCEDURE_GROUP_REQUIRED` | `BusinessRule` | Escolha o grupo. | Procedimento sem grupo, campo `group_id` (RN-CAT-002) |
+| `PROCEDURE_GROUP_DUPLICATED` | `BusinessRule` | Já existe um grupo com este nome. | Nome igual ao de outro grupo da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-001) |
+| `PROCEDURE_GROUP_NOT_EMPTY` | `BusinessRule` | Só é possível excluir um grupo sem procedimentos. Mova ou exclua os procedimentos dele, inclusive os inativos. | Excluir grupo com procedimentos, ativos ou inativos; os excluídos não contam (RN-CAT-017, CA-CAT-006) |
+| `PROCEDURE_NOT_FOUND` | `NotFound` | Procedimento não encontrado. | Procedimento que não existe, foi excluído ou é de outra clínica (RN-CAT-016) |
+| `PROCEDURE_NAME_TAKEN` | `BusinessRule` | Já existe um procedimento com este nome. | Nome igual ao de outro procedimento não excluído da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-002) |
+| `PROCEDURE_CODE_TAKEN` | `BusinessRule` | Já existe um procedimento com este código. | Código igual ao de outro procedimento não excluído da clínica, sem diferenciar maiúsculas, campo `code` (RN-CAT-002) |
+| `PROCEDURE_CODE_TOO_LONG` | `BusinessRule` | O código pode ter no máximo 20 caracteres. | Campo `code` (RN-CAT-002) |
+| `TUSS_CODE_INVALID` | `BusinessRule` | O código TUSS tem só números, até 10 dígitos. | Campo `tuss_code` (RN-CAT-002, D-048) |
+| `PRICE_TABLE_NOT_FOUND` | `NotFound` | Tabela de preço não encontrada. | Tabela que não existe ou é de outra clínica (RN-CAT-013) |
+| `PRICE_TABLE_DUPLICATED` | `BusinessRule` | Já existe uma tabela de preço com este nome. | Nome igual ao de outra tabela da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-013) |
+| `PRICE_TABLE_PROTECTED` | `BusinessRule` | A tabela Particular não pode ser inativada nem excluída. Ela pode ser renomeada. | RN-CAT-013, CA-CAT-001 |
+| `CATALOG_NAME_REQUIRED`, `CATALOG_NAME_TOO_SHORT`, `CATALOG_NAME_TOO_LONG` | `BusinessRule` | Os mesmos do prontuário, com os limites do Catalog | Grupo e tabela de 3 a 100 caracteres; procedimento de 5 a 150, campo `name` (RN-CAT-001, 002, 013) |
 
 ### IdentityAccess (PRD-001)
 

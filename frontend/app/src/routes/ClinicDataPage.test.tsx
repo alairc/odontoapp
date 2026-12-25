@@ -23,6 +23,7 @@ const CLINIC: ClinicData = {
     invoice_email: 'financeiro@sorrisovivo.exemplo.com',
   },
   logo: null,
+  document_settings: { paper_size: 'A5' },
   editable: true,
 };
 

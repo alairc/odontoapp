@@ -1,6 +1,6 @@
 # PRD-005 — Anexo: lista padrão do catálogo
 
-Lista que toda clínica nova recebe (RN-CAT-011, D-086). **Rascunho para o dono do produto revisar**; só entra no código depois do ok. No módulo `Catalog`, vira uma classe do domínio, como os modelos de evolução (`DefaultNoteTemplates`, D-080).
+Lista que toda clínica nova recebe (RN-CAT-011, D-086). **Aprovada pelo dono do produto em 2026-12-25**, com as 12 escolhas abaixo. No módulo `Catalog`, vira uma classe do domínio, como os modelos de evolução (`DefaultNoteTemplates`, D-080).
 
 ## Como foi feita
 
@@ -10,16 +10,16 @@ Lista que toda clínica nova recebe (RN-CAT-011, D-086). **Rascunho para o dono 
 - Nomes revisados: sem abreviação ("Trat.", "Rest", "RAP", "PSI", "NP"), com acentos e maiúsculas certos, sem marca comercial ("Botox", "Invisalign").
 - O TUSS veio do código dos procedimentos da Caixa (formato `81.00.006-5` → `81000065`), sem conferência com a tabela oficial (D-048).
 
-## Pontos para olhar com atenção
+## Escolhas de julgamento
 
-Escolhas de julgamento, para o dono do produto confirmar ou trocar.
+Aceitas como estão pelo dono do produto em 2026-12-25. A coluna "Alternativa" fica como registro do que não foi escolhido.
 
-| Ponto | O que fiz | Alternativa |
+| Ponto | O que foi feito | Alternativa |
 |---|---|---|
 | Endodontia particular × Caixa | Juntei "incisivo ou canino" com unirradicular, "pré-molar" com birradicular e "molar" com multirradicular, usando os nomes do TUSS | Manter as duas formas (por dente e por raiz), com 6 procedimentos a mais |
 | Coroa sobre implante | Ficaram três: "Coroa de porcelana sobre implante" (TUSS, vinda do grupo Reembolso Caixa) e "Prótese sobre implante em porcelana", com e sem componente | Juntar a do TUSS com a "sem componente" |
 | Grupo Reembolso Caixa | O grupo saiu, mas os dois procedimentos dele são coroas comuns e foram para Prótese | Deixar os dois de fora |
-| "Aumento de coroa clínica" | O legado usava o mesmo código (`82.00.021-2`) para ele e para "Cirurgia odontológica a retalho"; o TUSS ficou só no primeiro | Conferir o código certo de cada um na tabela TUSS antes de entrar |
+| "Aumento de coroa clínica" | O legado usava o mesmo código (`82.00.021-2`) para ele e para "Cirurgia odontológica a retalho"; o TUSS ficou só no primeiro | Conferir o código certo de cada um na tabela TUSS |
 | Tracionamento dentário | Foi de Periodontia para Ortodontia | Manter em Periodontia |
 | Mini-implante ortodôntico | Foi de Cirurgia para Ortodontia | Manter em Cirurgia |
 | Ajuste oclusal | Ficou em Prótese (estava em Dentística e em Prótese) | Dentística |

@@ -161,6 +161,23 @@ final class Certificate extends AggregateRoot
         $this->annulReason = $reason;
     }
 
+    /**
+     * Only an issued certificate that was not annulled prints (RN-PRO-046);
+     * a draft has only the preview on the screen.
+     *
+     * @throws DomainException CERTIFICATE_ANNULLED or CERTIFICATE_NOT_ISSUED
+     */
+    public function assertPrintable(): void
+    {
+        if ($this->isAnnulled()) {
+            throw DomainException::businessRule('CERTIFICATE_ANNULLED', 'Este atestado foi anulado e não se imprime.');
+        }
+
+        if (! $this->isIssued()) {
+            throw DomainException::businessRule('CERTIFICATE_NOT_ISSUED', 'O atestado ainda é rascunho: emita-o para imprimir.');
+        }
+    }
+
     public static function issueNotAllowed(): DomainException
     {
         return DomainException::notAllowed('CERTIFICATE_ISSUE_NOT_ALLOWED', 'Só o profissional do atestado pode emiti-lo.');

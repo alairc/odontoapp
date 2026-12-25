@@ -232,7 +232,7 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `EXAM_REQUEST_NOTE_TOO_LONG` | `BusinessRule` | A observação pode ter no máximo 1.000 caracteres. | T-209, campo `note` |
 | `EXAM_REQUEST_HAS_RESULTS` | `BusinessRule` | A solicitação já tem resultado: anule-a, informando o motivo. | Excluir solicitação com resultado (RN-PRO-023) |
 | `EXAM_REQUEST_WITHOUT_RESULTS` | `BusinessRule` | A solicitação não tem resultado: exclua-a. | Anular solicitação sem resultado (D-082) |
-| `EXAM_REQUEST_ANNULLED` | `BusinessRule` | Esta solicitação foi anulada. | Excluir ou anular de novo uma solicitação anulada (RN-PRO-023); remover arquivo dela (T-210). Ao enviar arquivo: "Esta solicitação foi anulada: não recebe arquivos." (D-082) |
+| `EXAM_REQUEST_ANNULLED` | `BusinessRule` | Esta solicitação foi anulada. | Excluir ou anular de novo uma solicitação anulada (RN-PRO-023); remover arquivo dela (T-210); imprimir (RN-PRO-022). Ao enviar arquivo: "Esta solicitação foi anulada: não recebe arquivos." (D-082) |
 | `EXAM_FILE_NOT_FOUND` | `NotFound` | Arquivo não encontrado. | Arquivo que não existe, é de outra clínica ou foi removido (RN-PRO-033) |
 | `EXAM_FILE_REQUIRED` | `BusinessRule` | Escolha um arquivo. | Envio sem o campo `file` (violação em `file`) |
 | `EXAM_FILE_EMPTY` | `BusinessRule` | O arquivo está vazio. | Arquivo de 0 byte (violação em `file`) |
@@ -266,11 +266,11 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `CERTIFICATE_CID_INVALID` | `BusinessRule` | Informe o CID com uma letra e dois números, como K08 ou K08.1. | CID fora do formato (RN-PRO-043), campo `cid` |
 | `CERTIFICATE_CID_CONSENT_REQUIRED` | `BusinessRule` | Marque que o paciente autorizou a inclusão do CID. | CID sem `cid_consent` (RN-PRO-043, D-085), campo `cid_consent` |
 | `CERTIFICATE_NOT_DRAFT` | `BusinessRule` | Atestado emitido não se altera: anule-o e emita outro. | Alterar, excluir ou emitir de novo um atestado emitido (RN-PRO-046) |
-| `CERTIFICATE_NOT_ISSUED` | `BusinessRule` | O atestado ainda é rascunho: exclua-o. | Anular um rascunho (RN-PRO-046) |
-| `CERTIFICATE_ANNULLED` | `BusinessRule` | Este atestado já foi anulado. | Anular de novo (RN-PRO-046) |
+| `CERTIFICATE_NOT_ISSUED` | `BusinessRule` | O atestado ainda é rascunho: exclua-o. | Anular um rascunho (RN-PRO-046). Ao imprimir: "O atestado ainda é rascunho: emita-o para imprimir." |
+| `CERTIFICATE_ANNULLED` | `BusinessRule` | Este atestado já foi anulado. | Anular de novo (RN-PRO-046). Ao imprimir: "Este atestado foi anulado e não se imprime." |
 | `CERTIFICATE_ISSUE_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado pode emiti-lo. | Emitir atestado de outro profissional (RN-PRO-046, D-085) |
 | `CERTIFICATE_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado ou o titular da conta pode anular. | RN-PRO-046, D-085 |
-| `PROFESSIONAL_LICENSE_REQUIRED` | `BusinessRule` | Cadastre o CRO/UF do profissional para emitir o documento. | Emitir sem CRO/UF do profissional (CA-PRO-005, RN-PRO-044) |
+| `PROFESSIONAL_LICENSE_REQUIRED` | `BusinessRule` | Cadastre o CRO/UF do profissional para emitir o documento. | Emitir sem CRO/UF do profissional (CA-PRO-005, RN-PRO-044). Imprimir solicitação de exame cujo solicitante está sem CRO/UF, ou removido (RN-PRO-022): "Cadastre o CRO/UF do profissional solicitante para imprimir a solicitação." |
 | `PRESCRIPTION_TEMPLATE_NOT_FOUND` | `NotFound` | Modelo de receita não encontrado. | Modelo que não existe, de outra clínica ou já apagado (RN-PRO-040) |
 | `PRESCRIPTION_TEMPLATE_DUPLICATED` | `BusinessRule` | Já existe um modelo de receita com este nome. | Nome igual ao de outro modelo da clínica, sem diferenciar maiúsculas e acentos (RN-PRO-040), campo `name` |
 | `PRESCRIPTION_USE_INVALID` | `BusinessRule` | Escolha uso interno ou externo. | `use` fora de `internal` e `external` (RN-PRO-040), campo `use` |

@@ -6,7 +6,7 @@ namespace Tests\Support\Documents;
 
 use OdontoApp\Shared\Application\Documents\DocumentRenderer;
 use OdontoApp\Shared\Application\Documents\PageOrientation;
-use OdontoApp\Shared\Domain\ValueObject\PaperSize;
+use OdontoApp\Shared\Domain\Document\PaperSize;
 
 /**
  * Fake renderer for the use cases (ADR-0008, conformity): keeps what it was

@@ -7,8 +7,8 @@ namespace OdontoApp\Shared\Infrastructure\Documents;
 use Illuminate\Http\Client\Factory;
 use OdontoApp\Shared\Application\Documents\DocumentRenderer;
 use OdontoApp\Shared\Application\Documents\PageOrientation;
+use OdontoApp\Shared\Domain\Document\PaperSize;
 use OdontoApp\Shared\Domain\Error\DomainException;
-use OdontoApp\Shared\Domain\ValueObject\PaperSize;
 use RuntimeException;
 use Throwable;
 

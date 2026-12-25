@@ -6,8 +6,8 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use OdontoApp\Shared\Application\Documents\DocumentRenderer;
 use OdontoApp\Shared\Application\Documents\PageOrientation;
+use OdontoApp\Shared\Domain\Document\PaperSize;
 use OdontoApp\Shared\Domain\Error\DomainException;
-use OdontoApp\Shared\Domain\ValueObject\PaperSize;
 use OdontoApp\Shared\Infrastructure\Documents\GotenbergDocumentRenderer;
 
 /*

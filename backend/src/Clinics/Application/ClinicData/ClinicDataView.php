@@ -8,6 +8,7 @@ use OdontoApp\Clinics\Application\Logo\ClinicLogoView;
 use OdontoApp\Clinics\Domain\Clinic;
 use OdontoApp\Clinics\Domain\Logo\ClinicLogo;
 use OdontoApp\Clinics\Domain\ValueObject\Address;
+use OdontoApp\Shared\Domain\Document\PaperSize;
 
 /**
  * The data of the clinic as the application shows it (RN-IAM-007): what the
@@ -37,9 +38,10 @@ final readonly class ClinicDataView
         public string $invoiceEmail,
         public bool $editable,
         public ?array $logo,
+        public string $documentPaperSize,
     ) {}
 
-    public static function of(Clinic $clinic, bool $editable, ?ClinicLogo $logo): self
+    public static function of(Clinic $clinic, bool $editable, ?ClinicLogo $logo, PaperSize $documentPaperSize): self
     {
         $profile = $clinic->profile();
         $contractor = $clinic->contractor();
@@ -57,6 +59,7 @@ final readonly class ClinicDataView
             $profile->invoiceEmail->value,
             $editable,
             $logo === null ? null : ClinicLogoView::of($logo, $profile->timeZone),
+            $documentPaperSize->value,
         );
     }
 

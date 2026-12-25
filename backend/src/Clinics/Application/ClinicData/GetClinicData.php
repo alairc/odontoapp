@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\Clinics\Application\ClinicData;
 
 use OdontoApp\Clinics\Domain\ClinicRepository;
+use OdontoApp\Clinics\Domain\Documents\DocumentSettingsRepository;
 use OdontoApp\Clinics\Domain\Logo\ClinicLogoRepository;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
 use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
@@ -17,6 +18,7 @@ final readonly class GetClinicData
     public function __construct(
         private ClinicRepository $clinics,
         private ClinicLogoRepository $logos,
+        private DocumentSettingsRepository $documentSettings,
     ) {}
 
     /**
@@ -24,6 +26,11 @@ final readonly class GetClinicData
      */
     public function handle(Actor $actor): ClinicDataView
     {
-        return ClinicDataView::of($this->clinics->get($actor->clinicId), $actor->titular, $this->logos->find($actor->clinicId));
+        return ClinicDataView::of(
+            $this->clinics->get($actor->clinicId),
+            $actor->titular,
+            $this->logos->find($actor->clinicId),
+            $this->documentSettings->paperSizeOf($actor->clinicId),
+        );
     }
 }

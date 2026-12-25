@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OdontoApp\Shared\Domain\ValueObject;
+namespace OdontoApp\Shared\Domain\Document;
 
 /**
  * Paper of the printed clinical documents (RN-PRO-045, D-085): A5, the

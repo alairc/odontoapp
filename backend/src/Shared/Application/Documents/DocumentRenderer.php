@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace OdontoApp\Shared\Application\Documents;
 
+use OdontoApp\Shared\Domain\Document\PaperSize;
 use OdontoApp\Shared\Domain\Error\DomainException;
-use OdontoApp\Shared\Domain\ValueObject\PaperSize;
 
 /**
  * Port to the PDF renderer (ADR-0008 §1). Modules build the whole HTML, with

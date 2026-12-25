@@ -102,6 +102,7 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `CLINIC_LOGO_TOO_LARGE` | `BusinessRule` | O logotipo pode ter no máximo 2 MB. | Em `violations[]` (`file`): acima de 2 MB (D-082) |
 | `CLINIC_LOGO_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie uma imagem PNG ou JPEG. | Em `violations[]` (`file`): o conteúdo não é PNG nem JPEG, qualquer que seja o nome (D-082) |
 | `CLINIC_LOGO_LINK_INVALID` | `NotAllowed` | O link do logotipo expirou ou não é válido. Abra a página de novo. | Download do logotipo com assinatura alterada ou vencida (ADR-0017 §3) |
+| `DOCUMENT_PAPER_SIZE_INVALID` | `BusinessRule` | Escolha A5 ou A4. | Em `violations[]` (`paper_size`): formato de impressão que não é A5 nem A4 (RN-PRO-045, D-085) |
 
 Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.cep`, `commercial_address.state` etc.
 

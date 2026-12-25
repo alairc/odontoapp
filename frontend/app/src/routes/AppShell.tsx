@@ -214,7 +214,7 @@ export function AppShell() {
           <span className="text-[15px] font-semibold">{user.clinic.name}</span>
           <UserMenu name={user.name} role={roleLabel(user)} />
         </header>
-        <main className="flex w-full max-w-[1240px] flex-col gap-5 px-4 py-5 wide:px-8 wide:py-6">
+        <main className="flex w-full min-w-0 flex-col gap-5 px-4 py-5 wide:px-8 wide:py-6">
           <Outlet />
         </main>
       </div>

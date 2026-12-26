@@ -315,6 +315,29 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `ADJUSTMENT_STALE` | `Conflict` | Algum preço mudou desde a prévia. Gere uma nova prévia. | Na confirmação, o preço de uma linha não é mais o da prévia, ou o procedimento perdeu o preço ou foi excluído; nada é gravado (RN-CAT-018) |
 | `CATALOG_NAME_REQUIRED`, `CATALOG_NAME_TOO_SHORT`, `CATALOG_NAME_TOO_LONG` | `BusinessRule` | Os mesmos do prontuário, com os limites do Catalog | Grupo e tabela de 3 a 100 caracteres; procedimento de 5 a 150, campo `name` (RN-CAT-001, 002, 013) |
 
+### TreatmentPlans (PRD-006)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PLAN_NOT_FOUND` | `NotFound` | Plano não encontrado. | Plano que não existe, de outra clínica, descartado ou de paciente removido (RN-PLA-001, RN-PLA-040) |
+| `PLAN_NOT_DRAFT` | `BusinessRule` | Este orçamento já foi recusado ou descartado e não muda mais. | Alterar, recusar ou descartar orçamento recusado (RN-PLA-020, RN-PLA-024) |
+| `PLAN_RESPONSIBLE_REQUIRED` | `BusinessRule` | Escolha o profissional responsável pelo plano. | Quem não é profissional cria plano sem escolher o responsável (RN-PLA-002), campo `responsible_id` |
+| `PLAN_RESPONSIBLE_INVALID` | `BusinessRule` | O responsável precisa ser um profissional ativo da clínica. | `responsible_id` de quem não é profissional ativo (RN-PLA-001) |
+| `PLAN_PRICE_TABLE_REQUIRED` | `BusinessRule` | Escolha a tabela de preço do plano. | Clínica sem tabela Particular e plano sem tabela (RN-PLA-003), campo `price_table_id` |
+| `PLAN_PRICE_TABLE_INVALID` | `BusinessRule` | Escolha uma tabela de preço ativa da clínica. | Tabela inativa, de outra clínica ou inexistente; o rascunho mantém a sua, mesmo inativada depois (RN-PLA-003, RN-PLA-015) |
+| `PLAN_DATE_INVALID` | `BusinessRule` | Data inválida. | Campo `plan_date` fora de `AAAA-MM-DD` (RN-PLA-004) |
+| `PLAN_VALIDITY_INVALID` | `BusinessRule` | A validade vai de 1 a 365 dias. | Campo `validity_days` (RN-PLA-022, T-272) |
+| `PLAN_ITEMS_LIMIT` | `BusinessRule` | Um plano pode ter no máximo 100 itens. | Campo `items` (T-272) |
+| `PLAN_ITEM_PROCEDURE_REQUIRED` | `BusinessRule` | Escolha o procedimento. | Item novo sem `procedure_id` (RN-PLA-010), campo `items.N.procedure_id` |
+| `PLAN_ITEM_PROCEDURE_INVALID` | `BusinessRule` | Este procedimento não está ativo ou não tem preço na tabela do plano. | Item novo de procedimento inativo, excluído, sem preço na tabela ou de outra clínica (RN-PLA-003, RN-CAT-015) |
+| `PLAN_ITEM_NOT_FOUND` | `BusinessRule` | Este item não está mais no plano. Recarregue a página. | `items.N.id` que não é item do plano (T-271) |
+| `PLAN_ITEM_REPEATED` | `BusinessRule` | Este item aparece duas vezes no plano. | O mesmo `items.N.id` duas vezes (T-271) |
+| `PLAN_ITEM_QUANTITY_INVALID` | `BusinessRule` | A quantidade vai de 1 a 99. | Campo `items.N.quantity` (RN-PLA-011) |
+| `PLAN_ITEM_PRICE_INVALID` | `BusinessRule` | O valor vai de R$ 0,00 a R$ 9.999.999,99. | Campo `items.N.unit_price_cents` (RN-PLA-011) |
+| `TOOTH_INVALID` | `BusinessRule` | Dente, região ou face inválidos. | Dente fora da numeração FDI, região desconhecida, dentes e região juntos, face inválida ou sem dente; campos `items.N.teeth`, `items.N.region` e `items.N.faces` (RN-PLA-013, CA-PLA-004, T-270) |
+| `DISCOUNT_INVALID` | `BusinessRule` | Escolha o desconto em R$ ou em %. / O desconto vai de 0% a 100%. | Campos `discount.kind` e `discount.value` (RN-PLA-012) |
+| `DISCOUNT_EXCEEDS_SUBTOTAL` | `BusinessRule` | O desconto não pode ser maior que a soma dos itens. | Campo `discount.value` (RN-PLA-012) |
+
 ### IdentityAccess (PRD-001)
 
 | `code` | Tipo | Mensagem | Origem |

@@ -63,9 +63,61 @@
             "cooldown": {
                 "period": "14 days",
                 "ignore": {
+                    "guzzlehttp/guzzle": {
+                        "constraint": "8.8.1",
+                        "reason": "Security fix (proxy header taken as HTTP proxy on CLI servers, high, 2026-12-17; plus two low): 8.8.1 is the first release free of advisories."
+                    },
+                    "guzzlehttp/psr7": {
+                        "constraint": "3.6.2",
+                        "reason": "Required by the guzzlehttp/guzzle 8.8.1 security fix (^3.6.2); not a security release itself."
+                    },
+                    "kirschbaum-development/eloquent-power-joins": {
+                        "constraint": "4.4.1",
+                        "reason": "Security fix (SQL injection through operator, aggregation and sort column, high, 2026-12-24; used by Filament): 4.4.1 is the first fixed 4.x release."
+                    },
+                    "league/commonmark": {
+                        "constraint": "2.11.1",
+                        "reason": "Security fix (memory exhaustion with ~32 KB of Markdown, 2026-12-22): 2.11.1 is the first fixed release."
+                    },
                     "nesbot/carbon": {
                         "constraint": "3.15.2",
                         "reason": "Security fix (PKSA-4m8w-st5d-6d84, PKSA-f7y1-63y2-26n7): no older release is free of advisories."
+                    },
+                    "nette/php-generator": {
+                        "constraint": "4.2.5",
+                        "reason": "Security fix (untrusted input printed as code, 2026-12-16; used by Filament): 4.2.5 is the first fixed release."
+                    },
+                    "openspout/openspout": {
+                        "constraint": "4.33.1",
+                        "reason": "Security fix (memory exhaustion reading crafted ODS/XLSX, high, 2026-12-23; used by Filament): 4.33.1 is the first fixed 4.x release."
+                    },
+                    "symfony/error-handler": {
+                        "constraint": "8.1.15",
+                        "reason": "Security fix (symfony CVE-2026-149601..151736, published 2026-12-16): 8.1.15 is the first fixed 8.1 release."
+                    },
+                    "symfony/html-sanitizer": {
+                        "constraint": "8.2.2",
+                        "reason": "Security fix (symfony CVE-2026-151736 and others, published 2026-12-16): 8.2.2 is the first fixed 8.2 release."
+                    },
+                    "symfony/http-foundation": {
+                        "constraint": "8.1.15",
+                        "reason": "Security fix (symfony CVE-2026-149601..151736, published 2026-12-16): 8.1.15 is the first fixed 8.1 release."
+                    },
+                    "symfony/http-kernel": {
+                        "constraint": "8.1.15",
+                        "reason": "Security fix (symfony CVE-2026-149601..151736, published 2026-12-16): 8.1.15 is the first fixed 8.1 release."
+                    },
+                    "symfony/mailer": {
+                        "constraint": "8.1.15",
+                        "reason": "Security fix (symfony CVE-2026-149601..151736, published 2026-12-16): 8.1.15 is the first fixed 8.1 release."
+                    },
+                    "symfony/mime": {
+                        "constraint": "8.1.15",
+                        "reason": "Security fix (symfony CVE-2026-149601..151736, published 2026-12-16): 8.1.15 is the first fixed 8.1 release."
+                    },
+                    "symfony/routing": {
+                        "constraint": "8.1.15",
+                        "reason": "Security fix (symfony CVE-2026-149601..151736, published 2026-12-16): 8.1.15 is the first fixed 8.1 release."
                     }
                 }
             }

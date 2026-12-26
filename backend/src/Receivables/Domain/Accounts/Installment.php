@@ -32,7 +32,7 @@ final readonly class Installment
     {
         $valid = array_filter($this->payments, static fn (Payment $payment): bool => ! $payment->isReversed());
 
-        return Money::sum(...array_map(static fn (Payment $payment): Money => $payment->amount, array_values($valid)));
+        return Money::sum(...array_map(static fn (Payment $payment): Money => $payment->amount, $valid));
     }
 
     /** What is still to receive. */

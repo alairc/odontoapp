@@ -93,15 +93,12 @@ final class InstallmentsView
 
         foreach ($account->installments() as $installment) {
             foreach ($installment->payments as $payment) {
-                $ids[$payment->recordedBy->value] = true;
-
-                if ($payment->reversal !== null) {
-                    $ids[$payment->reversal->by->value] = true;
-                }
+                $ids[] = $payment->recordedBy->value;
+                $ids[] = $payment->reversal?->by->value;
             }
         }
 
-        return array_keys($ids);
+        return array_values(array_unique(array_filter($ids, is_string(...))));
     }
 
     /**

@@ -97,6 +97,12 @@ test('RN-FIN-014: a reversal marks the whole payment once; an unknown payment is
         ->and($payment->isReversed())->toBeFalse()
         ->and(($this->failure)(fn () => $account->reversePayment($payment->id, ($this->reversal)())))->toBe(['PAYMENT_ALREADY_REVERSED', []])
         ->and(($this->failure)(fn () => $account->reversePayment(($this->newId)(), ($this->reversal)())))->toBe(['PAYMENT_NOT_FOUND', []]);
+
+    $later = $account->installments()[1];
+    $account->recordPayment($later->id, ($this->payment)(1000), ($this->day)('2026-12-24'));
+    [$second] = $account->reversePayment($account->installments()[1]->payments[0]->id, ($this->reversal)());
+    expect($second->number)->toBe(2)
+        ->and($second->paid()->cents)->toBe(0);
 });
 
 test('RN-FIN-014: the reason is required, normalized and up to 500 characters', function (): void {
@@ -104,7 +110,15 @@ test('RN-FIN-014: the reason is required, normalized and up to 500 characters', 
         ->and((new ReversalReason(str_repeat('é', 500)))->value)->toBe(str_repeat('é', 500))
         ->and(($this->failure)(fn () => new ReversalReason(" \n ")))->toBe(['REVERSAL_REASON_REQUIRED', []])
         ->and(($this->failure)(fn () => new ReversalReason(str_repeat('a', 501))))->toBe(['TEXT_TOO_LONG', []])
-        ->and((new ReversalReason("e\u{0301}"))->value)->toBe("\u{00e9}");
+        ->and((new ReversalReason("e\u{0301}"))->value)->toBe("\u{00e9}")
+        ->and((new ReversalReason("Primeira\rsegunda"))->value)->toBe("Primeira\nsegunda")
+        ->and(($this->failure)(fn () => new ReversalReason("\xff")))->toBe(['REVERSAL_REASON_REQUIRED', []]);
+
+    try {
+        new ReversalReason(str_repeat('a', 501));
+    } catch (DomainException $error) {
+        expect($error->getMessage())->toBe('Use no máximo 500 caracteres.');
+    }
 });
 
 test('RN-FIN-007: only an installment not fully paid changes due date and method, with the version; the value stays', function (): void {

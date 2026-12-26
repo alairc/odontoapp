@@ -23,8 +23,7 @@ final readonly class ReversalReason
      */
     public function __construct(string $value)
     {
-        $normalized = Normalizer::normalize($value, Normalizer::FORM_C);
-        $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $normalized === false ? '' : $normalized));
+        $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", (string) Normalizer::normalize($value, Normalizer::FORM_C)));
         $text = trim(implode("\n", array_map(static fn (string $line): string => trim((string) preg_replace('/[^\S\n]+/u', ' ', $line)), $lines)));
 
         if ($text === '') {

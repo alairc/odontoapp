@@ -103,7 +103,8 @@ test('RN-FIN-013: R$ 200,00 of an installment of R$ 411,52 leaves it partially p
 
     $partial = ($this->pay)($account, 1, ['amount_cents' => 20000])->assertCreated()->json('data');
     expect($partial['installments'][0])->toMatchArray(['paid_cents' => 20000, 'balance_cents' => 21152, 'status' => 'partially_paid', 'due_date' => '2026-12-24'])
-        ->and($partial)->toMatchArray(['paid_cents' => 20000, 'open_cents' => 21152, 'settled' => false, 'version' => 2]);
+        ->and($partial)->toMatchArray(['plan_id' => $account['plan_id'], 'patient_id' => $this->mariana->value, 'number' => '2026-001', 'total_cents' => 41152, 'paid_cents' => 20000, 'open_cents' => 21152, 'settled' => false, 'version' => 2])
+        ->and($partial['installments'][0]['number'])->toBe(1);
 
     $refused = ($this->pay)($account, 1, ['amount_cents' => 30000])->assertUnprocessable();
     expect($refused->json('code'))->toBe('VALIDATION_FAILED')
@@ -189,7 +190,19 @@ test('RN-FIN-010: date, method and value are required and checked all at once', 
         ->and(($this->pay)($account, 1, ['amount_cents' => 'mil'])->assertUnprocessable()->json('violations.0.field'))->toBe('amount_cents')
         ->and(($this->codes)(($this->pay)($account, 1, ['paid_on' => '24/12/2026'])->assertUnprocessable()))->toBe([['DATE_INVALID', 'paid_on']])
         ->and(($this->codes)(($this->pay)($account, 1, ['amount_cents' => -100])->assertUnprocessable()))->toBe([['PAYMENT_AMOUNT_INVALID', 'amount_cents']])
-        ->and(array_column(($this->pay)($account, 1, ['paid_on' => str_repeat('1', 31), 'payment_method' => str_repeat('p', 31)])->assertUnprocessable()->json('violations'), 'field'))->toEqualCanonicalizing(['paid_on', 'payment_method']);
+        ->and(($this->codes)(($this->pay)($account, 1, ['paid_on' => str_repeat('1', 31), 'payment_method' => str_repeat('p', 31), 'amount_cents' => 'mil'])->assertUnprocessable()))->toEqualCanonicalizing([
+            ['MAX', 'paid_on'],
+            ['MAX', 'payment_method'],
+            ['INTEGER', 'amount_cents'],
+        ])
+        ->and(($this->codes)(($this->pay)($account, 1, ['paid_on' => 20261224, 'payment_method' => 1])->assertUnprocessable()))->toEqualCanonicalizing([
+            ['STRING', 'paid_on'],
+            ['STRING', 'payment_method'],
+        ]);
+
+    /* The installment is looked up before the body is checked. */
+    $this->postJson("/api/v1/treatment-plans/{$account['plan_id']}/installments/".Uuid::generate($this->clock)->value.'/payments', [])
+        ->assertNotFound()->assertJsonPath('code', 'INSTALLMENT_NOT_FOUND');
 
     ($this->pay)($account, 1, ['amount_cents' => '-5'])->assertUnprocessable()->assertJsonPath('violations.0.code', 'PAYMENT_AMOUNT_INVALID');
     expect(($this->outbox)('receivables.installment_paid.v1'))->toBe([]);
@@ -223,7 +236,9 @@ test('RN-FIN-014: a reversal needs a reason, keeps the payment marked and puts i
 
     expect(($this->codes)(($this->reverse)($account, $payment, [])->assertUnprocessable()))->toBe([['REVERSAL_REASON_REQUIRED', 'reason']])
         ->and(($this->codes)(($this->reverse)($account, $payment, ['reason' => "  \n "])->assertUnprocessable()))->toBe([['REVERSAL_REASON_REQUIRED', 'reason']])
-        ->and(($this->codes)(($this->reverse)($account, $payment, ['reason' => str_repeat('a', 501)])->assertUnprocessable()))->toBe([['TEXT_TOO_LONG', 'reason']]);
+        ->and(($this->codes)(($this->reverse)($account, $payment, ['reason' => str_repeat('a', 501)])->assertUnprocessable()))->toBe([['TEXT_TOO_LONG', 'reason']])
+        ->and(($this->codes)(($this->reverse)($account, $payment, ['reason' => str_repeat('a', 5001)])->assertUnprocessable()))->toBe([['MAX', 'reason']])
+        ->and(($this->codes)(($this->reverse)($account, $payment, ['reason' => ['a']])->assertUnprocessable()))->toBe([['STRING', 'reason']]);
 
     $this->clock->advance('PT1H');
     $data = ($this->reverse)($account, $payment, ['reason' => "  Valor   digitado\r\nerrado.  "])->assertOk()->json('data');
@@ -321,6 +336,10 @@ test('RN-FIN-007: the due date and the expected method of an installment not pai
     ]);
     $this->patchJson("/api/v1/treatment-plans/{$account['plan_id']}/installments/{$account['installments'][1]['id']}", ['due_date' => '2027-02-10'])
         ->assertUnprocessable()->assertJsonPath('violations.0.field', 'version');
+    expect(($this->codes)(($this->reschedule)($partial, 3, ['version' => 0])->assertUnprocessable()))->toBe([['MIN', 'version']])
+        ->and(($this->codes)(($this->reschedule)($partial, 3, ['version' => 'dois'])->assertUnprocessable()))->toBe([['INTEGER', 'version']])
+        ->and(($this->codes)(($this->reschedule)($partial, 3, ['due_date' => 20270210, 'payment_method' => 3])->assertUnprocessable()))->toEqualCanonicalizing([['STRING', 'due_date'], ['STRING', 'payment_method']])
+        ->and(($this->codes)(($this->reschedule)($partial, 3, ['due_date' => str_repeat('2', 31), 'payment_method' => str_repeat('p', 31)])->assertUnprocessable()))->toEqualCanonicalizing([['MAX', 'due_date'], ['MAX', 'payment_method']]);
 
     $audit = ($this->audits)('receivables.installment_rescheduled')->first();
     expect($audit->subject_id)->toBe($account['installments'][1]['id'])

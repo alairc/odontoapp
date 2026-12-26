@@ -164,3 +164,14 @@ RN-PRO-022 solicitação de exame impressa com clinical.view, CRO/UF lido na hor
 RN-PRO-044 documento impresso traz a clínica, o paciente, o profissional com CRO/UF e "{cidade}, {data}"
 RN-PAC-008 convênio do paciente: tabela de preço ativa da clínica e carteirinha até 30; tabela inativada depois continua
 RN-CAT-014 tabela usada por paciente só é inativada (PRICE_TABLE_IN_USE)
+# Fase 7, TP-1 (TreatmentPlans, orçamento).
+RN-PLA-006 número do plano AAAA-NNN por clínica e ano, nunca reaproveitado
+RN-PLA-010 item copia descrição e valor do catálogo, editáveis sem mudar o catálogo
+RN-PLA-011 quantidade de 1 a 99 e valor unitário a partir de R$ 0,00
+RN-PLA-012 valor do plano = soma dos itens − desconto em R$ ou %, nunca maior que a soma
+RN-PLA-013 dente FDI, região e face estruturados (TOOTH_INVALID)
+RN-PLA-015 rascunho troca de tabela e mantém os valores copiados
+RN-PLA-024 recusa do paciente com motivo opcional fica no histórico
+RN-PLA-040 rascunho descartado pelo responsável ou com plans.delete_any
+RN-IAM-025 responsável edita e descarta o próprio plano com plans.view
+RN-IAM-026 sem plans.change_responsible, Profissional é o responsável e Colaborador não cria

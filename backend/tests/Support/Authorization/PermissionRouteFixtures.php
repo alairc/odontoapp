@@ -37,6 +37,7 @@ use Tests\Support\Isolation\Fixtures\ClinicalNoteAddendumFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
+use Tests\Support\Isolation\Fixtures\CreatePlanFixture;
 use Tests\Support\Isolation\Fixtures\DraftCertificateFixture;
 use Tests\Support\Isolation\Fixtures\DraftPrescriptionFixture;
 use Tests\Support\Isolation\Fixtures\EditWaitlistRequestFixture;
@@ -50,7 +51,9 @@ use Tests\Support\Isolation\Fixtures\IssueCertificateFixture;
 use Tests\Support\Isolation\Fixtures\IssuePrescriptionFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
+use Tests\Support\Isolation\Fixtures\PatientPlansFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\PlanFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionPdfFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionsFixture;
@@ -166,6 +169,12 @@ final class PermissionRouteFixtures
             'POST api/v1/prescriptions/{prescription}/issue' => IssuePrescriptionFixture::class,
             'POST api/v1/prescriptions/{prescription}/annul' => AnnulPrescriptionFixture::class,
             'GET api/v1/prescriptions/{prescription}/pdf' => PrescriptionPdfFixture::class,
+            'GET api/v1/patients/{patient}/treatment-plans' => PatientPlansFixture::class,
+            'POST api/v1/patients/{patient}/treatment-plans' => CreatePlanFixture::class,
+            'GET api/v1/treatment-plans/{plan}' => PlanFixture::class,
+            'PUT api/v1/treatment-plans/{plan}' => PlanFixture::class,
+            'DELETE api/v1/treatment-plans/{plan}' => PlanFixture::class,
+            'POST api/v1/treatment-plans/{plan}/refusal' => PlanFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,

@@ -188,3 +188,15 @@ RN-FIN-004 entrada paga na aprovação
 RN-FIN-005 forma de pagamento prevista por parcela, entre as sete
 RN-FIN-006 de 1 a 24 parcelas
 RN-FIN-020 parcela em atraso: não quitada e vencida antes de hoje
+
+# Fase 7, TP-3 (Receivables, pagamentos, estorno, nota fiscal e inadimplência).
+RN-FIN-007 vencimento e forma de parcela não paga mudam, com payments.manage
+RN-FIN-009 pagamentos exigem payments.manage
+RN-FIN-010 data do pagamento não futura nem anterior à aprovação
+RN-FIN-011 no cartão de crédito, data sugerida é o vencimento
+RN-FIN-012 marca de nota fiscal emitida
+RN-FIN-013 pagamento parcial; acima do saldo é recusado
+RN-FIN-014 estorno do pagamento inteiro, com motivo, sem apagar
+RN-FIN-015 InstallmentPaid e InstallmentPaymentReversed
+RN-FIN-021 valor em aberto e plano quitado
+RN-FIN-022 paciente inadimplente

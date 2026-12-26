@@ -6,8 +6,10 @@ namespace OdontoApp\Receivables\Domain\Accounts;
 
 use DateTimeImmutable;
 use OdontoApp\Receivables\Domain\ValueObject\InstallmentLine;
+use OdontoApp\Receivables\Domain\ValueObject\PaymentReversal;
 use OdontoApp\Shared\Domain\Aggregate\AggregateRoot;
 use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\ValueObject\Money;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
@@ -15,7 +17,10 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * What a patient owes for an approved plan (PRD-006 §3): opened from the
  * approval with its installments, which sum exactly the plan's value
  * (RN-FIN-001, RN-FIN-003). The id is the plan's. With a down payment, the
- * first installment is paid on the approval date (RN-FIN-004).
+ * first installment is paid on the approval date (RN-FIN-004). Then payments
+ * are recorded, partial or whole, and reversed (RN-FIN-010 to RN-FIN-014);
+ * an installment not paid may change its due date and expected method
+ * (RN-FIN-007), and any of them its invoice mark (RN-FIN-012).
  */
 final class PlanAccount extends AggregateRoot
 {
@@ -31,7 +36,7 @@ final class PlanAccount extends AggregateRoot
         private readonly Money $total,
         private readonly DateTimeImmutable $approvedOn,
         private readonly Uuid $approvedBy,
-        private readonly array $installments,
+        private array $installments,
         private readonly DateTimeImmutable $openedAt,
     ) {}
 
@@ -90,7 +95,110 @@ final class PlanAccount extends AggregateRoot
         return $account;
     }
 
-    /** Σ payments of the installments. */
+    /**
+     * Records a payment of an installment (RN-FIN-010, RN-FIN-013): a positive
+     * value up to its balance, paid today or before but not before the
+     * approval; before the due date is fine. Every broken rule at once.
+     *
+     * @throws DomainException INSTALLMENT_NOT_FOUND, or VALIDATION_FAILED with PAYMENT_AMOUNT_INVALID, PAYMENT_EXCEEDS_BALANCE, PAYMENT_DATE_IN_FUTURE or PAYMENT_DATE_BEFORE_APPROVAL
+     */
+    public function recordPayment(Uuid $installmentId, Payment $payment, DateTimeImmutable $today): Installment
+    {
+        $installment = $this->installment($installmentId);
+        $violations = [];
+
+        if (! $payment->amount->isPositive()) {
+            $violations[] = new Violation('PAYMENT_AMOUNT_INVALID', 'Informe um valor maior que zero.', 'amount_cents');
+        } elseif ($payment->amount->greaterThan($installment->balance())) {
+            $violations[] = new Violation('PAYMENT_EXCEEDS_BALANCE', 'O valor é maior que o saldo da parcela.', 'amount_cents');
+        }
+
+        $paidOn = $payment->paidOn->format('Y-m-d');
+
+        if ($paidOn > $today->format('Y-m-d')) {
+            $violations[] = new Violation('PAYMENT_DATE_IN_FUTURE', 'A data do pagamento não pode ser futura.', 'paid_on');
+        } elseif ($paidOn < $this->approvedOn->format('Y-m-d')) {
+            $violations[] = new Violation('PAYMENT_DATE_BEFORE_APPROVAL', 'A data do pagamento não pode ser anterior à aprovação do plano.', 'paid_on');
+        }
+
+        if ($violations !== []) {
+            throw DomainException::businessRule('VALIDATION_FAILED', 'Há dados inválidos. Corrija os campos indicados.', ...$violations);
+        }
+
+        return $this->replace($installment->withPayment($payment));
+    }
+
+    /**
+     * Reverses a whole payment, never deleting it (RN-FIN-014).
+     *
+     * @return array{Installment, Payment} the installment and the payment, both after the reversal
+     *
+     * @throws DomainException PAYMENT_NOT_FOUND or PAYMENT_ALREADY_REVERSED
+     */
+    public function reversePayment(Uuid $paymentId, PaymentReversal $reversal): array
+    {
+        foreach ($this->installments as $installment) {
+            $payment = $installment->payment($paymentId);
+
+            if ($payment === null) {
+                continue;
+            }
+
+            if ($payment->isReversed()) {
+                throw DomainException::conflict('PAYMENT_ALREADY_REVERSED', 'Este pagamento já foi estornado.');
+            }
+
+            $reversed = $payment->reversed($reversal);
+
+            return [$this->replace($installment->withReplacedPayment($reversed)), $reversed];
+        }
+
+        throw DomainException::notFound('PAYMENT_NOT_FOUND', 'Pagamento não encontrado.');
+    }
+
+    /**
+     * Marks whether the invoice of an installment was issued, at any time (RN-FIN-012).
+     *
+     * @throws DomainException INSTALLMENT_NOT_FOUND
+     */
+    public function markInvoice(Uuid $installmentId, bool $issued): Installment
+    {
+        return $this->replace($this->installment($installmentId)->withInvoiceIssued($issued));
+    }
+
+    /**
+     * Changes the due date and the expected method of an installment not paid
+     * (RN-FIN-007); its value only changes by amendment (RN-PLA-033).
+     *
+     * @throws DomainException VERSION_CONFLICT, INSTALLMENT_NOT_FOUND or INSTALLMENT_ALREADY_PAID
+     */
+    public function reschedule(int $seenVersion, Uuid $installmentId, DateTimeImmutable $dueDate, PaymentMethod $method): Installment
+    {
+        $this->assertVersion($seenVersion);
+        $installment = $this->installment($installmentId);
+
+        if ($installment->status() === InstallmentStatus::Paid) {
+            throw DomainException::conflict('INSTALLMENT_ALREADY_PAID', 'Esta parcela já foi paga e não muda mais.');
+        }
+
+        return $this->replace($installment->withLine(new InstallmentLine($installment->line->amount, $dueDate, $method)));
+    }
+
+    /**
+     * @throws DomainException INSTALLMENT_NOT_FOUND
+     */
+    public function installment(Uuid $installmentId): Installment
+    {
+        foreach ($this->installments as $installment) {
+            if ($installment->id->equals($installmentId)) {
+                return $installment;
+            }
+        }
+
+        throw DomainException::notFound('INSTALLMENT_NOT_FOUND', 'Parcela não encontrada.');
+    }
+
+    /** Σ payments of the installments, reversed ones left out. */
     public function paid(): Money
     {
         return Money::sum(...array_map(static fn (Installment $installment): Money => $installment->paid(), $this->installments));
@@ -100,6 +208,22 @@ final class PlanAccount extends AggregateRoot
     public function openAmount(): Money
     {
         return $this->total->subtract($this->paid());
+    }
+
+    /** Nothing left to pay (RN-FIN-021). */
+    public function isSettled(): bool
+    {
+        return ! $this->openAmount()->isPositive();
+    }
+
+    /**
+     * The installments overdue today in the clinic (RN-FIN-020).
+     *
+     * @return list<Installment>
+     */
+    public function overdue(DateTimeImmutable $today): array
+    {
+        return array_values(array_filter($this->installments, static fn (Installment $installment): bool => $installment->isOverdue($today)));
     }
 
     public function id(): Uuid
@@ -151,5 +275,15 @@ final class PlanAccount extends AggregateRoot
     public function openedAt(): DateTimeImmutable
     {
         return $this->openedAt;
+    }
+
+    private function replace(Installment $changed): Installment
+    {
+        $this->installments = array_map(
+            static fn (Installment $installment): Installment => $installment->id->equals($changed->id) ? $changed : $installment,
+            $this->installments,
+        );
+
+        return $changed;
     }
 }

@@ -6,13 +6,15 @@ namespace OdontoApp\Receivables\Infrastructure\Persistence;
 
 use DateTimeImmutable;
 use Illuminate\Database\DatabaseManager;
-use LogicException;
 use OdontoApp\Receivables\Domain\Accounts\Installment;
 use OdontoApp\Receivables\Domain\Accounts\Payment;
 use OdontoApp\Receivables\Domain\Accounts\PaymentMethod;
 use OdontoApp\Receivables\Domain\Accounts\PlanAccount;
 use OdontoApp\Receivables\Domain\Accounts\PlanAccountRepository;
 use OdontoApp\Receivables\Domain\ValueObject\InstallmentLine;
+use OdontoApp\Receivables\Domain\ValueObject\PaymentReversal;
+use OdontoApp\Receivables\Domain\ValueObject\ReversalReason;
+use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Money;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
@@ -36,17 +38,40 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
 
     public function find(Uuid $planId): ?PlanAccount
     {
-        $connection = $this->db->connection();
-        $row = $connection->table(self::ACCOUNTS)->where('plan_id', $planId->value)->first();
+        $row = $this->db->connection()->table(self::ACCOUNTS)->where('plan_id', $planId->value)->first();
 
-        if (! $row instanceof stdClass) {
-            return null;
+        return $row instanceof stdClass ? ($this->restoreAll([$row])[0] ?? null) : null;
+    }
+
+    public function ofPatient(Uuid $patientId): array
+    {
+        $rows = $this->db->connection()->table(self::ACCOUNTS)
+            ->where('patient_id', $patientId->value)
+            ->orderBy('approved_on')
+            ->orderBy('plan_number')
+            ->get()
+            ->all();
+
+        /** @var list<stdClass> $rows */
+        return $this->restoreAll($rows);
+    }
+
+    /**
+     * @param  list<stdClass>  $rows
+     * @return list<PlanAccount>
+     */
+    private function restoreAll(array $rows): array
+    {
+        if ($rows === []) {
+            return [];
         }
 
-        $rows = $connection->table(self::INSTALLMENTS)->where('plan_id', $planId->value)->orderBy('number')->get();
+        $connection = $this->db->connection();
+        $planIds = array_map(static fn (stdClass $row): string => (string) $row->plan_id, $rows);
+        $installmentRows = $connection->table(self::INSTALLMENTS)->whereIn('plan_id', $planIds)->orderBy('number')->get();
         $ids = [];
 
-        foreach ($rows as $installment) {
+        foreach ($installmentRows as $installment) {
             /** @var stdClass $installment */
             $ids[] = (string) $installment->installment_id;
         }
@@ -62,14 +87,19 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
                 PaymentMethod::from((string) $payment->payment_method),
                 new Uuid((string) $payment->recorded_by),
                 Timestamp::parse((string) $payment->recorded_at),
+                $payment->reversed_by === null ? null : new PaymentReversal(
+                    new Uuid((string) $payment->reversed_by),
+                    Timestamp::parse((string) $payment->reversed_at),
+                    new ReversalReason((string) $payment->reversal_reason),
+                ),
             );
         }
 
         $installments = [];
 
-        foreach ($rows as $installment) {
+        foreach ($installmentRows as $installment) {
             /** @var stdClass $installment */
-            $installments[] = new Installment(
+            $installments[(string) $installment->plan_id][] = new Installment(
                 new Uuid((string) $installment->installment_id),
                 (int) $installment->number,
                 new InstallmentLine(new Money((int) $installment->amount_cents), $this->date((string) $installment->due_date), PaymentMethod::from((string) $installment->payment_method)),
@@ -78,7 +108,7 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
             );
         }
 
-        return PlanAccount::restore(
+        return array_map(fn (stdClass $row): PlanAccount => PlanAccount::restore(
             new Uuid((string) $row->plan_id),
             new Uuid((string) $row->clinic_id),
             new Uuid((string) $row->patient_id),
@@ -87,32 +117,40 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
             new Money((int) $row->total_cents),
             $this->date((string) $row->approved_on),
             new Uuid((string) $row->approved_by),
-            $installments,
+            $installments[(string) $row->plan_id] ?? [],
             Timestamp::parse((string) $row->opened_at),
             (int) $row->version,
-        );
+        ), $rows);
     }
 
-    public function add(PlanAccount $account): void
+    public function save(PlanAccount $account): void
     {
-        if ($account->version() !== 0) {
-            throw new LogicException('Only a new account is added; changes to an account come with TP-3.');
-        }
-
         $connection = $this->db->connection();
         $clinic = $account->clinicId()->value;
-        $connection->table(self::ACCOUNTS)->insert([
-            'plan_id' => $account->id()->value,
-            'clinic_id' => $clinic,
-            'patient_id' => $account->patientId()->value,
-            'plan_number' => $account->planNumber(),
-            'responsible_id' => $account->responsibleId()->value,
-            'total_cents' => $account->total()->cents,
-            'approved_on' => $account->approvedOn()->format('Y-m-d'),
-            'approved_by' => $account->approvedBy()->value,
-            'opened_at' => Timestamp::of($account->openedAt()),
-            'version' => 1,
-        ]);
+
+        if ($account->version() === 0) {
+            $connection->table(self::ACCOUNTS)->insert([
+                'plan_id' => $account->id()->value,
+                'clinic_id' => $clinic,
+                'patient_id' => $account->patientId()->value,
+                'plan_number' => $account->planNumber(),
+                'responsible_id' => $account->responsibleId()->value,
+                'total_cents' => $account->total()->cents,
+                'approved_on' => $account->approvedOn()->format('Y-m-d'),
+                'approved_by' => $account->approvedBy()->value,
+                'opened_at' => Timestamp::of($account->openedAt()),
+                'version' => 1,
+            ]);
+        } else {
+            $updated = $connection->table(self::ACCOUNTS)
+                ->where('plan_id', $account->id()->value)
+                ->where('version', $account->version())
+                ->update(['version' => $account->version() + 1]);
+
+            if ($updated !== 1) {
+                throw DomainException::conflict('VERSION_CONFLICT', 'Este registro foi alterado por outra pessoa. Recarregue e tente de novo.');
+            }
+        }
 
         $installments = [];
         $payments = [];
@@ -139,14 +177,18 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
                     'payment_method' => $payment->method->value,
                     'recorded_by' => $payment->recordedBy->value,
                     'recorded_at' => Timestamp::of($payment->recordedAt),
+                    'reversed_by' => $payment->reversal?->by->value,
+                    'reversed_at' => Timestamp::ofNullable($payment->reversal?->at),
+                    'reversal_reason' => $payment->reversal?->reason->value,
                 ];
             }
         }
 
-        $connection->table(self::INSTALLMENTS)->insert($installments);
+        /* What a payment was is never rewritten: only its reversal (RN-FIN-014). */
+        $connection->table(self::INSTALLMENTS)->upsert($installments, ['installment_id'], ['amount_cents', 'due_date', 'payment_method', 'invoice_issued']);
 
         if ($payments !== []) {
-            $connection->table(self::PAYMENTS)->insert($payments);
+            $connection->table(self::PAYMENTS)->upsert($payments, ['payment_id'], ['reversed_by', 'reversed_at', 'reversal_reason']);
         }
 
         $account->markPersisted();

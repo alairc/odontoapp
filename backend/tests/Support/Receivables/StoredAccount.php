@@ -14,15 +14,19 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use Tests\Support\Scheduling\AppointmentInput;
 use Tests\Support\Tenancy\InTenant;
 
-/** The account of an approved plan stored straight through the repository: R$ 300,00 in 3 installments by PIX. */
+/**
+ * The account of an approved plan stored straight through the repository:
+ * R$ 300,00 in 3 installments by PIX, approved today, the first one paid with
+ * a down payment.
+ */
 final class StoredAccount
 {
-    public static function open(Uuid $clinicId, Uuid $approvedBy, ?Uuid $patientId = null): Uuid
+    public static function open(Uuid $clinicId, Uuid $approvedBy, ?Uuid $patientId = null, bool $downPayment = false): Uuid
     {
         $clock = app(Clock::class);
         $patient = $patientId ?? AppointmentInput::patient($clinicId);
 
-        return InTenant::run($clinicId, static function () use ($clock, $clinicId, $patient, $approvedBy): Uuid {
+        return InTenant::run($clinicId, static function () use ($clock, $clinicId, $patient, $approvedBy, $downPayment): Uuid {
             $total = new Money(30000);
             $account = PlanAccount::open(
                 Uuid::generate($clock),
@@ -34,13 +38,31 @@ final class StoredAccount
                 $clock->today(),
                 $approvedBy,
                 InstallmentSchedule::propose($total, 3, $clock->today(), PaymentMethod::Pix),
-                false,
+                $downPayment,
                 static fn (): Uuid => Uuid::generate($clock),
                 $clock->now(),
             );
-            app(PlanAccountRepository::class)->add($account);
+            app(PlanAccountRepository::class)->save($account);
 
             return $account->id();
         });
+    }
+
+    /** The stored account, as the repository reads it. */
+    public static function find(Uuid $clinicId, Uuid $planId): PlanAccount
+    {
+        return InTenant::run($clinicId, static function () use ($planId): PlanAccount {
+            $account = app(PlanAccountRepository::class)->find($planId);
+            expect($account)->toBeInstanceOf(PlanAccount::class);
+
+            /** @var PlanAccount $account */
+            return $account;
+        });
+    }
+
+    /** The id of an installment of the account, by number. */
+    public static function installment(Uuid $clinicId, Uuid $planId, int $number): string
+    {
+        return self::find($clinicId, $planId)->installments()[$number - 1]->id->value;
     }
 }

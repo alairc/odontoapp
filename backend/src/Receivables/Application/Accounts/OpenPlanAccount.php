@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\Receivables\Application\Accounts;
 
 use DateTimeImmutable;
+use OdontoApp\Receivables\Application\Payments\PaymentEvents;
 use OdontoApp\Receivables\Domain\Accounts\PaymentMethod;
 use OdontoApp\Receivables\Domain\Accounts\PlanAccount;
 use OdontoApp\Receivables\Domain\Accounts\PlanAccountRepository;
@@ -12,6 +13,7 @@ use OdontoApp\Receivables\Domain\ValueObject\InstallmentLine;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
 use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
+use OdontoApp\Shared\Application\Messaging\EventPublisher;
 use OdontoApp\Shared\Application\Messaging\IntegrationEventConsumer;
 use OdontoApp\Shared\Application\Messaging\IntegrationMessage;
 use OdontoApp\Shared\Domain\Time\Clock;
@@ -22,7 +24,8 @@ use UnexpectedValueException;
 /**
  * On treatment_plans.plan_approved.v1, opens the plan's account with the
  * installments confirmed on approval (RN-PLA-021, RN-FIN-001 to RN-FIN-006),
- * the first one paid when there was a down payment (RN-FIN-004). The
+ * the first one paid when there was a down payment (RN-FIN-004), which also
+ * goes out as receivables.installment_paid.v1 (RN-FIN-015). The
  * InboxGuard runs it once per event (CA-FIN-004); a plan that already has its
  * account is left as it is.
  */
@@ -32,6 +35,8 @@ final readonly class OpenPlanAccount implements IntegrationEventConsumer
     public function __construct(
         private PlanAccountRepository $accounts,
         private AuditTrail $audit,
+        private EventPublisher $events,
+        private PaymentEvents $paymentEvents,
         private Clock $clock,
     ) {}
 
@@ -74,7 +79,7 @@ final readonly class OpenPlanAccount implements IntegrationEventConsumer
             fn (): Uuid => Uuid::generate($this->clock),
             $this->clock->now(),
         );
-        $this->accounts->add($account);
+        $this->accounts->save($account);
 
         if ($downPayment) {
             $first = $account->installments()[0];
@@ -83,6 +88,7 @@ final readonly class OpenPlanAccount implements IntegrationEventConsumer
                 'amount_cents' => $first->line->amount->cents,
                 'payment_method' => $first->line->method->value,
             ]));
+            $this->events->publish($this->paymentEvents->paid($account, $first, $first->payments[0]));
         }
     }
 

@@ -13,6 +13,7 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\ItemCancellation;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanApproval;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanNumber;
+use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanRefund;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
 
 /**
@@ -32,6 +33,9 @@ use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
  * or cancelled, or by closing the treatment with a reason, which cancels the
  * pending items and keeps the value (RN-PLA-027). Undoing a unit of a plan
  * concluded by itself opens it again (T-290).
+ *
+ * An approved plan is never deleted: it is cancelled with a reason, and what
+ * was paid splits between refund and retention (RN-PLA-040, RN-PLA-041).
  */
 final class TreatmentPlan extends AggregateRoot
 {
@@ -56,6 +60,7 @@ final class TreatmentPlan extends AggregateRoot
         private ?Money $frozenDiscount,
         private array $executions,
         private ?PlanText $closureReason,
+        private ?PlanRefund $refund,
         private readonly Uuid $createdBy,
         private readonly DateTimeImmutable $createdAt,
         private Uuid $updatedBy,
@@ -73,7 +78,7 @@ final class TreatmentPlan extends AggregateRoot
     {
         self::check($terms, $items);
 
-        return new self($id, $clinicId, $patientId, $number, $terms, $items, PlanStatus::Draft, null, null, null, null, null, [], null, $by, $at, $by, $at);
+        return new self($id, $clinicId, $patientId, $number, $terms, $items, PlanStatus::Draft, null, null, null, null, null, [], null, null, $by, $at, $by, $at);
     }
 
     /**
@@ -95,13 +100,14 @@ final class TreatmentPlan extends AggregateRoot
         ?Money $frozenDiscount,
         array $executions,
         ?PlanText $closureReason,
+        ?PlanRefund $refund,
         Uuid $createdBy,
         DateTimeImmutable $createdAt,
         Uuid $updatedBy,
         DateTimeImmutable $updatedAt,
         int $version,
     ): self {
-        $plan = new self($id, $clinicId, $patientId, $number, $terms, $items, $status, $refusalReason, $closedBy, $closedAt, $approval, $frozenDiscount, $executions, $closureReason, $createdBy, $createdAt, $updatedBy, $updatedAt);
+        $plan = new self($id, $clinicId, $patientId, $number, $terms, $items, $status, $refusalReason, $closedBy, $closedAt, $approval, $frozenDiscount, $executions, $closureReason, $refund, $createdBy, $createdAt, $updatedBy, $updatedAt);
         $plan->restoreVersion($version);
 
         return $plan;
@@ -169,11 +175,16 @@ final class TreatmentPlan extends AggregateRoot
      * The clinic gives up the budget, as created by mistake (RN-PLA-024,
      * RN-PLA-040). Its number is not reused (RN-PLA-006).
      *
-     * @throws DomainException VERSION_CONFLICT or PLAN_NOT_DRAFT
+     * @throws DomainException VERSION_CONFLICT, PLAN_APPROVED_CANNOT_BE_DELETED or PLAN_NOT_DRAFT
      */
     public function discard(int $seenVersion, Uuid $by, DateTimeImmutable $at): void
     {
         $this->assertVersion($seenVersion);
+
+        if ($this->isUnderway()) {
+            throw DomainException::businessRule('PLAN_APPROVED_CANNOT_BE_DELETED', 'Plano aprovado não é excluído: cancele-o informando o motivo.');
+        }
+
         $this->assertDraft();
 
         $this->status = PlanStatus::Discarded;
@@ -322,6 +333,24 @@ final class TreatmentPlan extends AggregateRoot
     }
 
     /**
+     * Cancels an approved or concluded plan with a reason (RN-PLA-040); what
+     * was paid splits between refund and retention (RN-PLA-041). The
+     * financial module cancels the installments not settled.
+     *
+     * @throws DomainException VERSION_CONFLICT or PLAN_NOT_APPROVED
+     */
+    public function cancel(int $seenVersion, PlanText $reason, PlanRefund $refund, Uuid $by, DateTimeImmutable $at): void
+    {
+        $this->assertVersion($seenVersion);
+        $this->assertUnderway();
+
+        $this->status = PlanStatus::Cancelled;
+        $this->closureReason = $reason;
+        $this->refund = $refund;
+        $this->close($by, $at);
+    }
+
+    /**
      * Execution, amendment and cancellation are of an approved plan, concluded included.
      *
      * @throws DomainException PLAN_NOT_APPROVED
@@ -460,10 +489,16 @@ final class TreatmentPlan extends AggregateRoot
         return $this->executions;
     }
 
-    /** Why the treatment was closed (RN-PLA-027). */
+    /** Why the treatment was closed (RN-PLA-027) or the plan cancelled (RN-PLA-040). */
     public function closureReason(): ?PlanText
     {
         return $this->closureReason;
+    }
+
+    /** The refund and the retention of a cancelled plan (RN-PLA-041). */
+    public function refund(): ?PlanRefund
+    {
+        return $this->refund;
     }
 
     /** The discount amount fixed on approval; null for a draft. */

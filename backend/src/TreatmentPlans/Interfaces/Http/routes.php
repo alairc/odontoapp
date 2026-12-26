@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\ApprovePlanController;
+use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\CancelPlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\ChangePlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\CloseTreatmentController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\CreatePlanController;
@@ -29,4 +30,5 @@ Route::middleware('auth')->group(function (): void {
     Route::post('treatment-plans/{plan}/items/{item}/executions', PerformUnitController::class);
     Route::delete('treatment-plans/{plan}/executions/{execution}', UndoUnitController::class);
     Route::post('treatment-plans/{plan}/closure', CloseTreatmentController::class);
+    Route::post('treatment-plans/{plan}/cancellation', CancelPlanController::class);
 });

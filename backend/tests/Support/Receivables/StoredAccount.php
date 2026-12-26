@@ -17,19 +17,19 @@ use Tests\Support\Tenancy\InTenant;
 /**
  * The account of an approved plan stored straight through the repository:
  * R$ 300,00 in 3 installments by PIX, approved today; with a down payment,
- * the first one is paid.
+ * the first one is paid. The plan id is new unless given.
  */
 final class StoredAccount
 {
-    public static function open(Uuid $clinicId, Uuid $approvedBy, ?Uuid $patientId = null, bool $downPayment = false): Uuid
+    public static function open(Uuid $clinicId, Uuid $approvedBy, ?Uuid $patientId = null, bool $downPayment = false, ?Uuid $planId = null): Uuid
     {
         $clock = app(Clock::class);
         $patient = $patientId ?? AppointmentInput::patient($clinicId);
 
-        return InTenant::run($clinicId, static function () use ($clock, $clinicId, $patient, $approvedBy, $downPayment): Uuid {
+        return InTenant::run($clinicId, static function () use ($clock, $clinicId, $patient, $approvedBy, $downPayment, $planId): Uuid {
             $total = new Money(30000);
             $account = PlanAccount::open(
-                Uuid::generate($clock),
+                $planId ?? Uuid::generate($clock),
                 $clinicId,
                 $patient,
                 $clock->now()->format('Y').'-001',

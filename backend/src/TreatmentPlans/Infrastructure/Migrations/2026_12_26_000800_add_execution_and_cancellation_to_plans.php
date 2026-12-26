@@ -57,7 +57,7 @@ return new class extends Migration
 
         DB::statement('CREATE TABLE treatment.plan_item_executions (
             execution_id uuid PRIMARY KEY,
-            recorded_order bigint GENERATED ALWAYS AS IDENTITY,
+            position integer NOT NULL,
             clinic_id uuid NOT NULL,
             plan_id uuid NOT NULL REFERENCES treatment.plans (plan_id),
             item_id uuid NOT NULL REFERENCES treatment.plan_items (item_id),
@@ -67,7 +67,8 @@ return new class extends Migration
             recorded_at timestamptz NOT NULL,
             undone_by uuid NULL,
             undone_at timestamptz NULL,
-            CONSTRAINT plan_item_executions_undone_check CHECK ((undone_by IS NULL) = (undone_at IS NULL))
+            CONSTRAINT plan_item_executions_undone_check CHECK ((undone_by IS NULL) = (undone_at IS NULL)),
+            CONSTRAINT plan_item_executions_position_unique UNIQUE (plan_id, position)
         )');
         DB::statement('CREATE INDEX plan_item_executions_plan_index ON treatment.plan_item_executions (clinic_id, plan_id)');
 

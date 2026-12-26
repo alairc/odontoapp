@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\Receivables\Domain\Accounts;
 
 use DateTimeImmutable;
+use OdontoApp\Receivables\Domain\ValueObject\AccountCancellation;
 use OdontoApp\Receivables\Domain\ValueObject\InstallmentLine;
 use OdontoApp\Receivables\Domain\ValueObject\PaymentReversal;
 use OdontoApp\Shared\Domain\Aggregate\AggregateRoot;
@@ -21,6 +22,10 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * are recorded, partial or whole, and reversed (RN-FIN-010 to RN-FIN-014);
  * an installment not paid may change its due date and expected method
  * (RN-FIN-007), and any of them its invoice mark (RN-FIN-012).
+ *
+ * Cancelling the plan cancels the installments not settled and keeps the
+ * paid ones (RN-PLA-040): nothing is left open, and payments no longer
+ * change (T-291).
  */
 final class PlanAccount extends AggregateRoot
 {
@@ -39,6 +44,7 @@ final class PlanAccount extends AggregateRoot
         private readonly Uuid $approvedBy,
         private array $installments,
         private readonly DateTimeImmutable $openedAt,
+        private ?AccountCancellation $cancellation = null,
     ) {}
 
     /**
@@ -90,9 +96,10 @@ final class PlanAccount extends AggregateRoot
         Uuid $approvedBy,
         array $installments,
         DateTimeImmutable $openedAt,
+        ?AccountCancellation $cancellation,
         int $version,
     ): self {
-        $account = new self($planId, $clinicId, $patientId, $planNumber, $responsibleId, $priceTableId, $total, $approvedOn, $approvedBy, $installments, $openedAt);
+        $account = new self($planId, $clinicId, $patientId, $planNumber, $responsibleId, $priceTableId, $total, $approvedOn, $approvedBy, $installments, $openedAt, $cancellation);
         $account->restoreVersion($version);
 
         return $account;
@@ -103,10 +110,11 @@ final class PlanAccount extends AggregateRoot
      * value up to its balance, paid today or before but not before the
      * approval; before the due date is fine. Every broken rule at once.
      *
-     * @throws DomainException INSTALLMENT_NOT_FOUND, or VALIDATION_FAILED with PAYMENT_AMOUNT_INVALID, PAYMENT_EXCEEDS_BALANCE, PAYMENT_DATE_IN_FUTURE or PAYMENT_DATE_BEFORE_APPROVAL
+     * @throws DomainException ACCOUNT_CANCELLED, INSTALLMENT_NOT_FOUND, or VALIDATION_FAILED with PAYMENT_AMOUNT_INVALID, PAYMENT_EXCEEDS_BALANCE, PAYMENT_DATE_IN_FUTURE or PAYMENT_DATE_BEFORE_APPROVAL
      */
     public function recordPayment(Uuid $installmentId, Payment $payment, DateTimeImmutable $today): Installment
     {
+        $this->assertNotCancelled();
         $installment = $this->installment($installmentId);
         $violations = [];
 
@@ -136,10 +144,12 @@ final class PlanAccount extends AggregateRoot
      *
      * @return array{Installment, Payment} the installment and the payment, both after the reversal
      *
-     * @throws DomainException PAYMENT_NOT_FOUND or PAYMENT_ALREADY_REVERSED
+     * @throws DomainException ACCOUNT_CANCELLED, PAYMENT_NOT_FOUND or PAYMENT_ALREADY_REVERSED
      */
     public function reversePayment(Uuid $paymentId, PaymentReversal $reversal): array
     {
+        $this->assertNotCancelled();
+
         foreach ($this->installments as $installment) {
             $payment = $installment->payment($paymentId);
 
@@ -173,11 +183,12 @@ final class PlanAccount extends AggregateRoot
      * Changes the due date and the expected method of an installment not paid
      * (RN-FIN-007); its value only changes by amendment (RN-PLA-033).
      *
-     * @throws DomainException VERSION_CONFLICT, INSTALLMENT_NOT_FOUND or INSTALLMENT_ALREADY_PAID
+     * @throws DomainException VERSION_CONFLICT, ACCOUNT_CANCELLED, INSTALLMENT_NOT_FOUND or INSTALLMENT_ALREADY_PAID
      */
     public function reschedule(int $seenVersion, Uuid $installmentId, DateTimeImmutable $dueDate, PaymentMethod $method): Installment
     {
         $this->assertVersion($seenVersion);
+        $this->assertNotCancelled();
         $installment = $this->installment($installmentId);
 
         if ($installment->status() === InstallmentStatus::Paid) {
@@ -185,6 +196,46 @@ final class PlanAccount extends AggregateRoot
         }
 
         return $this->replace($installment->withLine(new InstallmentLine($installment->line->amount, $dueDate, $method)));
+    }
+
+    /**
+     * The plan was cancelled (RN-PLA-040): the installments not settled are
+     * cancelled, the paid ones stay. A second time changes nothing (rule 6).
+     *
+     * @return list<Installment> the installments cancelled now
+     */
+    public function cancel(AccountCancellation $cancellation): array
+    {
+        if ($this->cancellation !== null) {
+            return [];
+        }
+
+        $cancelled = [];
+
+        foreach ($this->installments as $n => $installment) {
+            if ($installment->balance()->isPositive()) {
+                $this->installments[$n] = $cancelled[] = $installment->withCancellation();
+            }
+        }
+
+        $this->cancellation = $cancellation;
+
+        return $cancelled;
+    }
+
+    /**
+     * @throws DomainException ACCOUNT_CANCELLED
+     */
+    public function assertNotCancelled(): void
+    {
+        if ($this->cancellation !== null) {
+            throw DomainException::conflict('ACCOUNT_CANCELLED', 'O plano foi cancelado e as parcelas não mudam mais.');
+        }
+    }
+
+    public function cancellation(): ?AccountCancellation
+    {
+        return $this->cancellation;
     }
 
     /**
@@ -207,16 +258,16 @@ final class PlanAccount extends AggregateRoot
         return Money::sum(...array_map(static fn (Installment $installment): Money => $installment->paid(), $this->installments));
     }
 
-    /** The plan's value less what was paid (RN-FIN-021). */
+    /** The plan's value less what was paid (RN-FIN-021); nothing once cancelled (RN-PLA-040). */
     public function openAmount(): Money
     {
-        return $this->total->subtract($this->paid());
+        return $this->cancellation === null ? $this->total->subtract($this->paid()) : Money::zero();
     }
 
-    /** Nothing left to pay (RN-FIN-021). */
+    /** Nothing left to pay (RN-FIN-021); a cancelled plan is not settled (RN-PLA-023). */
     public function isSettled(): bool
     {
-        return ! $this->openAmount()->isPositive();
+        return $this->cancellation === null && ! $this->openAmount()->isPositive();
     }
 
     /**

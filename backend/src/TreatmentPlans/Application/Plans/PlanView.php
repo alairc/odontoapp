@@ -16,7 +16,8 @@ use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlan;
  * or region, the values in cents (RN-PLA-012), the validity with the
  * "expired" mark of a draft (RN-PLA-026), the refusal or discard, the
  * approval with its payment terms (RN-PLA-021), the execution of each item
- * by unit (RN-PLA-014), the conclusion (RN-PLA-027), and what the user may do
+ * by unit (RN-PLA-014), the conclusion (RN-PLA-027), the cancellation with
+ * refund and retention (RN-PLA-040, RN-PLA-041), and what the user may do
  * with it: may_edit also means may approve or refuse (RN-PLA-025).
  *
  * @phpstan-type ExecutionData array{id: string, performed_on: string, professional_id: string, professional_name: string|null, recorded_by: string, recorded_by_name: string|null, recorded_at: string, undone: bool, undone_by: string|null, undone_by_name: string|null, undone_at: string|null}
@@ -58,6 +59,7 @@ use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlan;
  *     refusal: array{reason: string|null, by: string, by_name: string|null, at: string}|null,
  *     approval: array{by: string, by_name: string|null, at: string, payment_method: string, installments_count: int, down_payment: bool}|null,
  *     conclusion: array{reason: string|null, by: string, by_name: string|null, at: string}|null,
+ *     cancellation: array{reason: string|null, by: string, by_name: string|null, at: string, refund_cents: int, refunded_on: string|null, refund_method: string|null, retained_cents: int, retention_reason: string|null}|null,
  *     created_by: string,
  *     created_by_name: string|null,
  *     created_at: string,
@@ -66,6 +68,7 @@ use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlan;
  *     may_discard: bool,
  *     may_execute: bool,
  *     may_close: bool,
+ *     may_cancel: bool,
  *     version: int
  * }
  */
@@ -87,6 +90,7 @@ final class PlanView
         $validUntil = $plan->validUntil();
         $discount = $terms->discount;
         $approval = $plan->approval();
+        $refund = $plan->refund();
 
         return [
             'id' => $plan->id()->value,
@@ -127,6 +131,17 @@ final class PlanView
                 'by_name' => $names[$closedBy->value] ?? null,
                 'at' => $local($closedAt),
             ],
+            'cancellation' => $plan->status() !== PlanStatus::Cancelled || $closedBy === null || $closedAt === null || $refund === null ? null : [
+                'reason' => $plan->closureReason()?->value,
+                'by' => $closedBy->value,
+                'by_name' => $names[$closedBy->value] ?? null,
+                'at' => $local($closedAt),
+                'refund_cents' => $refund->refund->cents,
+                'refunded_on' => $refund->refundedOn?->format('Y-m-d'),
+                'refund_method' => $refund->method,
+                'retained_cents' => $refund->retained->cents,
+                'retention_reason' => $refund->retentionReason?->value,
+            ],
             'created_by' => $plan->createdBy()->value,
             'created_by_name' => $names[$plan->createdBy()->value] ?? null,
             'created_at' => $local($plan->createdAt()),
@@ -135,6 +150,7 @@ final class PlanView
             'may_discard' => $plan->isDraft() && $mayDiscard,
             'may_execute' => $plan->isUnderway() && $mayEdit,
             'may_close' => $plan->status() === PlanStatus::Approved && $mayEdit,
+            'may_cancel' => $plan->isUnderway() && $mayDiscard,
             'version' => $plan->version(),
         ];
     }

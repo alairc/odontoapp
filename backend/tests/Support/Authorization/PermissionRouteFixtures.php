@@ -30,6 +30,7 @@ use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
 use Tests\Support\Isolation\Fixtures\ApprovalFixture;
+use Tests\Support\Isolation\Fixtures\CancellationFixture;
 use Tests\Support\Isolation\Fixtures\CertificateFixture;
 use Tests\Support\Isolation\Fixtures\CertificatePdfFixture;
 use Tests\Support\Isolation\Fixtures\CertificatesFixture;
@@ -191,6 +192,7 @@ final class PermissionRouteFixtures
             'POST api/v1/treatment-plans/{plan}/items/{item}/executions' => PerformUnitFixture::class,
             'DELETE api/v1/treatment-plans/{plan}/executions/{execution}' => UndoUnitFixture::class,
             'POST api/v1/treatment-plans/{plan}/closure' => ClosureFixture::class,
+            'POST api/v1/treatment-plans/{plan}/cancellation' => CancellationFixture::class,
             'GET api/v1/treatment-plans/{plan}/installments' => PlanInstallmentsFixture::class,
             'PATCH api/v1/treatment-plans/{plan}/installments/{installment}' => RescheduleFixture::class,
             'PUT api/v1/treatment-plans/{plan}/installments/{installment}/invoice' => InvoiceFixture::class,

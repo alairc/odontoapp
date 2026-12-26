@@ -13,6 +13,8 @@ use stdClass;
  * The list of accounts in one SQL text with every filter optional, through
  * bindings only (S-03): each account sums its installments and its payments
  * not reversed (RN-FIN-013, RN-FIN-014, RN-FIN-021) under RLS (ADR-0004).
+ * The account of a cancelled plan leaves the list, like a removed patient's
+ * (RN-PLA-040, T-291).
  */
 final readonly class PostgresAccountsList implements AccountsList
 {
@@ -38,7 +40,7 @@ final readonly class PostgresAccountsList implements AccountsList
                         WHERE p.installment_id = i.installment_id AND p.reversed_at IS NULL), 0) AS balance
                 FROM receivables.installments i
             ) l ON l.plan_id = a.plan_id
-            WHERE NOT a.patient_removed
+            WHERE NOT a.patient_removed AND a.cancelled_on IS NULL
                 AND (CAST(? AS uuid) IS NULL OR a.patient_id = CAST(? AS uuid))
                 AND (CAST(? AS text) IS NULL OR position(CAST(? AS text) IN a.plan_number) > 0)
                 AND (CAST(? AS uuid) IS NULL OR a.price_table_id = CAST(? AS uuid))

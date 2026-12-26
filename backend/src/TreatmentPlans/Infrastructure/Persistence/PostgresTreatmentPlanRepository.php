@@ -21,6 +21,7 @@ use OdontoApp\TreatmentPlans\Domain\ValueObject\Discount;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\ItemCancellation;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanApproval;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanNumber;
+use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanRefund;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\Quantity;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\ToothSelection;
@@ -34,7 +35,8 @@ use UnexpectedValueException;
  * discarded one. On each save the items left out of a draft are deleted and
  * the others upserted in the order typed (the position is a deferred unique
  * key); an approved plan never leaves an item out, it cancels it. Executions
- * are inserted once and then only marked undone.
+ * are inserted once, at their position in the plan, and then only marked
+ * undone.
  */
 final readonly class PostgresTreatmentPlanRepository implements TreatmentPlanRepository
 {
@@ -66,6 +68,7 @@ final readonly class PostgresTreatmentPlanRepository implements TreatmentPlanRep
     {
         $terms = $plan->terms();
         $approval = $plan->approval();
+        $refund = $plan->refund();
         $row = [
             'responsible_id' => $terms->responsibleId->value,
             'price_table_id' => $terms->priceTableId->value,
@@ -85,6 +88,11 @@ final readonly class PostgresTreatmentPlanRepository implements TreatmentPlanRep
             'down_payment' => $approval?->downPayment,
             'frozen_discount_cents' => $plan->frozenDiscount()?->cents,
             'closure_reason' => $plan->closureReason()?->value,
+            'refund_cents' => $refund?->refund->cents,
+            'refund_on' => $refund?->refundedOn?->format('Y-m-d'),
+            'refund_method' => $refund?->method,
+            'retained_cents' => $refund?->retained->cents,
+            'retention_reason' => $refund?->retentionReason?->value,
             'updated_by' => $plan->updatedBy()->value,
             'updated_at' => Timestamp::of($plan->updatedAt()),
         ];
@@ -144,9 +152,10 @@ final readonly class PostgresTreatmentPlanRepository implements TreatmentPlanRep
 
         $executions = [];
 
-        foreach ($plan->executions() as $execution) {
+        foreach ($plan->executions() as $position => $execution) {
             $executions[] = [
                 'execution_id' => $execution->id->value,
+                'position' => $position,
                 'clinic_id' => $plan->clinicId()->value,
                 'plan_id' => $plan->id()->value,
                 'item_id' => $execution->itemId->value,
@@ -261,7 +270,7 @@ final readonly class PostgresTreatmentPlanRepository implements TreatmentPlanRep
 
         $rows = $this->db->connection()->table(self::EXECUTIONS)
             ->whereIn('plan_id', $planIds)
-            ->orderBy('recorded_order')
+            ->orderBy('position')
             ->get();
 
         $executions = [];
@@ -330,6 +339,13 @@ final readonly class PostgresTreatmentPlanRepository implements TreatmentPlanRep
             $row->frozen_discount_cents === null ? null : new Money((int) $row->frozen_discount_cents),
             $executions,
             PlanText::reason($row->closure_reason === null ? null : (string) $row->closure_reason),
+            $row->refund_cents === null ? null : new PlanRefund(
+                new Money((int) $row->refund_cents),
+                $row->refund_on === null ? null : $this->date((string) $row->refund_on),
+                $row->refund_method === null ? null : (string) $row->refund_method,
+                new Money((int) $row->retained_cents),
+                PlanText::reason($row->retention_reason === null ? null : (string) $row->retention_reason),
+            ),
             new Uuid((string) $row->created_by),
             Timestamp::parse((string) $row->created_at),
             new Uuid((string) $row->updated_by),

@@ -11,6 +11,7 @@ use OdontoApp\Receivables\Domain\Accounts\Payment;
 use OdontoApp\Receivables\Domain\Accounts\PaymentMethod;
 use OdontoApp\Receivables\Domain\Accounts\PlanAccount;
 use OdontoApp\Receivables\Domain\Accounts\PlanAccountRepository;
+use OdontoApp\Receivables\Domain\ValueObject\AccountCancellation;
 use OdontoApp\Receivables\Domain\ValueObject\InstallmentLine;
 use OdontoApp\Receivables\Domain\ValueObject\PaymentReversal;
 use OdontoApp\Receivables\Domain\ValueObject\ReversalReason;
@@ -105,6 +106,7 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
                 new InstallmentLine(new Money((int) $installment->amount_cents), $this->date((string) $installment->due_date), PaymentMethod::from((string) $installment->payment_method)),
                 (bool) $installment->invoice_issued,
                 $payments[(string) $installment->installment_id] ?? [],
+                (bool) $installment->cancelled,
             );
         }
 
@@ -120,6 +122,12 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
             new Uuid((string) $row->approved_by),
             $installments[(string) $row->plan_id] ?? [],
             Timestamp::parse((string) $row->opened_at),
+            $row->cancelled_on === null ? null : new AccountCancellation(
+                $this->date((string) $row->cancelled_on),
+                new Uuid((string) $row->cancelled_by),
+                new Money((int) $row->refund_cents),
+                new Money((int) $row->retained_cents),
+            ),
             (int) $row->version,
         ), $rows);
     }
@@ -128,6 +136,14 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
     {
         $connection = $this->db->connection();
         $clinic = $account->clinicId()->value;
+        $cancellation = $account->cancellation();
+        $changing = [
+            'total_cents' => $account->total()->cents,
+            'cancelled_on' => $cancellation?->cancelledOn->format('Y-m-d'),
+            'cancelled_by' => $cancellation?->by->value,
+            'refund_cents' => $cancellation?->refund->cents,
+            'retained_cents' => $cancellation?->retained->cents,
+        ];
 
         if ($account->version() === 0) {
             $connection->table(self::ACCOUNTS)->insert([
@@ -137,7 +153,7 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
                 'plan_number' => $account->planNumber(),
                 'responsible_id' => $account->responsibleId()->value,
                 'price_table_id' => $account->priceTableId()->value,
-                'total_cents' => $account->total()->cents,
+                ...$changing,
                 'approved_on' => $account->approvedOn()->format('Y-m-d'),
                 'approved_by' => $account->approvedBy()->value,
                 'opened_at' => Timestamp::of($account->openedAt()),
@@ -147,7 +163,7 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
             $updated = $connection->table(self::ACCOUNTS)
                 ->where('plan_id', $account->id()->value)
                 ->where('version', $account->version())
-                ->update(['version' => $account->version() + 1]);
+                ->update([...$changing, 'version' => $account->version() + 1]);
 
             if ($updated !== 1) {
                 throw DomainException::conflict('VERSION_CONFLICT', 'Este registro foi alterado por outra pessoa. Recarregue e tente de novo.');
@@ -167,6 +183,7 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
                 'due_date' => $installment->line->dueDate->format('Y-m-d'),
                 'payment_method' => $installment->line->method->value,
                 'invoice_issued' => $installment->invoiceIssued,
+                'cancelled' => $installment->cancelled,
             ];
 
             foreach ($installment->payments as $payment) {
@@ -187,7 +204,7 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
         }
 
         /* What a payment was is never rewritten: only its reversal (RN-FIN-014). */
-        $connection->table(self::INSTALLMENTS)->upsert($installments, ['installment_id'], ['amount_cents', 'due_date', 'payment_method', 'invoice_issued']);
+        $connection->table(self::INSTALLMENTS)->upsert($installments, ['installment_id'], ['amount_cents', 'due_date', 'payment_method', 'invoice_issued', 'cancelled']);
 
         if ($payments !== []) {
             $connection->table(self::PAYMENTS)->upsert($payments, ['payment_id'], ['reversed_by', 'reversed_at', 'reversal_reason']);

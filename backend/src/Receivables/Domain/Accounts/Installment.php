@@ -12,7 +12,9 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
 /**
  * One installment of a plan's account: its number, value, due date and
  * expected method, the "invoice issued" mark (RN-FIN-012) and its payments,
- * of which only the ones not reversed count (RN-FIN-013, RN-FIN-014).
+ * of which only the ones not reversed count (RN-FIN-013, RN-FIN-014). When
+ * the plan is cancelled, an installment not settled is cancelled: nothing is
+ * left to receive and its payments stay (RN-PLA-040).
  */
 final readonly class Installment
 {
@@ -25,6 +27,7 @@ final readonly class Installment
         public InstallmentLine $line,
         public bool $invoiceIssued,
         public array $payments,
+        public bool $cancelled = false,
     ) {}
 
     /** Σ payments not reversed. */
@@ -35,15 +38,16 @@ final readonly class Installment
         return Money::sum(...array_map(static fn (Payment $payment): Money => $payment->amount, $valid));
     }
 
-    /** What is still to receive. */
+    /** What is still to receive: nothing once cancelled. */
     public function balance(): Money
     {
-        return $this->line->amount->subtract($this->paid());
+        return $this->cancelled ? Money::zero() : $this->line->amount->subtract($this->paid());
     }
 
     public function status(): InstallmentStatus
     {
         return match (true) {
+            $this->cancelled => InstallmentStatus::Cancelled,
             ! $this->balance()->isPositive() => InstallmentStatus::Paid,
             $this->paid()->isPositive() => InstallmentStatus::PartiallyPaid,
             default => InstallmentStatus::Open,
@@ -69,7 +73,7 @@ final readonly class Installment
 
     public function withPayment(Payment $payment): self
     {
-        return new self($this->id, $this->number, $this->line, $this->invoiceIssued, [...$this->payments, $payment]);
+        return new self($this->id, $this->number, $this->line, $this->invoiceIssued, [...$this->payments, $payment], $this->cancelled);
     }
 
     public function withReplacedPayment(Payment $replacement): self
@@ -79,16 +83,21 @@ final readonly class Installment
             $this->payments,
         );
 
-        return new self($this->id, $this->number, $this->line, $this->invoiceIssued, $payments);
+        return new self($this->id, $this->number, $this->line, $this->invoiceIssued, $payments, $this->cancelled);
     }
 
     public function withInvoiceIssued(bool $issued): self
     {
-        return new self($this->id, $this->number, $this->line, $issued, $this->payments);
+        return new self($this->id, $this->number, $this->line, $issued, $this->payments, $this->cancelled);
     }
 
     public function withLine(InstallmentLine $line): self
     {
-        return new self($this->id, $this->number, $line, $this->invoiceIssued, $this->payments);
+        return new self($this->id, $this->number, $line, $this->invoiceIssued, $this->payments, $this->cancelled);
+    }
+
+    public function withCancellation(): self
+    {
+        return new self($this->id, $this->number, $this->line, $this->invoiceIssued, $this->payments, true);
     }
 }

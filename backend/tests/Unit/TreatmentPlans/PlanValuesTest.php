@@ -60,6 +60,7 @@ test('RN-PLA-004: the texts of a plan are normalized and limited', function () u
         ->and($code(static fn () => PlanText::description(str_repeat('a', 201))))->toBe('TEXT_TOO_LONG ')
         ->and($code(static fn () => PlanText::description(" \n ")))->toBe('TEXT_REQUIRED ')
         ->and(PlanText::notes(" Linha  1 \r\n\r\n  Linha 2\r ")?->value)->toBe("Linha 1\n\nLinha 2")
+        ->and(PlanText::notes("a\rb\r\nc")?->value)->toBe("a\nb\nc")
         ->and(PlanText::notes(" \n "))->toBeNull()
         ->and(PlanText::notes(null))->toBeNull()
         ->and(PlanText::notes(str_repeat('a', 1000))?->value)->toHaveLength(1000)
@@ -71,7 +72,7 @@ test('RN-PLA-004: the texts of a plan are normalized and limited', function () u
 });
 
 test('RN-PLA-013: FDI teeth, permanent and deciduous; faces with I read as O and P as L; a region instead of teeth', function () use ($code): void {
-    $valid = array_values(array_filter(range(10, 89), ToothSelection::isTooth(...)));
+    $valid = array_values(array_filter(range(-20, 120), ToothSelection::isTooth(...)));
     expect($valid)->toBe([...range(11, 18), ...range(21, 28), ...range(31, 38), ...range(41, 48), ...range(51, 55), ...range(61, 65), ...range(71, 75), ...range(81, 85)]);
 
     $place = ToothSelection::of([48, 11, 48], null, ['l', 'P', 'i', 'D', 'M', 'V', 'O']);
@@ -84,11 +85,11 @@ test('RN-PLA-013: FDI teeth, permanent and deciduous; faces with I read as O and
         ->and(ToothSelection::of([], null, [])->isNone())->toBeTrue()
         ->and(ToothSelection::none()->faceCodes())->toBe([])
         ->and($code(static fn () => ToothSelection::of([10], null, [])))->toBe('TOOTH_INVALID teeth')
-        ->and($code(static fn () => ToothSelection::of([11, 59], null, [])))->toBe('TOOTH_INVALID teeth')
+        ->and($code(static fn () => ToothSelection::of([10, 59], null, [])))->toBe('TOOTH_INVALID teeth')
         ->and($code(static fn () => ToothSelection::of([11], 'upper_arch', ['X', 'Y'])))->toBe('TOOTH_INVALID region,faces')
         ->and($code(static fn () => ToothSelection::of([], 'mouth', [])))->toBe('TOOTH_INVALID region')
         ->and($code(static fn () => ToothSelection::of([], 'lower_arch', ['M'])))->toBe('TOOTH_INVALID faces')
-        ->and($code(static fn () => ToothSelection::of([11], null, [1])))->toBe('TOOTH_INVALID faces')
+        ->and($code(static fn () => ToothSelection::of([11], null, [1, 'X'])))->toBe('TOOTH_INVALID faces')
         ->and(Face::fromInput(' m '))->toBe(Face::Mesial);
 });
 
@@ -133,6 +134,8 @@ test('CA-PLA-001: the value is the sum of the items less the discount; a draft c
     expect($none->total()->cents)->toBe(0)->and($none->discountAmount()->cents)->toBe(0);
 
     $plan->markPersisted();
+    expect($code(static fn () => $plan->change(0, $terms(), [], $id(7), new DateTimeImmutable)))->toBe('VERSION_CONFLICT ')
+        ->and($code(static fn () => $plan->change(1, $terms(Discount::of('amount', 101)), [$item(100)], $id(7), new DateTimeImmutable)))->toBe('DISCOUNT_EXCEEDS_SUBTOTAL discount.value');
     $plan->change(1, $terms(), [$item(100)], $id(7), new DateTimeImmutable('2026-12-24 10:00'));
     expect($plan->total()->cents)->toBe(100)->and($plan->updatedBy())->toEqual($id(7));
     $plan->markPersisted();
@@ -150,4 +153,20 @@ test('CA-PLA-001: the value is the sum of the items less the discount; a draft c
     $discarded = TreatmentPlan::draft($id(1), $id(5), $id(6), new PlanNumber(2026, 2), $terms(), [], $id(3), new DateTimeImmutable);
     $discarded->discard(0, $id(9), new DateTimeImmutable('2026-12-24 12:00'));
     expect($discarded->status())->toBe(PlanStatus::Discarded)->and($discarded->closedBy())->toEqual($id(9))->and($discarded->isDraft())->toBeFalse();
+});
+
+test('RN-PLA-012: the discount message says what is wrong', function (): void {
+    $message = static function (callable $make): string {
+        try {
+            $make();
+        } catch (DomainException $error) {
+            return $error->violations[0]->message;
+        }
+
+        return '';
+    };
+
+    expect($message(static fn () => Discount::of('percent', 10001)))->toBe('O desconto vai de 0% a 100%.')
+        ->and($message(static fn () => Discount::of('amount', -1)))->toBe('Desconto inválido.')
+        ->and($message(static fn () => Discount::of('gift', 1)))->toBe('Escolha o desconto em R$ ou em %.');
 });

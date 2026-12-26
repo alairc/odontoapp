@@ -36,7 +36,6 @@ use OdontoApp\TreatmentPlans\Domain\ValueObject\UnitPrice;
  * shown with the names, the table and what the user may do.
  *
  * @phpstan-import-type PlanData from PlanView
- * @phpstan-import-type PlanTableData from PlanView
  */
 final readonly class PlansDesk
 {
@@ -99,24 +98,25 @@ final readonly class PlansDesk
         $seen = [];
 
         foreach ($input->items as $n => $item) {
-            if ($item->id !== null && isset($seen[$item->id])) {
-                $violations->add(new Violation('PLAN_ITEM_REPEATED', 'Este item aparece duas vezes no plano.', "items.{$n}.id"));
+            if ($item->id !== null) {
+                if (isset($seen[$item->id])) {
+                    $violations->add(new Violation('PLAN_ITEM_REPEATED', 'Este item aparece duas vezes no plano.', "items.{$n}.id"));
 
-                continue;
+                    continue;
+                }
+
+                $seen[$item->id] = true;
             }
 
-            $seen[$item->id ?? ''] = $item->id !== null;
             $items[] = $this->item("items.{$n}", $item, $table, $current, $violations);
         }
 
-        if (! $responsible instanceof Uuid || ! $table instanceof Uuid || ! $date instanceof DateTimeImmutable || $validity === null || ! $violations->isEmpty()) {
-            $violations->throwIfAny();
-        }
+        // Every value left null above added its violation.
+        $violations->throwIfAny();
 
         /** @var Uuid $responsible */
         /** @var Uuid $table */
         /** @var DateTimeImmutable $date */
-        /** @var int $validity */
         /** @var list<PlanItem> $items no item is broken while there is no violation */
         $terms = new PlanTerms($responsible, $table, $date, $notes, $validity, $discount);
         $violations->collectAll(static fn () => TreatmentPlan::check($terms, $items));
@@ -149,17 +149,13 @@ final readonly class PlansDesk
     {
         $names = $this->users->names(array_map(static fn (string $id): Uuid => new Uuid($id), PlanView::userIdsOf($plans)));
         $now = $this->clock->now();
-        /** @var array<string, PlanTableData|null> $tables */
-        $tables = [];
         $views = [];
 
         foreach ($plans as $plan) {
-            $tableId = $plan->terms()->priceTableId;
-            $tables[$tableId->value] ??= $this->tables->table($tableId);
             $views[] = PlanView::of(
                 $plan,
                 $names,
-                $tables[$tableId->value],
+                $this->tables->table($plan->terms()->priceTableId),
                 $now,
                 $plan->isDraft() && $this->may($actor, Permissions::PLANS_EDIT_ANY, $plan),
                 $plan->isDraft() && $this->may($actor, Permissions::PLANS_DELETE_ANY, $plan),
@@ -218,8 +214,6 @@ final readonly class PlansDesk
 
         if (! $this->users->isActiveProfessional($id)) {
             $violations->add(new Violation('PLAN_RESPONSIBLE_INVALID', 'O responsável precisa ser um profissional ativo da clínica.', 'responsible_id'));
-
-            return null;
         }
 
         return $id;
@@ -286,7 +280,7 @@ final readonly class PlansDesk
     }
 
     /** Days the budget is valid: 30 by default, from 1 to 365 (RN-PLA-022, RN-PLA-026). */
-    private function validity(?int $days, ?TreatmentPlan $current, Violations $violations): ?int
+    private function validity(?int $days, ?TreatmentPlan $current, Violations $violations): int
     {
         if ($days === null) {
             return $current?->terms()->validityDays ?? PlanTerms::DEFAULT_VALIDITY_DAYS;
@@ -294,8 +288,6 @@ final readonly class PlansDesk
 
         if ($days < 1 || $days > PlanTerms::MAX_VALIDITY_DAYS) {
             $violations->add(new Violation('PLAN_VALIDITY_INVALID', 'A validade vai de 1 a 365 dias.', 'validity_days'));
-
-            return null;
         }
 
         return $days;

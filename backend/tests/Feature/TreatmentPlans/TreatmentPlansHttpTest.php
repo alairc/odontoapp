@@ -183,7 +183,7 @@ test('RN-PLA-012: a discount in percent follows the items, rounded to the cent w
     $plan = ($this->change)($plan, ['discount' => ['kind' => 'percent', 'value' => 10000], 'items' => ($this->keep)($plan)])->assertOk()->json('data');
     expect($plan['total_cents'])->toBe(0);
 
-    $tooMuch = ($this->change)($plan, ['discount' => ['kind' => 'amount', 'value' => 3334], 'items' => ($this->keep)($plan)])->assertUnprocessable();
+    $tooMuch = ($this->change)($plan, ['discount' => ['kind' => 'amount', 'value' => 3334], 'items' => ($this->keep)($plan)])->assertUnprocessable()->assertJsonPath('code', 'VALIDATION_FAILED');
     expect(($this->codes)($tooMuch))->toBe([['DISCOUNT_EXCEEDS_SUBTOTAL', 'discount.value']]);
 
     $empty = ($this->change)($plan, ['discount' => ['kind' => 'amount', 'value' => 100], 'items' => []])->assertUnprocessable();
@@ -233,6 +233,9 @@ test('CA-PLA-004: an item with tooth 18 and faces O and M is accepted; tooth 19 
             ['TOOTH_INVALID', 'items.5.faces'],
             ['TOOTH_INVALID', 'items.6.region'],
         ]);
+
+    $stored = $this->getJson("/api/v1/treatment-plans/{$plan['id']}")->assertOk()->json('data.items');
+    expect($stored)->toBe($plan['items']);
 });
 
 test('RN-PLA-011: quantity from 1 to 99 and unit price from R$ 0,00; every broken field comes at once (RN-GER-008)', function (): void {
@@ -265,6 +268,21 @@ test('RN-PLA-011: quantity from 1 to 99 and unit price from R$ 0,00; every broke
         ['PLAN_ITEM_NOT_FOUND', 'items.4.id'],
     ]);
 
+    $ids = ($this->create)(['responsible_id' => 'abc', 'price_table_id' => 'abc', 'plan_date' => 'abc', 'items' => [['procedure_id' => $this->resina->value], ['quantity' => 0, 'unit_price_cents' => -1, 'description' => str_repeat('d', 201), 'teeth' => [19]]]])->assertUnprocessable();
+    expect(($this->codes)($ids))->toBe([
+        ['UUID_INVALID', 'responsible_id'],
+        ['UUID_INVALID', 'price_table_id'],
+        ['PLAN_DATE_INVALID', 'plan_date'],
+        ['PLAN_ITEM_PROCEDURE_REQUIRED', 'items.1.procedure_id'],
+        ['TEXT_TOO_LONG', 'items.1.description'],
+        ['PLAN_ITEM_PRICE_INVALID', 'items.1.unit_price_cents'],
+        ['PLAN_ITEM_QUANTITY_INVALID', 'items.1.quantity'],
+        ['TOOTH_INVALID', 'items.1.teeth'],
+    ]);
+
+    $year = ($this->create)(['validity_days' => '365', 'discount' => ['kind' => 'amount', 'value' => '500'], 'items' => [['procedure_id' => $this->resina->value, 'quantity' => '2', 'unit_price_cents' => '1000']]])->assertCreated()->json('data');
+    expect([$year['validity_days'], $year['valid_until'], $year['discount']['value'], $year['items'][0]['quantity'], $year['total_cents']])->toBe([365, '2027-12-24', 500, 2, 1500]);
+
     $huge = ($this->create)(['validity_days' => 366, 'items' => [['procedure_id' => $this->resina->value, 'unit_price_cents' => 1_000_000_000]]])->assertUnprocessable();
     expect(($this->codes)($huge))->toBe([['PLAN_VALIDITY_INVALID', 'validity_days'], ['PLAN_ITEM_PRICE_INVALID', 'items.0.unit_price_cents']]);
 });
@@ -286,7 +304,7 @@ test('RN-PLA-003: the plan offers only the active procedures with a price in its
     $kept = ($this->change)($plan, ['notes' => 'Mantém a tabela', 'items' => ($this->keep)($plan)])->assertOk()->json('data');
     expect($kept['price_table'])->toBe(['id' => $this->odonto->value, 'name' => 'Odonto Saúde', 'active' => false, 'particular' => false]);
 
-    $inactive = ($this->create)(['price_table_id' => $this->odonto->value])->assertUnprocessable();
+    $inactive = ($this->create)(['price_table_id' => $this->odonto->value, 'items' => [['procedure_id' => $this->resina->value]]])->assertUnprocessable();
     $unknown = ($this->create)(['price_table_id' => Uuid::generate($this->clock)->value])->assertUnprocessable();
     expect(($this->codes)($inactive))->toBe([['PLAN_PRICE_TABLE_INVALID', 'price_table_id']])
         ->and(($this->codes)($unknown))->toBe([['PLAN_PRICE_TABLE_INVALID', 'price_table_id']]);
@@ -313,10 +331,13 @@ test('RN-PLA-015: a draft takes another table and keeps the values its items cop
         ->and($changed['version'])->toBe(2)
         ->and($this->getJson("/api/v1/procedures?table_id={$this->particular->value}&q=resina")->json('data.0.price_cents'))->toBe(15000);
 
-    $repeated = ($this->change)($changed, ['items' => [['id' => $plan['items'][0]['id']], ['id' => $plan['items'][0]['id']]]])->assertUnprocessable();
-    expect(($this->codes)($repeated))->toBe([['PLAN_ITEM_REPEATED', 'items.1.id']]);
+    $repeated = ($this->change)($changed, ['items' => [['id' => $plan['items'][0]['id']], ['id' => $plan['items'][0]['id']], ['procedure_id' => $this->resina->value, 'quantity' => 0]]])->assertUnprocessable();
+    expect(($this->codes)($repeated))->toBe([['PLAN_ITEM_REPEATED', 'items.1.id'], ['PLAN_ITEM_QUANTITY_INVALID', 'items.2.quantity']]);
 
     ($this->change)($plan, ['items' => []])->assertConflict()->assertJsonPath('code', 'VERSION_CONFLICT');
+    ($this->change)($plan, ['validity_days' => 0, 'items' => [['quantity' => 0]]])->assertConflict()->assertJsonPath('code', 'VERSION_CONFLICT');
+    expect(json_decode(($this->audits)('treatment.plan_changed')->sole()->metadata, true))->toEqual(['patient_id' => $this->mariana->value, 'total_cents' => 51000])
+        ->and($changed['updated_at'])->toBe('2026-12-24T09:01:00-03:00');
 
     $removed = ($this->change)($changed, ['items' => [['id' => $changed['items'][1]['id']]]])->assertOk()->json('data');
     expect(array_column($removed['items'], 'description'))->toBe(['Restauração em resina'])
@@ -361,8 +382,15 @@ test('RN-PLA-032: changing the responsible needs plans.change_responsible and is
     ($this->permissions)($this->rui, ['plans.change_responsible']);
     ($this->as)($this->rui);
     ($this->change)($changed, ['responsible_id' => $this->maria->value])->assertForbidden()->assertJsonPath('reasons.0.missing_permission', 'plans.change_responsible');
-    ($this->change)($changed, ['responsible_id' => $this->rui->value, 'notes' => 'Sem troca'])->assertOk();
+    $same = ($this->change)($changed, ['responsible_id' => $this->rui->value, 'notes' => 'Sem troca'])->assertOk()->json('data');
     expect(($this->audits)('treatment.plan_responsible_changed'))->toHaveCount(1);
+
+    ($this->permissions)($this->joana, ['plans.change_responsible']);
+    ($this->as)($this->joana);
+    $kept = ($this->change)($same, ['responsible_id' => $this->rui->value, 'notes' => 'Recepção ajusta'])->assertOk()->json('data');
+    ($this->as)($this->maria);
+    $omitted = ($this->change)($kept, ['notes' => 'Titular ajusta'])->assertOk()->json('data');
+    expect($omitted['responsible_id'])->toBe($this->rui->value);
 });
 
 test('RN-IAM-025: the responsible edits, refuses and discards their plan without plans.edit_any or plans.delete_any, as long as they have plans.view (RN-PLA-031, RN-PLA-040)', function (): void {
@@ -406,6 +434,7 @@ test('RN-PLA-024: the patient\'s refusal, with an optional reason, closes the bu
 
     ($this->change)($refused, ['notes' => 'Depois'])->assertUnprocessable()->assertJsonPath('code', 'PLAN_NOT_DRAFT');
     $this->postJson("/api/v1/treatment-plans/{$plan['id']}/refusal", ['version' => 2])->assertUnprocessable()->assertJsonPath('code', 'PLAN_NOT_DRAFT');
+    $this->postJson("/api/v1/treatment-plans/{$plan['id']}/refusal", ['version' => 1, 'reason' => str_repeat('a', 501)])->assertConflict();
     $this->deleteJson("/api/v1/treatment-plans/{$plan['id']}", ['version' => 2])->assertUnprocessable()->assertJsonPath('code', 'PLAN_NOT_DRAFT');
     expect(json_decode(($this->audits)('treatment.plan_refused')->sole()->metadata, true))->toEqual(['patient_id' => $this->mariana->value, 'number' => '2026-001']);
 
@@ -446,4 +475,54 @@ test('RN-PLA-001: the plan belongs to an active patient of the clinic; a removed
     $this->getJson("/api/v1/treatment-plans/{$plan['id']}")->assertNotFound()->assertJsonPath('code', 'PLAN_NOT_FOUND');
     $this->getJson("/api/v1/patients/{$removed->value}/treatment-plans")->assertNotFound()->assertJsonPath('code', 'PATIENT_NOT_FOUND');
     ($this->create)([], $removed)->assertNotFound()->assertJsonPath('code', 'PATIENT_NOT_FOUND');
+});
+
+test('RN-PLA-005: without plans.view there is no list nor plan; without plans.create there is no budget', function (): void {
+    $plan = ($this->create)()->json('data');
+    ($this->permissions)($this->joana, ['plans.view', 'plans.create']);
+    ($this->as)($this->joana);
+
+    $this->getJson("/api/v1/patients/{$this->mariana->value}/treatment-plans")->assertForbidden()->assertJsonPath('reasons.0.missing_permission', 'plans.view');
+    $this->getJson("/api/v1/treatment-plans/{$plan['id']}")->assertForbidden()->assertJsonPath('reasons.0.missing_permission', 'plans.view');
+    ($this->create)(['responsible_id' => $this->rui->value])->assertForbidden()->assertJsonPath('reasons.0.missing_permission', 'plans.create');
+});
+
+test('RN-GER-008: a body of the wrong shape is refused before the rules, each field named', function (): void {
+    $wrong = ($this->create)([
+        'responsible_id' => ['x'], 'price_table_id' => 1, 'plan_date' => ['x'], 'notes' => ['x'], 'validity_days' => 'dez',
+        'discount' => ['kind' => ['x'], 'value' => 'muito'],
+        'items' => [['id' => ['x'], 'procedure_id' => 2, 'description' => ['x'], 'unit_price_cents' => 'caro', 'quantity' => 'dois', 'teeth' => 'onze', 'region' => ['x'], 'faces' => 'M'], 'texto'],
+    ])->assertUnprocessable()->assertJsonPath('code', 'VALIDATION_FAILED');
+
+    expect(array_map(static fn (array $v): array => [$v['code'], $v['field']], $wrong->json('violations')))->toEqualCanonicalizing([
+        ['STRING', 'responsible_id'], ['STRING', 'price_table_id'], ['STRING', 'plan_date'], ['STRING', 'notes'], ['INTEGER', 'validity_days'],
+        ['STRING', 'discount.kind'], ['INTEGER', 'discount.value'], ['ARRAY', 'items.1'],
+        ['STRING', 'items.0.id'], ['STRING', 'items.0.procedure_id'], ['STRING', 'items.0.description'], ['INTEGER', 'items.0.unit_price_cents'],
+        ['INTEGER', 'items.0.quantity'], ['ARRAY', 'items.0.teeth'], ['STRING', 'items.0.region'], ['ARRAY', 'items.0.faces'],
+    ]);
+
+    $long = ($this->create)([
+        'responsible_id' => str_repeat('a', 101), 'price_table_id' => str_repeat('a', 101), 'plan_date' => str_repeat('1', 31), 'notes' => str_repeat('n', 5001),
+        'discount' => ['kind' => str_repeat('k', 31)],
+        'items' => [['id' => str_repeat('a', 101), 'procedure_id' => str_repeat('a', 101), 'description' => str_repeat('d', 2001), 'teeth' => array_fill(0, 53, 11), 'region' => str_repeat('r', 31), 'faces' => array_fill(0, 11, 'M')]],
+    ])->assertUnprocessable();
+    expect(array_map(static fn (array $v): array => [$v['code'], $v['field']], $long->json('violations')))->toEqualCanonicalizing([
+        ['MAX', 'responsible_id'], ['MAX', 'price_table_id'], ['MAX', 'plan_date'], ['MAX', 'notes'], ['MAX', 'discount.kind'],
+        ['MAX', 'items.0.id'], ['MAX', 'items.0.procedure_id'], ['MAX', 'items.0.description'], ['MAX', 'items.0.teeth'], ['MAX', 'items.0.region'], ['MAX', 'items.0.faces'],
+    ]);
+
+    expect(($this->codes)(($this->create)(['items' => 'resina'])->assertUnprocessable()))->toBe([['ARRAY', 'items']])
+        ->and(($this->codes)(($this->create)(['discount' => 'muito'])->assertUnprocessable()))->toBe([['ARRAY', 'discount']])
+        ->and(($this->codes)(($this->create)(['items' => array_fill(0, 201, [])])->assertUnprocessable()))->toBe([['MAX', 'items']]);
+
+    $nulls = ($this->create)([
+        'responsible_id' => null, 'price_table_id' => null, 'plan_date' => null, 'notes' => null, 'validity_days' => null, 'discount' => null,
+        'items' => [['id' => null, 'procedure_id' => $this->resina->value, 'description' => null, 'unit_price_cents' => null, 'quantity' => null, 'teeth' => null, 'region' => null, 'faces' => null]],
+    ])->assertCreated()->json('data');
+    expect($nulls['items'][0]['description'])->toBe('Restauração em resina');
+    ($this->create)(['discount' => ['kind' => null, 'value' => null]])->assertCreated();
+    ($this->change)($nulls, ['version' => 'um'])->assertUnprocessable()->assertJsonPath('violations.0.field', 'version');
+    $this->deleteJson("/api/v1/treatment-plans/{$nulls['id']}", ['version' => 'um'])->assertUnprocessable();
+    $this->postJson("/api/v1/treatment-plans/{$nulls['id']}/refusal", ['version' => 1, 'reason' => ['x']])->assertUnprocessable()->assertJsonPath('violations.0.field', 'reason');
+    $this->postJson("/api/v1/treatment-plans/{$nulls['id']}/refusal", ['version' => 1, 'reason' => str_repeat('r', 5001)])->assertUnprocessable()->assertJsonPath('violations.0.code', 'MAX');
 });

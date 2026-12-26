@@ -4,7 +4,7 @@ Etapa da Fase 7 (D-087, ordem da B12), janela C, branch `feat/f7-tp-1-orcamento`
 
 ## Situação
 
-- **Pronta.** Testes do que mudou, Larastan, lint, cobertura de RN e arquitetura verdes.
+- **Pronta.** Testes do que mudou, Larastan, lint, cobertura de RN e arquitetura verdes; `make mutate-quick` com os testes da etapa: 88,80% (sobram casts do repositório, o `array_unique` da lista de nomes e a regra do responsável, que hoje só é consultada para `plans.edit_any` e `plans.delete_any`).
 - Sem front: as telas são da TP-6, com o ok dos protótipos.
 
 ## O que entrou

@@ -621,6 +621,35 @@ export interface PrescriptionItem {
   use: PrescriptionUse;
 }
 
+export type PrescriptionStatus = 'draft' | 'issued' | 'annulled';
+
+/** A prescription of the patient (RN-PRO-042, 046, 049): items in the order typed. */
+export interface Prescription {
+  id: string;
+  patient_id: string;
+  status: PrescriptionStatus;
+  professional_id: string;
+  professional_name: string | null;
+  items: PrescriptionItem[];
+  guidance: string | null;
+  created_by: string;
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+  issued: IssuedDocumentData | null;
+  annulled: { by: string; by_name: string | null; at: string; reason: string } | null;
+  may_edit: boolean;
+  may_issue: boolean;
+  may_annul: boolean;
+  version: number;
+}
+
+export interface PrescriptionInput {
+  professional_id?: string | null;
+  items: PrescriptionItem[];
+  guidance?: string | null;
+}
+
 export interface PrescriptionTemplateInput {
   name: string;
   use: PrescriptionUse;
@@ -911,6 +940,7 @@ type GroupPath = PathParams<{ group: string }>;
 type GroupExamPath = PathParams<{ group: string; exam: string }>;
 type RequestPath = PathParams<{ request: string }>;
 type CertificatePath = PathParams<{ certificate: string }>;
+type PrescriptionPath = PathParams<{ prescription: string }>;
 /** A PDF answer (ADR-0008): read it with parseAs: 'blob'. */
 type Pdf = { headers: Record<string, unknown>; content: { 'application/pdf': Blob } };
 type FilePath = PathParams<{ file: string }>;
@@ -1137,6 +1167,20 @@ export interface ApiPaths {
   '/certificates/{certificate}/issue': { parameters: CertificatePath; post: Send<{ version: number }, { 200: Json<{ data: Certificate }> }, CertificatePath> };
   '/certificates/{certificate}/annul': { parameters: CertificatePath; post: Send<{ version: number; reason: string }, { 200: Json<{ data: Certificate }> }, CertificatePath> };
   '/certificates/{certificate}/pdf': { parameters: CertificatePath; get: Get<{ 200: Pdf }, CertificatePath> };
+  '/patients/{patient}/prescriptions': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: Prescription[] }> }, PatientPath>;
+    post: Send<PrescriptionInput, { 201: Json<{ data: Prescription }> }, PatientPath>;
+  };
+  '/prescriptions/{prescription}': {
+    parameters: PrescriptionPath;
+    get: Get<{ 200: Json<{ data: Prescription }> }, PrescriptionPath>;
+    put: Send<PrescriptionInput & { version: number }, { 200: Json<{ data: Prescription }> }, PrescriptionPath>;
+    delete: Send<{ version: number }, { 204: Empty }, PrescriptionPath>;
+  };
+  '/prescriptions/{prescription}/issue': { parameters: PrescriptionPath; post: Send<{ version: number }, { 200: Json<{ data: Prescription }> }, PrescriptionPath> };
+  '/prescriptions/{prescription}/annul': { parameters: PrescriptionPath; post: Send<{ version: number; reason: string }, { 200: Json<{ data: Prescription }> }, PrescriptionPath> };
+  '/prescriptions/{prescription}/pdf': { parameters: PrescriptionPath; get: Get<{ 200: Pdf }, PrescriptionPath> };
   '/exam-requests/{request}': {
     parameters: RequestPath;
     get: Get<{ 200: Json<{ data: ExamRequest }> }, RequestPath>;

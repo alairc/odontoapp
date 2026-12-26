@@ -1,4 +1,4 @@
-import type { Certificate, PrescriptionTemplate } from '@odontoapp/api-client';
+import type { Certificate, Prescription, PrescriptionTemplate } from '@odontoapp/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from './api';
 
@@ -7,6 +7,7 @@ export const CLINICAL_DOCUMENTS = 'clinical.documents';
 
 export const PRESCRIPTION_TEMPLATES_KEY = ['prescription-templates'] as const;
 export const certificatesKey = (patientId: string) => ['certificates', patientId] as const;
+export const prescriptionsKey = (patientId: string) => ['prescriptions', patientId] as const;
 
 /** The prescription templates of the clinic, by name (RN-PRO-040). */
 export function usePrescriptionTemplates() {
@@ -32,6 +33,21 @@ export function useCertificates(patientId: string) {
     queryFn: async (): Promise<Certificate[]> => {
       const { data } = await api.GET('/patients/{patient}/certificates', { params: { path: { patient: patientId } } });
       if (data === undefined) throw new Error('Resposta vazia dos atestados.');
+
+      return data.data;
+    },
+  });
+}
+
+/** The prescriptions of the patient, newest first (RN-PRO-042). */
+export function usePrescriptions(patientId: string) {
+  const api = useApi();
+
+  return useQuery({
+    queryKey: prescriptionsKey(patientId),
+    queryFn: async (): Promise<Prescription[]> => {
+      const { data } = await api.GET('/patients/{patient}/prescriptions', { params: { path: { patient: patientId } } });
+      if (data === undefined) throw new Error('Resposta vazia das receitas.');
 
       return data.data;
     },

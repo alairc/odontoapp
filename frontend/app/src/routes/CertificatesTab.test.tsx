@@ -86,6 +86,7 @@ function renderTab({ certificates = [DRAFT, ISSUED, ANNULLED], keys = DOCUMENTS,
     [`GET /patients/${ID}/clinical-notes`]: () => Response.json({ data: [] }),
     [`GET /patients/${ID}/anamnesis`]: () => Response.json({ data: { current: null, versions: [], link: null } }),
     [`GET /patients/${ID}/certificates`]: () => Response.json({ data: certificates }),
+    [`GET /patients/${ID}/prescriptions`]: () => Response.json({ data: [] }),
     ...handlers,
   });
   render(<App history={createMemoryHistory({ initialEntries: [`/pacientes/${ID}`] })} api={fake.api} />);

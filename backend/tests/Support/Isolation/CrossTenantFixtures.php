@@ -8,6 +8,7 @@ use Tests\Support\Isolation\Fixtures\AddCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
 use Tests\Support\Isolation\Fixtures\AgendaDaysFixture;
 use Tests\Support\Isolation\Fixtures\AgendaWorkingHoursFixture;
+use Tests\Support\Isolation\Fixtures\AmendmentFixture;
 use Tests\Support\Isolation\Fixtures\AnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\AnamnesisVersionFixture;
 use Tests\Support\Isolation\Fixtures\AnnulCertificateFixture;
@@ -190,6 +191,8 @@ final class CrossTenantFixtures
             'DELETE api/v1/treatment-plans/{plan}/executions/{execution}' => UndoUnitFixture::class,
             'POST api/v1/treatment-plans/{plan}/closure' => ClosureFixture::class,
             'POST api/v1/treatment-plans/{plan}/cancellation' => CancellationFixture::class,
+            'POST api/v1/treatment-plans/{plan}/amendment-preview' => AmendmentFixture::class,
+            'POST api/v1/treatment-plans/{plan}/amendments' => AmendmentFixture::class,
             'GET api/v1/treatment-plans/{plan}/installments' => PlanInstallmentsFixture::class,
             'PATCH api/v1/treatment-plans/{plan}/installments/{installment}' => RescheduleFixture::class,
             'PUT api/v1/treatment-plans/{plan}/installments/{installment}/invoice' => InvoiceFixture::class,

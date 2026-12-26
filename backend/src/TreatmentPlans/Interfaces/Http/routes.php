@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\AmendmentPreviewController;
+use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\AmendPlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\ApprovePlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\CancelPlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\ChangePlanController;
@@ -31,4 +33,6 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('treatment-plans/{plan}/executions/{execution}', UndoUnitController::class);
     Route::post('treatment-plans/{plan}/closure', CloseTreatmentController::class);
     Route::post('treatment-plans/{plan}/cancellation', CancelPlanController::class);
+    Route::post('treatment-plans/{plan}/amendment-preview', AmendmentPreviewController::class);
+    Route::post('treatment-plans/{plan}/amendments', AmendPlanController::class);
 });

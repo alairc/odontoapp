@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Patients\Contracts\Events\V1\PatientRemoved;
 use OdontoApp\Receivables\Application\Accounts\AccountsList;
+use OdontoApp\Receivables\Application\Accounts\AmendPlanAccount;
 use OdontoApp\Receivables\Application\Accounts\CancelPlanAccount;
 use OdontoApp\Receivables\Application\Accounts\HideRemovedPatientAccounts;
 use OdontoApp\Receivables\Application\Accounts\OpenPlanAccount;
@@ -19,6 +20,7 @@ use OdontoApp\Receivables\Domain\Accounts\PlanAccountRepository;
 use OdontoApp\Receivables\Infrastructure\Persistence\PostgresAccountsList;
 use OdontoApp\Receivables\Infrastructure\Persistence\PostgresPlanAccountRepository;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
+use OdontoApp\TreatmentPlans\Contracts\Events\V1\TreatmentPlanAmended;
 use OdontoApp\TreatmentPlans\Contracts\Events\V1\TreatmentPlanApproved;
 use OdontoApp\TreatmentPlans\Contracts\Events\V1\TreatmentPlanCancelled;
 
@@ -39,6 +41,7 @@ final class ReceivablesServiceProvider extends ServiceProvider
         $subscriptions->subscribe(TreatmentPlanApproved::name(), OpenPlanAccount::class);
         $subscriptions->subscribe(PatientRemoved::name(), HideRemovedPatientAccounts::class);
         $subscriptions->subscribe(TreatmentPlanCancelled::name(), CancelPlanAccount::class);
+        $subscriptions->subscribe(TreatmentPlanAmended::name(), AmendPlanAccount::class);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('api')->prefix('api/v1')->group(__DIR__.'/../Interfaces/Http/routes.php');

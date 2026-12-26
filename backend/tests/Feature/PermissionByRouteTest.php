@@ -116,6 +116,8 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'DELETE api/v1/treatment-plans/{plan}/executions/{execution} plans.edit_any',
         'POST api/v1/treatment-plans/{plan}/closure plans.edit_any',
         'POST api/v1/treatment-plans/{plan}/cancellation plans.delete_any',
+        'POST api/v1/treatment-plans/{plan}/amendment-preview plans.edit_any',
+        'POST api/v1/treatment-plans/{plan}/amendments plans.edit_any',
         'GET api/v1/treatment-plans/{plan}/installments plans.view',
         'PATCH api/v1/treatment-plans/{plan}/installments/{installment} payments.manage',
         'PUT api/v1/treatment-plans/{plan}/installments/{installment}/invoice payments.manage',

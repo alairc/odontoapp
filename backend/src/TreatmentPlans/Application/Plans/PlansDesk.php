@@ -173,6 +173,43 @@ final readonly class PlansDesk
         return $id;
     }
 
+    /**
+     * The items of an approved plan as amended (RN-PLA-033): its items, by
+     * id, cancelled ones included, and new ones from the procedures its table
+     * offers (RN-PLA-003, RN-PLA-010), every broken field at once.
+     *
+     * @param  list<PlanItemInput>  $inputs
+     * @return list<PlanItem>
+     *
+     * @throws DomainException VALIDATION_FAILED with every broken field
+     */
+    public function amendedItems(array $inputs, TreatmentPlan $plan): array
+    {
+        $violations = new Violations;
+        $table = $plan->terms()->priceTableId;
+        $items = [];
+        $seen = [];
+
+        foreach ($inputs as $n => $input) {
+            if ($input->id !== null && isset($seen[$input->id])) {
+                $violations->add(new Violation('PLAN_ITEM_REPEATED', 'Este item aparece duas vezes no plano.', "items.{$n}.id"));
+
+                continue;
+            }
+
+            if ($input->id !== null) {
+                $seen[$input->id] = true;
+            }
+
+            $items[] = $this->item("items.{$n}", $input, $table, $plan, $violations);
+        }
+
+        $violations->throwIfAny();
+
+        /** @var list<PlanItem> $items no item is broken while there is no violation */
+        return $items;
+    }
+
     /** Whether the actor holds the permission, for this plan when given (RN-IAM-025). */
     public function may(Actor $actor, string $permission, ?TreatmentPlan $plan = null): bool
     {

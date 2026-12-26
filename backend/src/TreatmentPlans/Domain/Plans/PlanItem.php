@@ -42,6 +42,18 @@ final readonly class PlanItem
         return $this->cancellation === null || $this->cancellation->keepsValue ? $this->total() : Money::zero();
     }
 
+    /** The same procedure, text, price and place, and the same quantity unless told to ignore it. */
+    public function sameAs(self $other, bool $ignoringQuantity = false): bool
+    {
+        return $this->procedureId->equals($other->procedureId)
+            && $this->description->value === $other->description->value
+            && $this->unitPrice->amount->equals($other->unitPrice->amount)
+            && ($ignoringQuantity || $this->quantity->value === $other->quantity->value)
+            && $this->place->teeth === $other->place->teeth
+            && $this->place->region === $other->place->region
+            && $this->place->faceCodes() === $other->place->faceCodes();
+    }
+
     public function isCancelled(): bool
     {
         return $this->cancellation !== null;

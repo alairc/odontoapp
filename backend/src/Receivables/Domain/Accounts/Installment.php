@@ -96,6 +96,11 @@ final readonly class Installment
         return new self($this->id, $this->number, $line, $this->invoiceIssued, $this->payments, $this->cancelled);
     }
 
+    public function withAmount(Money $amount): self
+    {
+        return $this->withLine(new InstallmentLine($amount, $this->line->dueDate, $this->line->method));
+    }
+
     public function withCancellation(): self
     {
         return new self($this->id, $this->number, $this->line, $this->invoiceIssued, $this->payments, true);

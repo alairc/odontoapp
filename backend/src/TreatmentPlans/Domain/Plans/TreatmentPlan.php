@@ -36,6 +36,9 @@ use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
  *
  * An approved plan is never deleted: it is cancelled with a reason, and what
  * was paid splits between refund and retention (RN-PLA-040, RN-PLA-041).
+ * Its items change by amendment: new items, pending items cancelled, and
+ * quantity and price of pending items; a unit done never changes
+ * (RN-PLA-030, RN-PLA-033).
  */
 final class TreatmentPlan extends AggregateRoot
 {
@@ -330,6 +333,81 @@ final class TreatmentPlan extends AggregateRoot
         $this->status = PlanStatus::Concluded;
         $this->closureReason = $reason;
         $this->close($by, $at);
+    }
+
+    /**
+     * Amends the items of an approved or concluded plan (RN-PLA-030,
+     * RN-PLA-033), given in the order typed: an item of the plan left out is
+     * cancelled and leaves the value, unless it has units done; an item with
+     * units done only changes its quantity, never below them; a cancelled one
+     * stays as it is; the others are new. The frozen discount stays and is
+     * never greater than the items. The plan concludes, or opens again, by
+     * what is left pending (RN-PLA-027).
+     *
+     * @param  list<PlanItem>  $items
+     *
+     * @throws DomainException VERSION_CONFLICT, PLAN_NOT_APPROVED, PLAN_ITEMS_LIMIT, DISCOUNT_EXCEEDS_SUBTOTAL,
+     *                         or VALIDATION_FAILED with PLAN_ITEM_EXECUTED, PLAN_ITEM_CANCELLED or QUANTITY_BELOW_DONE
+     */
+    public function amend(int $seenVersion, array $items, Uuid $by, DateTimeImmutable $at): void
+    {
+        $this->assertVersion($seenVersion);
+        $this->assertUnderway();
+
+        $typed = [];
+
+        foreach ($items as $n => $item) {
+            $typed[$item->id->value] = [$n, $item];
+        }
+
+        $violations = [];
+        $amended = [];
+
+        foreach ($this->items as $current) {
+            [$n, $changed] = $typed[$current->id->value] ?? [null, null];
+            unset($typed[$current->id->value]);
+            $done = $this->doneUnits($current);
+
+            if ($current->isCancelled()) {
+                if ($changed !== null && ! $changed->sameAs($current)) {
+                    $violations[] = new Violation('PLAN_ITEM_CANCELLED', 'Este item foi cancelado e não muda mais.', "items.{$n}");
+                }
+
+                $amended[] = $current;
+            } elseif ($changed === null && $done > 0) {
+                $violations[] = new Violation('PLAN_ITEM_EXECUTED', "\"{$current->description->value}\" tem unidades realizadas e não sai do plano: reduza a quantidade.", 'items');
+                $amended[] = $current;
+            } elseif ($changed === null) {
+                $amended[] = $current->cancelled(new ItemCancellation($by, $at, false));
+            } elseif ($done > 0 && ! $changed->sameAs($current, ignoringQuantity: true)) {
+                $violations[] = new Violation('PLAN_ITEM_EXECUTED', 'Este item tem unidades realizadas: só a quantidade muda.', "items.{$n}");
+                $amended[] = $current;
+            } elseif ($changed->quantity->value < $done) {
+                $violations[] = new Violation('QUANTITY_BELOW_DONE', "A quantidade não pode ficar abaixo das {$done} unidades realizadas.", "items.{$n}.quantity");
+                $amended[] = $current;
+            } else {
+                $amended[] = $changed;
+            }
+        }
+
+        if ($violations !== []) {
+            throw DomainException::businessRule('VALIDATION_FAILED', 'Há dados inválidos. Corrija os campos indicados.', ...$violations);
+        }
+
+        $amended = [...$amended, ...array_column($typed, 1)];
+
+        if (count($amended) > self::MAX_ITEMS) {
+            throw DomainException::businessRule('PLAN_ITEMS_LIMIT', 'Um plano pode ter no máximo 100 itens.', new Violation('PLAN_ITEMS_LIMIT', 'Um plano pode ter no máximo 100 itens.', 'items'));
+        }
+
+        if ($this->discountAmount()->greaterThan(self::sumOf($amended))) {
+            $message = 'O desconto do plano não pode ser maior que a soma dos itens.';
+
+            throw DomainException::businessRule('DISCOUNT_EXCEEDS_SUBTOTAL', $message, new Violation('DISCOUNT_EXCEEDS_SUBTOTAL', $message, 'items'));
+        }
+
+        $this->items = $amended;
+        $this->touch($by, $at);
     }
 
     /**

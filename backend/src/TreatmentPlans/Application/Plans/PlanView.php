@@ -69,6 +69,7 @@ use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlan;
  *     may_execute: bool,
  *     may_close: bool,
  *     may_cancel: bool,
+ *     may_amend: bool,
  *     version: int
  * }
  */
@@ -151,6 +152,7 @@ final class PlanView
             'may_execute' => $plan->isUnderway() && $mayEdit,
             'may_close' => $plan->status() === PlanStatus::Approved && $mayEdit,
             'may_cancel' => $plan->isUnderway() && $mayDiscard,
+            'may_amend' => $plan->isUnderway() && $mayEdit,
             'version' => $plan->version(),
         ];
     }

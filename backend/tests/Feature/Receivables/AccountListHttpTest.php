@@ -131,6 +131,7 @@ test('RN-FIN-023: a period of due dates keeps the accounts with an installment d
         ->and(($this->numbers)(['period' => 'due', 'from' => '2027-02-01']))->toBe(['2026-003', '2026-001'])
         ->and(($this->numbers)(['period' => 'due', 'from' => '2027-02-25']))->toBe([])
         ->and(($this->numbers)(['to' => '2026-12-24']))->toBe(['2026-002', '2026-001'])
+        ->and(($this->numbers)(['from' => '2027-02-25']))->toBe([])
         ->and(($this->numbers)(['period' => 'due', 'from' => '2027-01-10', 'to' => '2027-01-10']))->toBe(['2026-003'])
         ->and(($this->list)(['period' => 'due', 'from' => '2027-01-01'])->json('totals.received_cents'))->toBeNull();
 });
@@ -158,6 +159,7 @@ test('RN-FIN-023: patient, plan number, table and responsible filter together', 
     expect(($this->numbers)(['patient_id' => $this->mariana->value]))->toBe(['2026-003', '2026-001'])
         ->and(($this->numbers)(['number' => '002']))->toBe(['2026-002'])
         ->and(($this->numbers)(['number' => '2026-003']))->toBe(['2026-003'])
+        ->and(($this->numbers)(['number' => ' 002 ']))->toBe(['2026-002'])
         ->and(($this->numbers)(['number' => '  ']))->toBe(['2026-003', '2026-002', '2026-001'])
         ->and(($this->numbers)(['price_table_id' => $this->odonto->value]))->toBe(['2026-003'])
         ->and(($this->numbers)(['responsible_id' => $this->rui->value]))->toBe(['2026-002'])
@@ -173,6 +175,10 @@ test('RN-FIN-023: the text searches the patient\'s name and the procedures, with
         ->and(($this->numbers)(['q' => 'limpeza', 'price_table_id' => $this->particular->value]))->toBe(['2026-001'])
         ->and(($this->numbers)(['q' => 'implante']))->toBe([])
         ->and(($this->numbers)(['q' => '100%']))->toBe([])
+        ->and(($this->numbers)(['q' => '%']))->toBe([])
+        ->and(($this->numbers)(['q' => '_']))->toBe([])
+        ->and(($this->numbers)(['q' => '\\']))->toBe([])
+        ->and(($this->numbers)(['q' => ' resina ']))->toBe(['2026-002'])
         ->and(($this->numbers)(['q' => '   ']))->toBe(['2026-003', '2026-002', '2026-001']);
 });
 
@@ -216,6 +222,15 @@ test('RN-FIN-023: broken filters are refused all at once, and the list needs pla
         ->and(($this->codes)(($this->list)(['page' => 0])->assertUnprocessable()))->toBe([['MIN', 'page']])
         ->and(($this->codes)(($this->list)(['page' => 'dois', 'q' => str_repeat('a', 201), 'number' => str_repeat('1', 31)])->assertUnprocessable()))->toEqualCanonicalizing([['INTEGER', 'page'], ['MAX', 'q'], ['MAX', 'number']])
         ->and(($this->list)(['from' => '2027-01-31', 'to' => '2027-01-31'])->status())->toBe(200);
+
+    $fields = ['status', 'period', 'from', 'to', 'patient_id', 'number', 'price_table_id', 'responsible_id', 'q'];
+    $arrays = array_fill_keys($fields, ['x']);
+    expect(($this->codes)(($this->list)($arrays)->assertUnprocessable()))->toEqualCanonicalizing(array_map(static fn (string $field): array => ['STRING', $field], $fields));
+    $long = ['status' => 31, 'period' => 31, 'from' => 31, 'to' => 31, 'patient_id' => 101, 'number' => 31, 'price_table_id' => 101, 'responsible_id' => 101, 'q' => 201];
+    expect(($this->codes)(($this->list)(array_map(static fn (int $size): string => str_repeat('1', $size), $long))->assertUnprocessable()))
+        ->toEqualCanonicalizing(array_map(static fn (string $field): array => ['MAX', $field], array_keys($long)))
+        ->and(($this->codes)(($this->list)(['page' => 100001])->assertUnprocessable()))->toBe([['MAX', 'page']])
+        ->and(($this->list)(['page' => 100000])->status())->toBe(200);
 
     ($this->as)($this->maria);
     $keys = array_values(array_diff(app(PermissionCatalog::class)->keys(), ['plans.view']));

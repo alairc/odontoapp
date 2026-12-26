@@ -925,6 +925,84 @@ export interface RemovedProfessionalAppointments {
   appointments: FoundAppointment[];
 }
 
+/** Situation of a treatment plan (RN-PLA-020, 024, 040): discarded plans never come back. */
+export type TreatmentPlanStatus = 'draft' | 'refused';
+/** Region of a plan item (RN-PLA-013): arches, sextants or the whole mouth. */
+export type PlanRegion = 'upper_arch' | 'lower_arch' | 'sextant_1' | 'sextant_2' | 'sextant_3' | 'sextant_4' | 'sextant_5' | 'sextant_6' | 'whole_mouth';
+/** Faces of a tooth (RN-PLA-013, T-270): O stands for O/I and L for L/P. */
+export type PlanFace = 'M' | 'D' | 'O' | 'V' | 'L';
+/** The discount of a plan (RN-PLA-012): cents, or percent in hundredths (1050 = 10,5%, T-272). */
+export interface PlanDiscount {
+  kind: 'amount' | 'percent';
+  value: number;
+}
+
+/** An item of a plan (RN-PLA-010, 011, 013): copied from the catalog and editable. */
+export interface TreatmentPlanItem {
+  id: string;
+  procedure_id: string;
+  description: string;
+  unit_price_cents: number;
+  quantity: number;
+  total_cents: number;
+  teeth: number[];
+  region: PlanRegion | null;
+  faces: PlanFace[];
+}
+
+/** A treatment plan of a patient, while a quote (TP-1, PRD-006 §2). */
+export interface TreatmentPlan {
+  id: string;
+  number: string;
+  patient_id: string;
+  status: TreatmentPlanStatus;
+  responsible_id: string;
+  responsible_name: string | null;
+  price_table_id: string;
+  price_table: { id: string; name: string; active: boolean; particular: boolean } | null;
+  plan_date: string;
+  notes: string | null;
+  validity_days: number;
+  valid_until: string;
+  expired: boolean;
+  discount: PlanDiscount | null;
+  subtotal_cents: number;
+  discount_cents: number;
+  total_cents: number;
+  items: TreatmentPlanItem[];
+  refusal: { reason: string | null; by: string; by_name: string | null; at: string } | null;
+  created_by: string;
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+  may_edit: boolean;
+  may_discard: boolean;
+  version: number;
+}
+
+/** An item to save (T-271): an existing one by id, a new one by procedure_id; omitted values stay. */
+export interface TreatmentPlanItemInput {
+  id?: string;
+  procedure_id?: string;
+  description?: string | null;
+  unit_price_cents?: number | null;
+  quantity?: number | null;
+  teeth?: number[];
+  region?: PlanRegion | null;
+  faces?: PlanFace[];
+}
+
+/** What creates or saves a draft (T-271): notes, discount and items are replaced; omitted terms stay. */
+export interface TreatmentPlanInput {
+  responsible_id?: string | null;
+  price_table_id?: string | null;
+  plan_date?: string | null;
+  notes?: string | null;
+  validity_days?: number | null;
+  discount?: PlanDiscount | null;
+  items?: TreatmentPlanItemInput[];
+}
+
 type PatientPath = PathParams<{ patient: string }>;
 type UserPath = PathParams<{ user: string }>;
 type InvitationPath = PathParams<{ invitation: string }>;
@@ -941,6 +1019,7 @@ type GroupExamPath = PathParams<{ group: string; exam: string }>;
 type RequestPath = PathParams<{ request: string }>;
 type CertificatePath = PathParams<{ certificate: string }>;
 type PrescriptionPath = PathParams<{ prescription: string }>;
+type PlanPath = PathParams<{ plan: string }>;
 /** A PDF answer (ADR-0008): read it with parseAs: 'blob'. */
 type Pdf = { headers: Record<string, unknown>; content: { 'application/pdf': Blob } };
 type FilePath = PathParams<{ file: string }>;
@@ -1210,6 +1289,18 @@ export interface ApiPaths {
     parameters: NoParams;
     post: Send<AnamnesisInput & { token: string }, { 201: Json<{ data: { first_name: string; clinic_name: string } }> }>;
   };
+  '/patients/{patient}/treatment-plans': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: TreatmentPlan[] }> }, PatientPath>;
+    post: Send<TreatmentPlanInput, { 201: Json<{ data: TreatmentPlan }> }, PatientPath>;
+  };
+  '/treatment-plans/{plan}': {
+    parameters: PlanPath;
+    get: Get<{ 200: Json<{ data: TreatmentPlan }> }, PlanPath>;
+    put: Send<TreatmentPlanInput & { version: number }, { 200: Json<{ data: TreatmentPlan }> }, PlanPath>;
+    delete: Send<{ version: number }, { 204: Empty }, PlanPath>;
+  };
+  '/treatment-plans/{plan}/refusal': { parameters: PlanPath; post: Send<{ version: number; reason?: string | null }, { 200: Json<{ data: TreatmentPlan }> }, PlanPath> };
 }
 
 /** Helpers kept for the next routes (requests with body and path parameters). */

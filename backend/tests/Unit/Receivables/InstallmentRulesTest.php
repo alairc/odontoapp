@@ -101,7 +101,7 @@ test('RN-FIN-004: the account opens with the installments numbered, the first on
     };
     $plan = new Uuid('0193f000-0000-7000-8000-100000000000');
     $by = new Uuid('0193f000-0000-7000-8000-200000000000');
-    $open = fn (bool $down): PlanAccount => PlanAccount::open($plan, $plan, $plan, '2026-001', $by, new Money(10000), ($this->day)('2026-12-24'), $by, [($this->line)(4000, '2026-12-24', PaymentMethod::Cash), ($this->line)(6000)], $down, $newId, $this->clock->now());
+    $open = fn (bool $down): PlanAccount => PlanAccount::open($plan, $plan, $plan, '2026-001', $by, $plan, new Money(10000), ($this->day)('2026-12-24'), $by, [($this->line)(4000, '2026-12-24', PaymentMethod::Cash), ($this->line)(6000)], $down, $newId, $this->clock->now());
 
     $account = $open(true);
     [$first, $second] = $account->installments();
@@ -119,7 +119,7 @@ test('RN-FIN-004: the account opens with the installments numbered, the first on
     $none = $open(false);
     expect($none->paid()->cents)->toBe(0)
         ->and($none->installments()[0]->payments)->toBe([])
-        ->and(($this->failure)(fn () => PlanAccount::open($plan, $plan, $plan, '2026-001', $by, new Money(10000), ($this->day)('2026-12-24'), $by, [($this->line)(9000)], false, $newId, $this->clock->now())))
+        ->and(($this->failure)(fn () => PlanAccount::open($plan, $plan, $plan, '2026-001', $by, $plan, new Money(10000), ($this->day)('2026-12-24'), $by, [($this->line)(9000)], false, $newId, $this->clock->now())))
         ->toBe(['VALIDATION_FAILED', [['INSTALLMENTS_TOTAL_MISMATCH', 'installments']]]);
 });
 

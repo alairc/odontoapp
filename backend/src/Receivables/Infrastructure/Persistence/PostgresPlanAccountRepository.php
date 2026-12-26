@@ -114,6 +114,7 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
             new Uuid((string) $row->patient_id),
             (string) $row->plan_number,
             new Uuid((string) $row->responsible_id),
+            new Uuid((string) $row->price_table_id),
             new Money((int) $row->total_cents),
             $this->date((string) $row->approved_on),
             new Uuid((string) $row->approved_by),
@@ -135,6 +136,7 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
                 'patient_id' => $account->patientId()->value,
                 'plan_number' => $account->planNumber(),
                 'responsible_id' => $account->responsibleId()->value,
+                'price_table_id' => $account->priceTableId()->value,
                 'total_cents' => $account->total()->cents,
                 'approved_on' => $account->approvedOn()->format('Y-m-d'),
                 'approved_by' => $account->approvedBy()->value,
@@ -192,6 +194,11 @@ final readonly class PostgresPlanAccountRepository implements PlanAccountReposit
         }
 
         $account->markPersisted();
+    }
+
+    public function markPatientRemoved(Uuid $patientId): void
+    {
+        $this->db->connection()->table(self::ACCOUNTS)->where('patient_id', $patientId->value)->update(['patient_removed' => true]);
     }
 
     private function date(string $date): DateTimeImmutable

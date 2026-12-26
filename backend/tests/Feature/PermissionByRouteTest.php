@@ -118,6 +118,7 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'POST api/v1/treatment-plans/{plan}/installments/{installment}/payments payments.manage',
         'POST api/v1/treatment-plans/{plan}/payments/{payment}/reversal payments.manage',
         'GET api/v1/patients/{patient}/receivables plans.view',
+        'GET api/v1/plan-accounts plans.view',
         'GET api/v1/exam-files/{file}/link clinical.view',
         'GET api/v1/exam-files/{file}/content clinical.view',
         'DELETE api/v1/exam-files/{file} clinical.write',

@@ -27,4 +27,10 @@ interface PlanAccountRepository
      * @throws DomainException VERSION_CONFLICT when someone saved first
      */
     public function save(PlanAccount $account): void;
+
+    /**
+     * Leaves the accounts of a removed patient out of the lists (RN-PAC-030,
+     * RN-FIN-023); they stay stored.
+     */
+    public function markPatientRemoved(Uuid $patientId): void;
 }

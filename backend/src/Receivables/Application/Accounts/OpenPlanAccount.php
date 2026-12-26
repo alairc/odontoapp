@@ -71,6 +71,7 @@ final readonly class OpenPlanAccount implements IntegrationEventConsumer
             new Uuid(self::text($payload, 'patient_id')),
             self::text($payload, 'number'),
             new Uuid(self::text($payload, 'responsible_id')),
+            new Uuid(self::text($payload, 'price_table_id')),
             new Money(self::number($payload, 'total_cents')),
             $this->date(self::text($payload, 'approved_on')),
             $approvedBy,

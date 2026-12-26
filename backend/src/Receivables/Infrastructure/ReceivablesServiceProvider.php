@@ -6,10 +6,14 @@ namespace OdontoApp\Receivables\Infrastructure;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use OdontoApp\Patients\Contracts\Events\V1\PatientRemoved;
+use OdontoApp\Receivables\Application\Accounts\AccountsList;
+use OdontoApp\Receivables\Application\Accounts\HideRemovedPatientAccounts;
 use OdontoApp\Receivables\Application\Accounts\OpenPlanAccount;
 use OdontoApp\Receivables\Application\Schedules\InstallmentScheduler;
 use OdontoApp\Receivables\Contracts\InstallmentSchedules;
 use OdontoApp\Receivables\Domain\Accounts\PlanAccountRepository;
+use OdontoApp\Receivables\Infrastructure\Persistence\PostgresAccountsList;
 use OdontoApp\Receivables\Infrastructure\Persistence\PostgresPlanAccountRepository;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
 use OdontoApp\TreatmentPlans\Contracts\Events\V1\TreatmentPlanApproved;
@@ -21,11 +25,14 @@ final class ReceivablesServiceProvider extends ServiceProvider
     public array $singletons = [
         PlanAccountRepository::class => PostgresPlanAccountRepository::class,
         InstallmentSchedules::class => InstallmentScheduler::class,
+        AccountsList::class => PostgresAccountsList::class,
     ];
 
     public function boot(): void
     {
-        $this->app->make(EventSubscriptions::class)->subscribe(TreatmentPlanApproved::name(), OpenPlanAccount::class);
+        $subscriptions = $this->app->make(EventSubscriptions::class);
+        $subscriptions->subscribe(TreatmentPlanApproved::name(), OpenPlanAccount::class);
+        $subscriptions->subscribe(PatientRemoved::name(), HideRemovedPatientAccounts::class);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('api')->prefix('api/v1')->group(__DIR__.'/../Interfaces/Http/routes.php');

@@ -33,6 +33,7 @@ final class PlanAccount extends AggregateRoot
         private readonly Uuid $patientId,
         private readonly string $planNumber,
         private readonly Uuid $responsibleId,
+        private readonly Uuid $priceTableId,
         private readonly Money $total,
         private readonly DateTimeImmutable $approvedOn,
         private readonly Uuid $approvedBy,
@@ -52,6 +53,7 @@ final class PlanAccount extends AggregateRoot
         Uuid $patientId,
         string $planNumber,
         Uuid $responsibleId,
+        Uuid $priceTableId,
         Money $total,
         DateTimeImmutable $approvedOn,
         Uuid $approvedBy,
@@ -70,7 +72,7 @@ final class PlanAccount extends AggregateRoot
             $installments[] = new Installment($newId(), $n + 1, $line, false, $payments);
         }
 
-        return new self($planId, $clinicId, $patientId, $planNumber, $responsibleId, $total, $approvedOn, $approvedBy, $installments, $at);
+        return new self($planId, $clinicId, $patientId, $planNumber, $responsibleId, $priceTableId, $total, $approvedOn, $approvedBy, $installments, $at);
     }
 
     /**
@@ -82,6 +84,7 @@ final class PlanAccount extends AggregateRoot
         Uuid $patientId,
         string $planNumber,
         Uuid $responsibleId,
+        Uuid $priceTableId,
         Money $total,
         DateTimeImmutable $approvedOn,
         Uuid $approvedBy,
@@ -89,7 +92,7 @@ final class PlanAccount extends AggregateRoot
         DateTimeImmutable $openedAt,
         int $version,
     ): self {
-        $account = new self($planId, $clinicId, $patientId, $planNumber, $responsibleId, $total, $approvedOn, $approvedBy, $installments, $openedAt);
+        $account = new self($planId, $clinicId, $patientId, $planNumber, $responsibleId, $priceTableId, $total, $approvedOn, $approvedBy, $installments, $openedAt);
         $account->restoreVersion($version);
 
         return $account;
@@ -249,6 +252,11 @@ final class PlanAccount extends AggregateRoot
     public function responsibleId(): Uuid
     {
         return $this->responsibleId;
+    }
+
+    public function priceTableId(): Uuid
+    {
+        return $this->priceTableId;
     }
 
     public function total(): Money

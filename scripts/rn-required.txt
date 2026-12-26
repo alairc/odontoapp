@@ -200,3 +200,6 @@ RN-FIN-014 estorno do pagamento inteiro, com motivo, sem apagar
 RN-FIN-015 InstallmentPaid e InstallmentPaymentReversed
 RN-FIN-021 valor em aberto e plano quitado
 RN-FIN-022 paciente inadimplente
+
+# Fase 7, TP-3b (Receivables, lista geral de planos e contas).
+RN-FIN-023 lista de planos e contas com filtros e totais

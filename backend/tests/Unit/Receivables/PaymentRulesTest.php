@@ -30,7 +30,7 @@ beforeEach(function (): void {
         return new Uuid(sprintf('0193f000-0000-7000-8000-%012d', $ids));
     };
     $plan = new Uuid('0193f000-0000-7000-8000-100000000000');
-    $this->account = PlanAccount::open($plan, $plan, $plan, '2026-001', $this->by, new Money(10000), ($this->day)('2026-12-24'), $this->by, [
+    $this->account = PlanAccount::open($plan, $plan, $plan, '2026-001', $this->by, $plan, new Money(10000), ($this->day)('2026-12-24'), $this->by, [
         new InstallmentLine(new Money(4000), ($this->day)('2026-12-24'), PaymentMethod::Cash),
         new InstallmentLine(new Money(6000), ($this->day)('2027-01-24'), PaymentMethod::Pix),
     ], true, $this->newId, $this->clock->now());

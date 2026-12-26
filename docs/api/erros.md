@@ -374,6 +374,15 @@ Pagamentos, estorno, nota fiscal e mudança de parcela (TP-3). As violações sa
 | `PAYMENT_ALREADY_REVERSED` | `Conflict` | Este pagamento já foi estornado. | Segundo estorno do mesmo pagamento (RN-FIN-014) |
 | `INSTALLMENT_ALREADY_PAID` | `Conflict` | Esta parcela já foi paga e não muda mais. | Mudar vencimento ou forma de parcela quitada (RN-FIN-007) |
 
+Lista de planos e contas (`GET /plan-accounts`, TP-3b). Os filtros errados saem juntos, com `code` `VALIDATION_FAILED`. Datas usam `DATE_INVALID`; ids, `UUID_INVALID`.
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `ACCOUNT_STATUS_INVALID` | `BusinessRule` | Escolha em aberto, quitados ou em atraso. | Parâmetro `status` fora de `open`, `settled` e `overdue` (RN-FIN-023) |
+| `PERIOD_KIND_INVALID` | `BusinessRule` | Escolha o período por vencimento ou por pagamento. | Parâmetro `period` fora de `due` e `paid` (D-052) |
+| `PERIOD_INVALID` | `BusinessRule` | O início do período vem antes do fim. | `from` depois de `to`, no campo `to` (RN-FIN-023) |
+| `PAGE_INVALID` | `BusinessRule` | Página inválida. | Página menor que 1 |
+
 ### IdentityAccess (PRD-001)
 
 | `code` | Tipo | Mensagem | Origem |

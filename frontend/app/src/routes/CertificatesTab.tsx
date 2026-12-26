@@ -1,13 +1,14 @@
 import { isApiError, type Certificate, type CertificatePurpose } from '@odontoapp/api-client';
 import { Button, ErrorBox, Field, Modal, Tag, type Tone } from '@odontoapp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { instantText, shortDate } from '../agenda';
 import { useApi } from '../api';
-import { certificatesKey, openPdf, useCertificates } from '../documents';
+import { certificatesKey, openPdf, useCertificates, usePrescriptions } from '../documents';
 import { fieldErrors } from '../forms';
 import { useProfessionals } from '../patients';
 import { errorText } from './PatientsPage';
+import { PrescriptionEditor, PrescriptionList, type PrescriptionEditing } from './PrescriptionsPanel';
 import { SelectField } from './userParts';
 
 const small = 'h-8 px-2.5 text-[13px] wide:h-8';
@@ -375,50 +376,101 @@ function CertificateCard({ certificate, canDraft, timeZone, onEdit }: { certific
   );
 }
 
+/** The title of a part of the tab, with what it lists. */
+function PartTitle({ id, children }: { id: string; children: string }) {
+  return (
+    <h2 id={id} className="m-0 border-b border-[#EEF2F5] bg-[#FAFCFD] px-5 py-2.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-text-muted">
+      {children}
+    </h2>
+  );
+}
+
+/** Loading, failure, empty or the list of a part of the tab. */
+function PartBody<T>({ query, empty, children }: { query: { isPending: boolean; isError: boolean; error: unknown; data: T[] | undefined }; empty: string; children: (data: T[]) => ReactNode }) {
+  if (query.isPending) {
+    return (
+      <p role="status" className="m-0 px-5 py-[18px] text-text-muted">
+        Carregando…
+      </p>
+    );
+  }
+
+  if (query.isError || query.data === undefined) {
+    return (
+      <div className="px-5 py-[18px]">
+        <ErrorBox title={errorText(query.error)} />
+      </div>
+    );
+  }
+
+  return query.data.length === 0 ? <p className="m-0 px-5 py-7 text-center text-sm text-text-muted">{empty}</p> : children(query.data);
+}
+
+type Editing = { kind: 'certificate'; certificate: Certificate | null } | { kind: 'prescription'; prescription: PrescriptionEditing };
+
 /**
- * The tab "Receitas e atestados" of the patient record (prototype
- * FichaPaciente; RN-PRO-043, 046, 049, D-085). For now only certificates:
- * prescriptions come with E4-6b. Everyone with clinical.view reads and prints
- * what was issued; clinical.documents drafts, and the server says who issues
- * and who annuls.
+ * The tab "Receitas e atestados" of the patient record (prototypes
+ * FichaPaciente and ReceitaEditor; RN-PRO-042, 043, 046, 049, D-085):
+ * prescriptions first, then certificates, one form open at a time. Everyone
+ * with clinical.view reads and prints what was issued; clinical.documents
+ * drafts, and the server says who issues and who annuls.
  */
 export function CertificatesTab({ patientId, canDraft, timeZone, today, defaultProfessional }: { patientId: string; canDraft: boolean; timeZone: string; today: string; defaultProfessional: string }) {
   const certificates = useCertificates(patientId);
-  const [editing, setEditing] = useState<Certificate | 'new' | null>(null);
+  const prescriptions = usePrescriptions(patientId);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const done = () => setEditing(null);
 
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F5] px-5 py-3.5">
         <span className="text-[13px] text-text-muted">Documento emitido não se edita: anule com motivo e emita outro. Só profissional com CRO/UF cadastrado emite.</span>
-        {canDraft && editing === null ? <Button onClick={() => setEditing('new')}>+ Novo atestado</Button> : null}
+        {canDraft && editing === null ? (
+          <span className="flex flex-wrap gap-2">
+            <Button onClick={() => setEditing({ kind: 'prescription', prescription: { kind: 'new', from: null } })}>+ Nova receita</Button>
+            <Button variant="secondary" onClick={() => setEditing({ kind: 'certificate', certificate: null })}>
+              + Novo atestado
+            </Button>
+          </span>
+        ) : null}
       </div>
-      {editing === null ? null : (
-        <CertificateForm
-          key={editing === 'new' ? 'new' : editing.id}
+      {editing?.kind === 'prescription' ? (
+        <PrescriptionEditor
+          key={editing.prescription.kind === 'edit' ? editing.prescription.prescription.id : `new-${editing.prescription.from?.id ?? ''}`}
           patientId={patientId}
-          certificate={editing === 'new' ? null : editing}
+          editing={editing.prescription}
+          defaultProfessional={defaultProfessional}
+          onDone={done}
+        />
+      ) : null}
+      {editing?.kind === 'certificate' ? (
+        <CertificateForm
+          key={editing.certificate?.id ?? 'new'}
+          patientId={patientId}
+          certificate={editing.certificate}
           today={today}
           defaultProfessional={defaultProfessional}
-          onDone={() => setEditing(null)}
+          onDone={done}
         />
-      )}
-      {certificates.isPending ? (
-        <p role="status" className="m-0 px-5 py-[18px] text-text-muted">
-          Carregando…
-        </p>
-      ) : certificates.isError ? (
-        <div className="px-5 py-[18px]">
-          <ErrorBox title={errorText(certificates.error)} />
-        </div>
-      ) : certificates.data.length === 0 ? (
-        <p className="m-0 px-5 py-7 text-center text-sm text-text-muted">Nenhum atestado ainda.</p>
-      ) : (
-        <ul aria-label="Atestados" className="m-0 list-none p-0">
-          {certificates.data.map((certificate) => (
-            <CertificateCard key={certificate.id} certificate={certificate} canDraft={canDraft} timeZone={timeZone} onEdit={() => setEditing(certificate)} />
-          ))}
-        </ul>
-      )}
+      ) : null}
+      <section aria-labelledby="documentos-receitas">
+        <PartTitle id="documentos-receitas">Receitas</PartTitle>
+        <PartBody query={prescriptions} empty="Nenhuma receita ainda.">
+          {(data) => <PrescriptionList prescriptions={data} canDraft={canDraft} timeZone={timeZone} onEdit={(prescription) => setEditing({ kind: 'prescription', prescription })} />}
+        </PartBody>
+      </section>
+      <section aria-labelledby="documentos-atestados">
+        <PartTitle id="documentos-atestados">Atestados</PartTitle>
+        <PartBody query={certificates} empty="Nenhum atestado ainda.">
+          {(data) => (
+            <ul aria-label="Atestados" className="m-0 list-none p-0">
+              {data.map((certificate) => (
+                <CertificateCard key={certificate.id} certificate={certificate} canDraft={canDraft} timeZone={timeZone} onEdit={() => setEditing({ kind: 'certificate', certificate })} />
+              ))}
+            </ul>
+          )}
+        </PartBody>
+      </section>
     </div>
   );
 }

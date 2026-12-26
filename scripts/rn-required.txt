@@ -175,3 +175,16 @@ RN-PLA-024 recusa do paciente com motivo opcional fica no histórico
 RN-PLA-040 rascunho descartado pelo responsável ou com plans.delete_any
 RN-IAM-025 responsável edita e descarta o próprio plano com plans.view
 RN-IAM-026 sem plans.change_responsible, Profissional é o responsável e Colaborador não cria
+
+# Fase 7, TP-2 (TreatmentPlans e Receivables, aprovação e parcelas).
+RN-PLA-004 plano aprovado com ao menos 1 item
+RN-PLA-021 aprovar fixa itens e valor e publica TreatmentPlanApproved
+RN-PLA-025 aprovar e recusar: quem pode editar o plano
+RN-PLA-026 orçamento vencido ainda é aprovado
+RN-FIN-001 parcelas somam o valor; centavos na primeira
+RN-FIN-002 vencimentos mensais no dia da primeira ou no último dia do mês
+RN-FIN-003 parcelas editadas precisam somar o valor (INSTALLMENTS_TOTAL_MISMATCH)
+RN-FIN-004 entrada paga na aprovação
+RN-FIN-005 forma de pagamento prevista por parcela, entre as sete
+RN-FIN-006 de 1 a 24 parcelas
+RN-FIN-020 parcela em atraso: não quitada e vencida antes de hoje

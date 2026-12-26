@@ -19,6 +19,7 @@ use Tests\Support\Isolation\Fixtures\AppointmentNoteFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentReminderFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentSeriesFixture;
 use Tests\Support\Isolation\Fixtures\AppointmentStatusFixture;
+use Tests\Support\Isolation\Fixtures\ApprovalFixture;
 use Tests\Support\Isolation\Fixtures\CertificateFixture;
 use Tests\Support\Isolation\Fixtures\CertificatePdfFixture;
 use Tests\Support\Isolation\Fixtures\CertificatesFixture;
@@ -48,6 +49,7 @@ use Tests\Support\Isolation\Fixtures\PatientFixture;
 use Tests\Support\Isolation\Fixtures\PatientPlansFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\PlanFixture;
+use Tests\Support\Isolation\Fixtures\PlanInstallmentsFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionPdfFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionsFixture;
@@ -57,6 +59,7 @@ use Tests\Support\Isolation\Fixtures\PriceTableFixture;
 use Tests\Support\Isolation\Fixtures\ProcedureFixture;
 use Tests\Support\Isolation\Fixtures\ProcedureGroupFixture;
 use Tests\Support\Isolation\Fixtures\ProcedurePriceFixture;
+use Tests\Support\Isolation\Fixtures\ProposalFixture;
 use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
 use Tests\Support\Isolation\Fixtures\RecordAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RecordClinicalNoteFixture;
@@ -172,6 +175,9 @@ final class CrossTenantFixtures
             'PUT api/v1/treatment-plans/{plan}' => PlanFixture::class,
             'DELETE api/v1/treatment-plans/{plan}' => PlanFixture::class,
             'POST api/v1/treatment-plans/{plan}/refusal' => PlanFixture::class,
+            'GET api/v1/treatment-plans/{plan}/installment-proposal' => ProposalFixture::class,
+            'POST api/v1/treatment-plans/{plan}/approval' => ApprovalFixture::class,
+            'GET api/v1/treatment-plans/{plan}/installments' => PlanInstallmentsFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'GET api/v1/clinic/logo/{logo}/content' => ClinicLogoContentFixture::class,

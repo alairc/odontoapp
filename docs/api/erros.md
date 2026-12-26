@@ -320,7 +320,8 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `code` | Tipo | Mensagem | Origem |
 |---|---|---|---|
 | `PLAN_NOT_FOUND` | `NotFound` | Plano não encontrado. | Plano que não existe, de outra clínica, descartado ou de paciente removido (RN-PLA-001, RN-PLA-040) |
-| `PLAN_NOT_DRAFT` | `BusinessRule` | Este orçamento já foi recusado ou descartado e não muda mais. | Alterar, recusar ou descartar orçamento recusado (RN-PLA-020, RN-PLA-024) |
+| `PLAN_NOT_DRAFT` | `BusinessRule` | Este orçamento já foi aprovado, recusado ou descartado e não muda mais por aqui. | Alterar, aprovar, recusar ou descartar plano que não é rascunho (RN-PLA-020, RN-PLA-021, RN-PLA-024) |
+| `PLAN_ITEMS_REQUIRED` | `BusinessRule` | Inclua ao menos um procedimento para aprovar o plano. | Aprovar plano sem itens (RN-PLA-004), campo `items` |
 | `PLAN_RESPONSIBLE_REQUIRED` | `BusinessRule` | Escolha o profissional responsável pelo plano. | Quem não é profissional cria plano sem escolher o responsável (RN-PLA-002), campo `responsible_id` |
 | `PLAN_RESPONSIBLE_INVALID` | `BusinessRule` | O responsável precisa ser um profissional ativo da clínica. | `responsible_id` de quem não é profissional ativo (RN-PLA-001) |
 | `PLAN_PRICE_TABLE_REQUIRED` | `BusinessRule` | Escolha a tabela de preço do plano. | Clínica sem tabela Particular e plano sem tabela (RN-PLA-003), campo `price_table_id` |
@@ -337,6 +338,24 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `TOOTH_INVALID` | `BusinessRule` | Dente, região ou face inválidos. | Dente fora da numeração FDI, região desconhecida, dentes e região juntos, face inválida ou sem dente; campos `items.N.teeth`, `items.N.region` e `items.N.faces` (RN-PLA-013, CA-PLA-004, T-270) |
 | `DISCOUNT_INVALID` | `BusinessRule` | Escolha o desconto em R$ ou em %. / O desconto vai de 0% a 100%. | Campos `discount.kind` e `discount.value` (RN-PLA-012) |
 | `DISCOUNT_EXCEEDS_SUBTOTAL` | `BusinessRule` | O desconto não pode ser maior que a soma dos itens. | Campo `discount.value` (RN-PLA-012) |
+
+### Receivables (PRD-006)
+
+As violações das parcelas saem na aprovação do plano (`POST /treatment-plans/{plan}/approval`) e na proposta (`GET /treatment-plans/{plan}/installment-proposal`), com `code` `VALIDATION_FAILED` (T-277).
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PLAN_INSTALLMENTS_NOT_FOUND` | `NotFound` | Este plano não tem parcelas. | Plano não aprovado, de outra clínica ou de paciente removido (RN-PLA-005) |
+| `PAYMENT_METHOD_REQUIRED` | `BusinessRule` | Escolha a forma de pagamento. | Campo `payment_method` (RN-PLA-021) |
+| `PAYMENT_METHOD_INVALID` | `BusinessRule` | Escolha uma forma de pagamento da lista. | Campos `payment_method` e `installments.N.payment_method` (RN-FIN-005) |
+| `INSTALLMENTS_COUNT_REQUIRED` | `BusinessRule` | Informe o número de parcelas. | Campo `installments_count`, sem `installments` (RN-PLA-021) |
+| `INSTALLMENTS_COUNT_INVALID` | `BusinessRule` | O plano é aprovado com 1 a 24 parcelas. | Campos `installments_count` ou `installments` (RN-FIN-006, CA-FIN-006) |
+| `INSTALLMENTS_TOTAL_MISMATCH` | `BusinessRule` | A soma das parcelas precisa ser igual ao valor do plano. | Campo `installments` (RN-FIN-003, CA-FIN-002) |
+| `INSTALLMENT_AMOUNT_REQUIRED` | `BusinessRule` | Informe o valor da parcela. | Campo `installments.N.amount_cents` (RN-FIN-003) |
+| `INSTALLMENT_AMOUNT_INVALID` | `BusinessRule` | O valor da parcela não pode ser negativo. | Campo `installments.N.amount_cents` (RN-FIN-003, T-278) |
+| `INSTALLMENT_DUE_DATE_REQUIRED` | `BusinessRule` | Informe o vencimento da parcela. | Campo `installments.N.due_date` (RN-FIN-003) |
+| `INSTALLMENT_DUE_DATE_INVALID` | `BusinessRule` | Data inválida. | Campos `first_due_date` e `installments.N.due_date` fora de `AAAA-MM-DD` (RN-FIN-002) |
+| `DOWN_PAYMENT_INVALID` | `BusinessRule` | A entrada é a primeira parcela e precisa ter valor. | Campo `down_payment` com a primeira parcela de R$ 0,00 (RN-FIN-004, T-278) |
 
 ### IdentityAccess (PRD-001)
 

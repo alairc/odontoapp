@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Illuminate\Database\DatabaseManager;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
+use OdontoApp\Shared\Domain\ValueObject\Money;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\Shared\Infrastructure\Persistence\Timestamp;
 use OdontoApp\TreatmentPlans\Domain\Plans\PlanItem;
@@ -16,6 +17,7 @@ use OdontoApp\TreatmentPlans\Domain\Plans\PlanTerms;
 use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlan;
 use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlanRepository;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\Discount;
+use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanApproval;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanNumber;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\Quantity;
@@ -56,6 +58,7 @@ final readonly class PostgresTreatmentPlanRepository implements TreatmentPlanRep
     public function save(TreatmentPlan $plan): void
     {
         $terms = $plan->terms();
+        $approval = $plan->approval();
         $row = [
             'responsible_id' => $terms->responsibleId->value,
             'price_table_id' => $terms->priceTableId->value,
@@ -68,6 +71,12 @@ final readonly class PostgresTreatmentPlanRepository implements TreatmentPlanRep
             'refusal_reason' => $plan->refusalReason()?->value,
             'closed_by' => $plan->closedBy()?->value,
             'closed_at' => Timestamp::ofNullable($plan->closedAt()),
+            'approved_by' => $approval?->by->value,
+            'approved_at' => Timestamp::ofNullable($approval?->at),
+            'payment_method' => $approval?->paymentMethod,
+            'installments_count' => $approval?->installmentsCount,
+            'down_payment' => $approval?->downPayment,
+            'frozen_discount_cents' => $plan->frozenDiscount()?->cents,
             'updated_by' => $plan->updatedBy()->value,
             'updated_at' => Timestamp::of($plan->updatedAt()),
         ];
@@ -228,6 +237,14 @@ final readonly class PostgresTreatmentPlanRepository implements TreatmentPlanRep
             PlanText::reason($row->refusal_reason === null ? null : (string) $row->refusal_reason),
             $row->closed_by === null ? null : new Uuid((string) $row->closed_by),
             Timestamp::parseNullable($row->closed_at === null ? null : (string) $row->closed_at),
+            $row->approved_at === null ? null : new PlanApproval(
+                new Uuid((string) $row->approved_by),
+                Timestamp::parse((string) $row->approved_at),
+                (string) $row->payment_method,
+                (int) $row->installments_count,
+                (bool) $row->down_payment,
+            ),
+            $row->frozen_discount_cents === null ? null : new Money((int) $row->frozen_discount_cents),
             new Uuid((string) $row->created_by),
             Timestamp::parse((string) $row->created_at),
             new Uuid((string) $row->updated_by),

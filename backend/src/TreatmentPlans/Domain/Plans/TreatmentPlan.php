@@ -10,6 +10,7 @@ use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\ValueObject\Money;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanApproval;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanNumber;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
 
@@ -22,6 +23,9 @@ use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
  * A draft is refused by the patient, with an optional reason, and stays in the
  * history (RN-PLA-024), or discarded by the clinic, as created by mistake
  * (RN-PLA-025, RN-PLA-040). Neither goes back.
+ *
+ * Approving fixes the items and the value, with the payment terms
+ * (RN-PLA-021): a percent discount freezes at the amount it had (RN-PLA-012).
  */
 final class TreatmentPlan extends AggregateRoot
 {
@@ -41,6 +45,8 @@ final class TreatmentPlan extends AggregateRoot
         private ?PlanText $refusalReason,
         private ?Uuid $closedBy,
         private ?DateTimeImmutable $closedAt,
+        private ?PlanApproval $approval,
+        private ?Money $frozenDiscount,
         private readonly Uuid $createdBy,
         private readonly DateTimeImmutable $createdAt,
         private Uuid $updatedBy,
@@ -58,7 +64,7 @@ final class TreatmentPlan extends AggregateRoot
     {
         self::check($terms, $items);
 
-        return new self($id, $clinicId, $patientId, $number, $terms, $items, PlanStatus::Draft, null, null, null, $by, $at, $by, $at);
+        return new self($id, $clinicId, $patientId, $number, $terms, $items, PlanStatus::Draft, null, null, null, null, null, $by, $at, $by, $at);
     }
 
     /**
@@ -75,13 +81,15 @@ final class TreatmentPlan extends AggregateRoot
         ?PlanText $refusalReason,
         ?Uuid $closedBy,
         ?DateTimeImmutable $closedAt,
+        ?PlanApproval $approval,
+        ?Money $frozenDiscount,
         Uuid $createdBy,
         DateTimeImmutable $createdAt,
         Uuid $updatedBy,
         DateTimeImmutable $updatedAt,
         int $version,
     ): self {
-        $plan = new self($id, $clinicId, $patientId, $number, $terms, $items, $status, $refusalReason, $closedBy, $closedAt, $createdBy, $createdAt, $updatedBy, $updatedAt);
+        $plan = new self($id, $clinicId, $patientId, $number, $terms, $items, $status, $refusalReason, $closedBy, $closedAt, $approval, $frozenDiscount, $createdBy, $createdAt, $updatedBy, $updatedAt);
         $plan->restoreVersion($version);
 
         return $plan;
@@ -160,6 +168,50 @@ final class TreatmentPlan extends AggregateRoot
         $this->close($by, $at);
     }
 
+    /**
+     * Approves the budget with the payment terms (RN-PLA-021): items and value
+     * no longer change here, and a percent discount freezes (RN-PLA-012).
+     * Being expired does not prevent it (RN-PLA-026).
+     *
+     * @throws DomainException VERSION_CONFLICT, PLAN_NOT_DRAFT or PLAN_ITEMS_REQUIRED
+     */
+    public function approve(int $seenVersion, PlanApproval $approval): void
+    {
+        $this->assertVersion($seenVersion);
+        $this->assertDraft();
+        $this->assertApprovable();
+
+        $this->frozenDiscount = $this->discountAmount();
+        $this->status = PlanStatus::Approved;
+        $this->approval = $approval;
+        $this->updatedBy = $approval->by;
+        $this->updatedAt = $approval->at;
+    }
+
+    /**
+     * A plan is approved with at least one item (RN-PLA-004).
+     *
+     * @throws DomainException PLAN_ITEMS_REQUIRED
+     */
+    public function assertApprovable(): void
+    {
+        if ($this->items === []) {
+            $message = 'Inclua ao menos um procedimento para aprovar o plano.';
+
+            throw DomainException::businessRule('PLAN_ITEMS_REQUIRED', $message, new Violation('PLAN_ITEMS_REQUIRED', $message, 'items'));
+        }
+    }
+
+    /**
+     * @throws DomainException PLAN_NOT_DRAFT
+     */
+    public function assertDraft(): void
+    {
+        if (! $this->isDraft()) {
+            throw DomainException::businessRule('PLAN_NOT_DRAFT', 'Este orçamento já foi aprovado, recusado ou descartado e não muda mais por aqui.');
+        }
+    }
+
     public function isDraft(): bool
     {
         return $this->status === PlanStatus::Draft;
@@ -176,9 +228,10 @@ final class TreatmentPlan extends AggregateRoot
         return self::sumOf($this->items);
     }
 
+    /** The discount in money: frozen since the approval (RN-PLA-012). */
     public function discountAmount(): Money
     {
-        return $this->terms->discount?->amountOf($this->subtotal()) ?? Money::zero();
+        return $this->frozenDiscount ?? $this->terms->discount?->amountOf($this->subtotal()) ?? Money::zero();
     }
 
     /** The value of the plan: subtotal less the discount (RN-PLA-012, CA-PLA-001). */
@@ -245,6 +298,18 @@ final class TreatmentPlan extends AggregateRoot
         return $this->closedAt;
     }
 
+    /** The payment terms of an approved plan. */
+    public function approval(): ?PlanApproval
+    {
+        return $this->approval;
+    }
+
+    /** The discount amount fixed on approval; null for a draft. */
+    public function frozenDiscount(): ?Money
+    {
+        return $this->frozenDiscount;
+    }
+
     public function createdBy(): Uuid
     {
         return $this->createdBy;
@@ -279,15 +344,5 @@ final class TreatmentPlan extends AggregateRoot
         $this->closedAt = $at;
         $this->updatedBy = $by;
         $this->updatedAt = $at;
-    }
-
-    /**
-     * @throws DomainException PLAN_NOT_DRAFT
-     */
-    private function assertDraft(): void
-    {
-        if (! $this->isDraft()) {
-            throw DomainException::businessRule('PLAN_NOT_DRAFT', 'Este orçamento já foi recusado ou descartado e não muda mais.');
-        }
     }
 }

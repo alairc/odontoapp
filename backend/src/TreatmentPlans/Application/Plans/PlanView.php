@@ -13,8 +13,9 @@ use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlan;
 /**
  * A plan as the API shows it (PRD-006 §2): number, terms, items with teeth
  * or region, the values in cents (RN-PLA-012), the validity with the
- * "expired" mark of a draft (RN-PLA-026), the refusal or discard, and what
- * the user may do with it.
+ * "expired" mark of a draft (RN-PLA-026), the refusal or discard, the
+ * approval with its payment terms (RN-PLA-021), and what the user may do
+ * with it: may_edit also means may approve or refuse (RN-PLA-025).
  *
  * @phpstan-type PlanItemData array{id: string, procedure_id: string, description: string, unit_price_cents: int, quantity: int, total_cents: int, teeth: list<int>, region: string|null, faces: list<string>}
  * @phpstan-type PlanTableData array{id: string, name: string, active: bool, particular: bool}
@@ -38,6 +39,7 @@ use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlan;
  *     total_cents: int,
  *     items: list<PlanItemData>,
  *     refusal: array{reason: string|null, by: string, by_name: string|null, at: string}|null,
+ *     approval: array{by: string, by_name: string|null, at: string, payment_method: string, installments_count: int, down_payment: bool}|null,
  *     created_by: string,
  *     created_by_name: string|null,
  *     created_at: string,
@@ -62,6 +64,7 @@ final class PlanView
         $closedAt = $plan->closedAt();
         $validUntil = $plan->validUntil();
         $discount = $terms->discount;
+        $approval = $plan->approval();
 
         return [
             'id' => $plan->id()->value,
@@ -88,6 +91,14 @@ final class PlanView
                 'by_name' => $names[$closedBy->value] ?? null,
                 'at' => $local($closedAt),
             ],
+            'approval' => $approval === null ? null : [
+                'by' => $approval->by->value,
+                'by_name' => $names[$approval->by->value] ?? null,
+                'at' => $local($approval->at),
+                'payment_method' => $approval->paymentMethod,
+                'installments_count' => $approval->installmentsCount,
+                'down_payment' => $approval->downPayment,
+            ],
             'created_by' => $plan->createdBy()->value,
             'created_by_name' => $names[$plan->createdBy()->value] ?? null,
             'created_at' => $local($plan->createdAt()),
@@ -99,7 +110,7 @@ final class PlanView
     }
 
     /**
-     * The users a list of plans names: responsible, author and who refused.
+     * The users a list of plans names: responsible, author, who refused and who approved.
      *
      * @param  list<TreatmentPlan>  $plans
      * @return list<string>
@@ -114,6 +125,10 @@ final class PlanView
 
             if ($plan->closedBy() !== null) {
                 $ids[] = $plan->closedBy()->value;
+            }
+
+            if ($plan->approval() !== null) {
+                $ids[] = $plan->approval()->by->value;
             }
         }
 

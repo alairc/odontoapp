@@ -13,8 +13,9 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionDefinition;
  * Patients left the list in phase 3 (Patients\Contracts\Permissions),
  * Scheduling in phase 4 (Scheduling\Contracts\Permissions),
  * ClinicalRecords in phase 5 (ClinicalRecords\Contracts\Permissions),
- * Catalog in phase 6 (Catalog\Contracts\Permissions) and TreatmentPlans in
- * phase 7 (TreatmentPlans\Contracts\Permissions).
+ * Catalog in phase 6 (Catalog\Contracts\Permissions), and TreatmentPlans and
+ * Receivables in phase 7 (TreatmentPlans\Contracts\Permissions,
+ * Receivables\Contracts\Permissions).
  */
 final class PlannedModulePermissions
 {
@@ -24,7 +25,6 @@ final class PlannedModulePermissions
     public static function definitions(): array
     {
         return [
-            new PermissionDefinition('payments.manage', 'Financeiro', 'Registrar, alterar e estornar pagamentos'),
             new PermissionDefinition('reports.financial', 'Financeiro', 'Indicadores financeiros do painel e relatório de inadimplentes'),
             new PermissionDefinition('reports.view', 'Relatórios', 'Relatórios de pacientes (aniversariantes, retorno, atendidos)'),
         ];

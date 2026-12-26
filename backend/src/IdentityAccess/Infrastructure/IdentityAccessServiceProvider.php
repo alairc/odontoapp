@@ -64,6 +64,7 @@ use OdontoApp\IdentityAccess\Infrastructure\Security\CacheLoginThrottle;
 use OdontoApp\IdentityAccess\Infrastructure\Security\HmacCaptchaChallenges;
 use OdontoApp\IdentityAccess\Interfaces\Http\Middleware\StartAuthorizationScope;
 use OdontoApp\Patients\Contracts\Permissions as PatientsPermissions;
+use OdontoApp\Receivables\Contracts\Permissions as ReceivablesPermissions;
 use OdontoApp\Scheduling\Contracts\Permissions as SchedulingPermissions;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\TreatmentPlans\Contracts\Permissions as TreatmentPlansPermissions;
@@ -107,7 +108,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         // own keys here when it is created; the planned ones leave the list then (T-079).
         $this->app->singleton(PermissionCatalog::class, static function (): PermissionCatalog {
             $catalog = new PermissionCatalog;
-            $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PermissionDefinition::fromModule(ClinicalRecordsPermissions::definitions()), ...PermissionDefinition::fromModule(TreatmentPlansPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...PermissionDefinition::fromModule(CatalogPermissions::definitions()), ...Permissions::definitions());
+            $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PermissionDefinition::fromModule(ClinicalRecordsPermissions::definitions()), ...PermissionDefinition::fromModule(TreatmentPlansPermissions::definitions()), ...PermissionDefinition::fromModule(ReceivablesPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...PermissionDefinition::fromModule(CatalogPermissions::definitions()), ...Permissions::definitions());
 
             return $catalog;
         });

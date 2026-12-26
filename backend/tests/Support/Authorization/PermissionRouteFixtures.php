@@ -37,6 +37,7 @@ use Tests\Support\Isolation\Fixtures\ChangeCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNoteAddendumFixture;
 use Tests\Support\Isolation\Fixtures\ClinicalNotesFixture;
 use Tests\Support\Isolation\Fixtures\CloseWaitlistRequestFixture;
+use Tests\Support\Isolation\Fixtures\ClosureFixture;
 use Tests\Support\Isolation\Fixtures\CorrectClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\CreatePlanFixture;
 use Tests\Support\Isolation\Fixtures\DraftCertificateFixture;
@@ -57,6 +58,7 @@ use Tests\Support\Isolation\Fixtures\PatientPlansFixture;
 use Tests\Support\Isolation\Fixtures\PatientReceivablesFixture;
 use Tests\Support\Isolation\Fixtures\PaymentFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
+use Tests\Support\Isolation\Fixtures\PerformUnitFixture;
 use Tests\Support\Isolation\Fixtures\PlanFixture;
 use Tests\Support\Isolation\Fixtures\PlanInstallmentsFixture;
 use Tests\Support\Isolation\Fixtures\PrescriptionFixture;
@@ -82,6 +84,7 @@ use Tests\Support\Isolation\Fixtures\ReversalFixture;
 use Tests\Support\Isolation\Fixtures\ReviewAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RevokeAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
+use Tests\Support\Isolation\Fixtures\UndoUnitFixture;
 use Tests\Support\Isolation\Fixtures\UpdatePatientFixture;
 use Tests\Support\Isolation\Fixtures\UpdateUserProfileFixture;
 use Tests\Support\Isolation\Fixtures\UploadExamFileFixture;
@@ -185,6 +188,9 @@ final class PermissionRouteFixtures
             'POST api/v1/treatment-plans/{plan}/refusal' => PlanFixture::class,
             'GET api/v1/treatment-plans/{plan}/installment-proposal' => ProposalFixture::class,
             'POST api/v1/treatment-plans/{plan}/approval' => ApprovalFixture::class,
+            'POST api/v1/treatment-plans/{plan}/items/{item}/executions' => PerformUnitFixture::class,
+            'DELETE api/v1/treatment-plans/{plan}/executions/{execution}' => UndoUnitFixture::class,
+            'POST api/v1/treatment-plans/{plan}/closure' => ClosureFixture::class,
             'GET api/v1/treatment-plans/{plan}/installments' => PlanInstallmentsFixture::class,
             'PATCH api/v1/treatment-plans/{plan}/installments/{installment}' => RescheduleFixture::class,
             'PUT api/v1/treatment-plans/{plan}/installments/{installment}/invoice' => InvoiceFixture::class,

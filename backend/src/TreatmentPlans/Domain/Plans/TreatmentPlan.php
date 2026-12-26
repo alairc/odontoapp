@@ -10,6 +10,7 @@ use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\ValueObject\Money;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\TreatmentPlans\Domain\ValueObject\ItemCancellation;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanApproval;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanNumber;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
@@ -26,6 +27,11 @@ use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
  *
  * Approving fixes the items and the value, with the payment terms
  * (RN-PLA-021): a percent discount freezes at the amount it had (RN-PLA-012).
+ * Then each unit of an item is done, or undone, with date and Professional
+ * (RN-PLA-014), and the plan is concluded by itself when every item is done
+ * or cancelled, or by closing the treatment with a reason, which cancels the
+ * pending items and keeps the value (RN-PLA-027). Undoing a unit of a plan
+ * concluded by itself opens it again (T-290).
  */
 final class TreatmentPlan extends AggregateRoot
 {
@@ -33,6 +39,7 @@ final class TreatmentPlan extends AggregateRoot
 
     /**
      * @param  list<PlanItem>  $items
+     * @param  list<ItemExecution>  $executions
      */
     private function __construct(
         private readonly Uuid $id,
@@ -47,6 +54,8 @@ final class TreatmentPlan extends AggregateRoot
         private ?DateTimeImmutable $closedAt,
         private ?PlanApproval $approval,
         private ?Money $frozenDiscount,
+        private array $executions,
+        private ?PlanText $closureReason,
         private readonly Uuid $createdBy,
         private readonly DateTimeImmutable $createdAt,
         private Uuid $updatedBy,
@@ -64,11 +73,12 @@ final class TreatmentPlan extends AggregateRoot
     {
         self::check($terms, $items);
 
-        return new self($id, $clinicId, $patientId, $number, $terms, $items, PlanStatus::Draft, null, null, null, null, null, $by, $at, $by, $at);
+        return new self($id, $clinicId, $patientId, $number, $terms, $items, PlanStatus::Draft, null, null, null, null, null, [], null, $by, $at, $by, $at);
     }
 
     /**
      * @param  list<PlanItem>  $items
+     * @param  list<ItemExecution>  $executions
      */
     public static function restore(
         Uuid $id,
@@ -83,13 +93,15 @@ final class TreatmentPlan extends AggregateRoot
         ?DateTimeImmutable $closedAt,
         ?PlanApproval $approval,
         ?Money $frozenDiscount,
+        array $executions,
+        ?PlanText $closureReason,
         Uuid $createdBy,
         DateTimeImmutable $createdAt,
         Uuid $updatedBy,
         DateTimeImmutable $updatedAt,
         int $version,
     ): self {
-        $plan = new self($id, $clinicId, $patientId, $number, $terms, $items, $status, $refusalReason, $closedBy, $closedAt, $approval, $frozenDiscount, $createdBy, $createdAt, $updatedBy, $updatedAt);
+        $plan = new self($id, $clinicId, $patientId, $number, $terms, $items, $status, $refusalReason, $closedBy, $closedAt, $approval, $frozenDiscount, $executions, $closureReason, $createdBy, $createdAt, $updatedBy, $updatedAt);
         $plan->restoreVersion($version);
 
         return $plan;
@@ -217,6 +229,144 @@ final class TreatmentPlan extends AggregateRoot
         return $this->status === PlanStatus::Draft;
     }
 
+    /**
+     * Marks one unit of an item as done (RN-PLA-014), on a date not in the
+     * future, in an approved or concluded plan.
+     *
+     * @throws DomainException VERSION_CONFLICT, PLAN_NOT_APPROVED, PLAN_ITEM_NOT_FOUND, ITEM_CANCELLED, ITEM_ALREADY_DONE or EXECUTION_DATE_IN_FUTURE
+     */
+    public function performUnit(int $seenVersion, ItemExecution $execution, DateTimeImmutable $today): void
+    {
+        $this->assertVersion($seenVersion);
+        $this->assertUnderway();
+        $item = $this->item($execution->itemId);
+
+        if ($item->isCancelled()) {
+            throw DomainException::conflict('ITEM_CANCELLED', 'Este item foi cancelado e não tem mais execução.');
+        }
+
+        if ($this->doneUnits($item) >= $item->quantity->value) {
+            throw DomainException::conflict('ITEM_ALREADY_DONE', 'Todas as unidades deste item já foram realizadas.');
+        }
+
+        self::checkPerformedOn($execution->performedOn, $today);
+
+        $this->executions[] = $execution;
+        $this->touch($execution->recordedBy, $execution->recordedAt);
+    }
+
+    /**
+     * A unit is done today or before (RN-PLA-014).
+     *
+     * @throws DomainException EXECUTION_DATE_IN_FUTURE on performed_on
+     */
+    public static function checkPerformedOn(DateTimeImmutable $performedOn, DateTimeImmutable $today): void
+    {
+        if ($performedOn->format('Y-m-d') > $today->format('Y-m-d')) {
+            $message = 'A data da execução não pode ser futura.';
+
+            throw DomainException::businessRule('EXECUTION_DATE_IN_FUTURE', $message, new Violation('EXECUTION_DATE_IN_FUTURE', $message, 'performed_on'));
+        }
+    }
+
+    /**
+     * Undoes a unit done, keeping its record (RN-PLA-014).
+     *
+     * @throws DomainException VERSION_CONFLICT, PLAN_NOT_APPROVED, EXECUTION_NOT_FOUND or EXECUTION_ALREADY_UNDONE
+     */
+    public function undoUnit(int $seenVersion, Uuid $executionId, Uuid $by, DateTimeImmutable $at): ItemExecution
+    {
+        $this->assertVersion($seenVersion);
+        $this->assertUnderway();
+
+        foreach ($this->executions as $n => $execution) {
+            if (! $execution->id->equals($executionId)) {
+                continue;
+            }
+
+            if ($execution->isUndone()) {
+                throw DomainException::conflict('EXECUTION_ALREADY_UNDONE', 'Esta execução já foi desfeita.');
+            }
+
+            $this->executions[$n] = $execution->undone($by, $at);
+            $this->touch($by, $at);
+
+            return $this->executions[$n];
+        }
+
+        throw DomainException::notFound('EXECUTION_NOT_FOUND', 'Execução não encontrada.');
+    }
+
+    /**
+     * "Encerrar tratamento" (RN-PLA-027): cancels the pending items, keeping
+     * the plan's value and the installments, and concludes the plan.
+     *
+     * @throws DomainException VERSION_CONFLICT, PLAN_NOT_APPROVED or PLAN_ALREADY_CONCLUDED
+     */
+    public function closeTreatment(int $seenVersion, PlanText $reason, Uuid $by, DateTimeImmutable $at): void
+    {
+        $this->assertVersion($seenVersion);
+        $this->assertUnderway();
+
+        if ($this->status === PlanStatus::Concluded) {
+            throw DomainException::conflict('PLAN_ALREADY_CONCLUDED', 'Este plano já está concluído.');
+        }
+
+        $this->items = array_map(
+            fn (PlanItem $item): PlanItem => $this->itemStatus($item) === ItemStatus::Pending ? $item->cancelled(new ItemCancellation($by, $at, true)) : $item,
+            $this->items,
+        );
+        $this->status = PlanStatus::Concluded;
+        $this->closureReason = $reason;
+        $this->close($by, $at);
+    }
+
+    /**
+     * Execution, amendment and cancellation are of an approved plan, concluded included.
+     *
+     * @throws DomainException PLAN_NOT_APPROVED
+     */
+    public function assertUnderway(): void
+    {
+        if (! $this->isUnderway()) {
+            throw DomainException::businessRule('PLAN_NOT_APPROVED', 'Só um plano aprovado tem execução, aditivo e cancelamento.');
+        }
+    }
+
+    public function isUnderway(): bool
+    {
+        return in_array($this->status, [PlanStatus::Approved, PlanStatus::Concluded], true);
+    }
+
+    /**
+     * @throws DomainException PLAN_ITEM_NOT_FOUND
+     */
+    public function item(Uuid $itemId): PlanItem
+    {
+        foreach ($this->items as $item) {
+            if ($item->id->equals($itemId)) {
+                return $item;
+            }
+        }
+
+        throw DomainException::notFound('PLAN_ITEM_NOT_FOUND', 'Item não encontrado no plano.');
+    }
+
+    /** Units of the item done and not undone (RN-PLA-014). */
+    public function doneUnits(PlanItem $item): int
+    {
+        return count(array_filter($this->executions, static fn (ItemExecution $execution): bool => $execution->itemId->equals($item->id) && ! $execution->isUndone()));
+    }
+
+    public function itemStatus(PlanItem $item): ItemStatus
+    {
+        return match (true) {
+            $item->isCancelled() => ItemStatus::Cancelled,
+            $this->doneUnits($item) >= $item->quantity->value => ItemStatus::Done,
+            default => ItemStatus::Pending,
+        };
+    }
+
     public function isResponsible(Uuid $userId): bool
     {
         return $this->terms->responsibleId->equals($userId);
@@ -304,6 +454,18 @@ final class TreatmentPlan extends AggregateRoot
         return $this->approval;
     }
 
+    /** @return list<ItemExecution> in the order recorded */
+    public function executions(): array
+    {
+        return $this->executions;
+    }
+
+    /** Why the treatment was closed (RN-PLA-027). */
+    public function closureReason(): ?PlanText
+    {
+        return $this->closureReason;
+    }
+
     /** The discount amount fixed on approval; null for a draft. */
     public function frozenDiscount(): ?Money
     {
@@ -335,7 +497,7 @@ final class TreatmentPlan extends AggregateRoot
      */
     private static function sumOf(array $items): Money
     {
-        return Money::sum(...array_map(static fn (PlanItem $item): Money => $item->total(), $items));
+        return Money::sum(...array_map(static fn (PlanItem $item): Money => $item->billed(), $items));
     }
 
     private function close(Uuid $by, DateTimeImmutable $at): void
@@ -344,5 +506,27 @@ final class TreatmentPlan extends AggregateRoot
         $this->closedAt = $at;
         $this->updatedBy = $by;
         $this->updatedAt = $at;
+    }
+
+    /**
+     * Records the change and concludes the plan when every item is done or
+     * cancelled, or opens it again when one is pending (RN-PLA-027, T-290).
+     */
+    private function touch(Uuid $by, DateTimeImmutable $at): void
+    {
+        $this->updatedBy = $by;
+        $this->updatedAt = $at;
+        $finished = array_all($this->items, fn (PlanItem $item): bool => $this->itemStatus($item) !== ItemStatus::Pending);
+
+        if ($this->status === PlanStatus::Approved && $finished) {
+            $this->status = PlanStatus::Concluded;
+            $this->closureReason = null;
+            $this->close($by, $at);
+        } elseif ($this->status === PlanStatus::Concluded && ! $finished) {
+            $this->status = PlanStatus::Approved;
+            $this->closureReason = null;
+            $this->closedBy = null;
+            $this->closedAt = null;
+        }
     }
 }

@@ -125,6 +125,54 @@ final readonly class PlansDesk
         return [$terms, $items];
     }
 
+    /**
+     * A day typed as "Y-m-d" in the clinic; null when left out or invalid,
+     * with DATE_INVALID for the latter.
+     */
+    public function day(?string $value, string $field, Violations $violations): ?DateTimeImmutable
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $value, $this->clock->timeZone());
+
+        if ($parsed === false || $parsed->format('Y-m-d') !== $value) {
+            $violations->add(new Violation('DATE_INVALID', 'Data inválida.', $field));
+
+            return null;
+        }
+
+        return $parsed;
+    }
+
+    /**
+     * Who did a unit (RN-PLA-014): an active Professional of the clinic, by
+     * default the user, when they are one.
+     */
+    public function professional(Actor $actor, ?string $professionalId, Violations $violations): ?Uuid
+    {
+        if ($professionalId === null) {
+            if ($this->users->isActiveProfessional($actor->userId)) {
+                return $actor->userId;
+            }
+
+            $violations->add(new Violation('EXECUTION_PROFESSIONAL_REQUIRED', 'Escolha o profissional que realizou.', 'professional_id'));
+
+            return null;
+        }
+
+        $id = $violations->collect('professional_id', static fn (): Uuid => new Uuid($professionalId));
+
+        if ($id instanceof Uuid && ! $this->users->isActiveProfessional($id)) {
+            $violations->add(new Violation('EXECUTION_PROFESSIONAL_INVALID', 'Escolha um profissional ativo da clínica.', 'professional_id'));
+
+            return null;
+        }
+
+        return $id;
+    }
+
     /** Whether the actor holds the permission, for this plan when given (RN-IAM-025). */
     public function may(Actor $actor, string $permission, ?TreatmentPlan $plan = null): bool
     {
@@ -157,8 +205,8 @@ final readonly class PlansDesk
                 $names,
                 $this->tables->table($plan->terms()->priceTableId),
                 $now,
-                $plan->isDraft() && $this->may($actor, Permissions::PLANS_EDIT_ANY, $plan),
-                $plan->isDraft() && $this->may($actor, Permissions::PLANS_DELETE_ANY, $plan),
+                ($plan->isDraft() || $plan->isUnderway()) && $this->may($actor, Permissions::PLANS_EDIT_ANY, $plan),
+                ($plan->isDraft() || $plan->isUnderway()) && $this->may($actor, Permissions::PLANS_DELETE_ANY, $plan),
             );
         }
 

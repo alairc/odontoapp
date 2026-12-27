@@ -236,7 +236,7 @@ function FilterCard({ filters, onChange, today, errors }: { filters: ListFilters
           </>
         ) : null}
         <span className="flex-[1_1_220px] text-[12.5px] leading-snug text-text-muted">
-          {filters.dateOf === 'paid' ? 'Mostra os planos com pagamento recebido no período, e o total recebido.' : 'Mostra os planos com alguma parcela que vence no período, paga ou não.'}
+          {filters.dateOf === 'paid' ? 'Mostra os planos com pagamento recebido no período, e o total recebido.' : 'Mostra os planos com alguma parcela que vence no período, paga ou não, e quanto falta pagar delas.'}
         </span>
       </div>
       {applied.length > 0 ? (
@@ -307,10 +307,12 @@ function SituationCards({ summary, situation, onSituation }: { summary: PlanAcco
 }
 
 function situationOf(account: PlanAccountSummary): { label: string; tone: Tone; note: string } {
-  if (account.settled) return { label: 'Quitado', tone: 'primary', note: account.installments_count === 1 ? 'Parcela única paga' : `${account.installments_count} parcelas pagas` };
+  if (account.settled_on !== null) return { label: 'Quitado', tone: 'primary', note: `Quitado em ${shortDate(account.settled_on)}` };
+  // Without payments there is no day to show.
+  if (account.settled) return { label: 'Quitado', tone: 'primary', note: 'Tudo pago' };
   const due = account.next_due_date === null ? '' : shortDate(account.next_due_date);
 
-  return account.overdue ? { label: 'Em atraso', tone: 'danger', note: `Atrasada desde ${due}` } : { label: 'Em dia', tone: 'success', note: `Próx. vencimento ${due}` };
+  return account.overdue ? { label: `${account.overdue_installments} em atraso`, tone: 'danger', note: `Atrasada desde ${due}` } : { label: 'Em dia', tone: 'success', note: `Próx. vencimento ${due}` };
 }
 
 function AccountRow({ account, situation, canReceive }: { account: PlanAccountSummary; situation: Situation; canReceive: boolean }) {
@@ -318,7 +320,13 @@ function AccountRow({ account, situation, canReceive }: { account: PlanAccountSu
   const { label, tone, note } = situationOf(account);
   const share = account.total_cents === 0 ? 100 : Math.round((account.paid_cents / account.total_cents) * 100);
   const [keyLabel, keyValue] =
-    account.received_cents !== null ? ['Recebido no período', account.received_cents] : situation === 'overdue' ? ['Vencido', account.overdue_cents] : ['Falta pagar', account.open_cents];
+    account.received_cents !== null
+      ? ['Recebido no período', account.received_cents]
+      : account.due_cents !== null
+        ? ['Vence no período', account.due_cents]
+        : situation === 'overdue'
+          ? ['Vencido', account.overdue_cents]
+          : ['Falta pagar', account.open_cents];
   const red = account.overdue && account.received_cents === null;
   const receive = canReceive && !account.settled;
   const params = { patientId: account.patient.id, planId: account.plan_id };
@@ -369,9 +377,10 @@ function AccountRow({ account, situation, canReceive }: { account: PlanAccountSu
   );
 }
 
-/** The total of what passes the filters (RN-FIN-023); with a period of payments, what was received in it (D-052). */
+/** The total of what passes the filters (RN-FIN-023); with a period, what was received or is still to pay in it (D-052). */
 function totalOf(totals: PlanAccountPage['totals'], situation: Situation, period: string | null): [string, number] {
   if (totals.received_cents !== null) return [`recebido${period === null ? ' no período' : ` · ${period}`}`, totals.received_cents];
+  if (totals.due_cents !== null) return [`vence${period === null ? ' no período' : ` · ${period}`}`, totals.due_cents];
   switch (situation) {
     case 'open':
       return ['falta pagar', totals.open_cents];

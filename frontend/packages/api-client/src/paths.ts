@@ -1159,7 +1159,7 @@ export interface PlanAccountFilters {
   page?: number;
 }
 
-/** An approved plan in the list of accounts to receive; `received_cents` only with a period of payments (T-288). */
+/** An approved plan in the list of accounts to receive; `received_cents` only with a period of payments (T-288), `due_cents` only with one of due dates (T-333). */
 export interface PlanAccountSummary {
   plan_id: string;
   number: string;
@@ -1171,8 +1171,14 @@ export interface PlanAccountSummary {
   paid_cents: number;
   open_cents: number;
   overdue_cents: number;
+  /** How many installments are late. */
+  overdue_installments: number;
+  /** What is still to pay of the installments due in the period. */
+  due_cents: number | null;
   received_cents: number | null;
   settled: boolean;
+  /** The day of the last payment, once settled. */
+  settled_on: string | null;
   overdue: boolean;
   /** The earliest due date with a balance: of an overdue account, since when it is late. */
   next_due_date: string | null;
@@ -1184,7 +1190,7 @@ export interface PlanAccountSummary {
 export interface PlanAccountPage {
   data: PlanAccountSummary[];
   counts: { all: number; open: number; settled: number; overdue: number };
-  totals: { count: number; total_cents: number; paid_cents: number; open_cents: number; overdue_cents: number; received_cents: number | null };
+  totals: { count: number; total_cents: number; paid_cents: number; open_cents: number; overdue_cents: number; due_cents: number | null; received_cents: number | null };
   meta: { page: number; per_page: number; pages: number };
 }
 

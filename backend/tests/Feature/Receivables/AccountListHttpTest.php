@@ -91,8 +91,11 @@ test('RN-FIN-023: the list shows every account with patient, responsible, table 
             'paid_cents' => 0,
             'open_cents' => 30000,
             'overdue_cents' => 0,
+            'overdue_installments' => 0,
+            'due_cents' => null,
             'received_cents' => null,
             'settled' => false,
+            'settled_on' => null,
             'overdue' => false,
             'next_due_date' => '2026-12-24',
             'installments_count' => 3,
@@ -103,12 +106,13 @@ test('RN-FIN-023: the list shows every account with patient, responsible, table 
             'paid_cents' => 15000,
             'open_cents' => 0,
             'settled' => true,
+            'settled_on' => '2026-12-24',
             'next_due_date' => null,
             'paid_installments' => 1,
         ])
         ->and($response->json('data.0.price_table'))->toBe(['id' => $this->odonto->value, 'name' => 'Odonto Saúde'])
         ->and($response->json('counts'))->toBe(['all' => 3, 'open' => 2, 'settled' => 1, 'overdue' => 0])
-        ->and($response->json('totals'))->toBe(['count' => 3, 'total_cents' => 65000, 'paid_cents' => 15000, 'open_cents' => 50000, 'overdue_cents' => 0, 'received_cents' => null])
+        ->and($response->json('totals'))->toBe(['count' => 3, 'total_cents' => 65000, 'paid_cents' => 15000, 'open_cents' => 50000, 'overdue_cents' => 0, 'due_cents' => null, 'received_cents' => null])
         ->and($response->json('meta'))->toBe(['page' => 1, 'per_page' => 25, 'pages' => 1]);
 });
 
@@ -120,7 +124,7 @@ test('RN-FIN-023: the situation filters the rows and the totals, while the cards
     expect(array_column($overdue->json('data'), 'number'))->toBe(['2026-001'])
         ->and($overdue->json('data.0'))->toMatchArray(['overdue' => true, 'overdue_cents' => 6000, 'paid_cents' => 4000, 'open_cents' => 26000, 'next_due_date' => '2026-12-24'])
         ->and($overdue->json('counts'))->toBe(['all' => 3, 'open' => 2, 'settled' => 1, 'overdue' => 1])
-        ->and($overdue->json('totals'))->toBe(['count' => 1, 'total_cents' => 30000, 'paid_cents' => 4000, 'open_cents' => 26000, 'overdue_cents' => 6000, 'received_cents' => null])
+        ->and($overdue->json('totals'))->toBe(['count' => 1, 'total_cents' => 30000, 'paid_cents' => 4000, 'open_cents' => 26000, 'overdue_cents' => 6000, 'due_cents' => null, 'received_cents' => null])
         ->and(($this->numbers)(['status' => 'open']))->toBe(['2026-003', '2026-001'])
         ->and(($this->numbers)(['status' => 'settled']))->toBe(['2026-002'])
         ->and(($this->list)(['status' => 'settled', 'patient_id' => $this->mariana->value])->json('counts'))->toBe(['all' => 2, 'open' => 2, 'settled' => 0, 'overdue' => 1]);
@@ -134,6 +138,56 @@ test('RN-FIN-023: a period of due dates keeps the accounts with an installment d
         ->and(($this->numbers)(['from' => '2027-02-25']))->toBe([])
         ->and(($this->numbers)(['period' => 'due', 'from' => '2027-01-10', 'to' => '2027-01-10']))->toBe(['2026-003'])
         ->and(($this->list)(['period' => 'due', 'from' => '2027-01-01'])->json('totals.received_cents'))->toBeNull();
+});
+
+test('RN-FIN-023: a period of due dates brings what is still to pay of the installments due in it, in each account and in the total', function (): void {
+    $this->clock->setTo('2027-01-15 10:00:00');
+    ($this->pay)($this->a, 1, 2500, '2027-01-12');
+
+    $january = ($this->list)(['period' => 'due', 'from' => '2027-01-10', 'to' => '2027-01-24'])->assertOk();
+    expect(array_column($january->json('data'), 'due_cents', 'number'))->toBe(['2026-003' => 10000, '2026-001' => 7500])
+        ->and($january->json('totals.due_cents'))->toBe(17500)
+        ->and(array_column(($this->list)(['to' => '2026-12-24'])->json('data'), 'due_cents', 'number'))->toBe(['2026-002' => 0, '2026-001' => 10000])
+        ->and(($this->list)(['from' => '2027-01-24'])->json('totals.due_cents'))->toBe(27500)
+        ->and(($this->list)(['from' => '2027-01-25'])->json('totals.due_cents'))->toBe(20000)
+        ->and(($this->list)(['to' => '2027-01-23'])->json('totals.due_cents'))->toBe(20000)
+        ->and(($this->list)(['period' => 'due', 'from' => '2027-01-10', 'status' => 'overdue', 'patient_id' => $this->mariana->value])->json('totals.due_cents'))->toBe(37500);
+
+    $paid = ($this->list)(['period' => 'paid', 'from' => '2027-01-01'])->assertOk();
+    expect($paid->json('data.0.due_cents'))->toBeNull()
+        ->and($paid->json('totals.due_cents'))->toBeNull();
+});
+
+test('RN-FIN-020: an overdue account says how many installments are late; one due today or already paid is not', function (): void {
+    $late = fn (): array => array_column(($this->list)(['patient_id' => $this->mariana->value])->json('data'), 'overdue_installments', 'number');
+
+    $this->clock->setTo('2027-01-24 10:00:00');
+    expect($late())->toBe(['2026-003' => 1, '2026-001' => 1]);
+
+    $this->clock->setTo('2027-01-25 10:00:00');
+    expect($late())->toBe(['2026-003' => 1, '2026-001' => 2]);
+
+    ($this->pay)($this->a, 0, 10000, '2027-01-25');
+    ($this->pay)($this->c, 0, 4000, '2027-01-25');
+    expect($late())->toBe(['2026-003' => 1, '2026-001' => 1]);
+});
+
+test('RN-FIN-021: a settled account says the day of its last payment not reversed, and only while settled', function (): void {
+    $this->clock->setTo('2027-01-20 10:00:00');
+    $settledOn = fn (): ?string => ($this->list)(['number' => '2026-003'])->json('data.0.settled_on');
+
+    ($this->pay)($this->c, 1, 10000, '2027-01-18');
+    expect($settledOn())->toBeNull();
+
+    ($this->pay)($this->c, 0, 10000, '2027-01-12');
+    expect($settledOn())->toBe('2027-01-18');
+
+    $last = $this->getJson("/api/v1/treatment-plans/{$this->c}/installments")->json('data.installments.1.payments.0.id');
+    $this->postJson("/api/v1/treatment-plans/{$this->c}/payments/{$last}/reversal", ['reason' => 'Pix devolvido.'])->assertOk();
+    expect($settledOn())->toBeNull();
+
+    ($this->pay)($this->c, 1, 10000, '2027-01-11');
+    expect($settledOn())->toBe('2027-01-12');
 });
 
 test('RN-FIN-023: a period of payments keeps the accounts paid in it, reversals left out, and the total is what was received in it (D-052)', function (): void {

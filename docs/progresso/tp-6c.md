@@ -57,7 +57,7 @@ Os testes usam respostas simuladas da API. Não há e2e destas telas contra o ba
 - **"Histórico do plano" do protótipo PlanoAcoes:** o back-end não tem essa linha do tempo; fica como proposta.
 - **"Observação do aditivo":** o servidor não guarda esse campo.
 - **Lista geral "Planos e contas a receber" e item "Planos" no menu:** são da TP-6d (janela A).
-- **"A paciente" nos textos da TP-6b:** a aprovação ("Como a paciente vai pagar?") e o recebimento ("Quanto a paciente está pagando?") supõem o gênero. Não mudei, porque são telas já aprovadas; fica como proposta.
+- **"A paciente" nos textos da TP-6b:** a aprovação ("Como a paciente vai pagar?") e o recebimento ("Quanto a paciente está pagando?") supunham o gênero. Trocados depois, a pedido do dono do produto, por "Como será o pagamento?" e "Quanto está sendo pago?" (branch `fix/f7-textos-neutros-plano`).
 
 ## Próximo passo
 

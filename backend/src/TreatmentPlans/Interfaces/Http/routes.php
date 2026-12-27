@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\ApprovePlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\ChangePlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\CreatePlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\DiscardPlanController;
+use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\InstallmentProposalController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\PatientPlansController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\PlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\RefusePlanController;
@@ -19,4 +21,6 @@ Route::middleware('auth')->group(function (): void {
     Route::put('treatment-plans/{plan}', ChangePlanController::class);
     Route::delete('treatment-plans/{plan}', DiscardPlanController::class);
     Route::post('treatment-plans/{plan}/refusal', RefusePlanController::class);
+    Route::get('treatment-plans/{plan}/installment-proposal', InstallmentProposalController::class);
+    Route::post('treatment-plans/{plan}/approval', ApprovePlanController::class);
 });

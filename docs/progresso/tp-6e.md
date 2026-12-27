@@ -21,13 +21,17 @@ Janela A, branch `feat/f7-tp-6e-valores-lista`, saída da `feat/fase-5-prontuari
 
 - `make test f="tests/Feature/Receivables/AccountListHttpTest.php"`
 - `make front-vitest f="app/src/routes/PlansPage.test.tsx"`
+- `make e2e`: 18 testes verdes, sem teste próprio de `/planos`.
+
+No navegador (Chromium, imagem de produção, API simulada, teste temporário não versionado): `/planos` conferida em 1366, 1920 e 390 px, com e sem período de vencimento; sem rolagem lateral nem erro no console. `mutate-quick`: 85,63%; nos campos novos só sobreviveram conversões de tipo.
 
 ## O que ficou de fora e por quê
 
 - **Datas da linha com período:** o protótipo lista as datas dos vencimentos ou dos pagamentos do período ("Vence em…", "Pago em…"). A tela segue com o próximo vencimento, o início do atraso ou a quitação. Não estava no pedido da etapa.
 - **Filtro de vencimento só com parcela em aberto:** é o que o protótipo faz; o servidor conta também a parcela paga, desde a TP-3b. Mudar é decisão do dono do produto.
-- **Navegador e e2e:** não feitos, pelo mesmo motivo da TP-6d (imagem do front compartilhada com a C-5).
 
 ## Próximo passo
 
-TP-7 (`make ci` completo da fase 7), depois da C-5. Antes dela, conferir `/planos` no navegador em 1366 e 1920 px e no celular.
+TP-7 (`make ci` completo da fase 7), depois da C-5, que espera a P-5.
+
+Visto de passagem, fora da etapa: no menu lateral, "Buscar paciente" e "Ctrl K" quebram em duas linhas.

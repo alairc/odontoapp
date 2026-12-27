@@ -2,7 +2,7 @@
 
 ## Handoff
 
-- **Fase 5: ClinicalRecords (prontuário), iniciada em 2026-12-23.** Mesma worktree `.worktrees/agenda` (o `.env` dela já funciona; uma worktree nova pediria outro `.env`), branch `feat/fase-5-prontuario`, a partir da `feat/fase-4-agenda` (`6966ef6`). Todo comando continua com `COMPOSE_PROJECT_NAME=odontoapp_agenda HTTP_PORT=8094 MAILPIT_PORT=8040` na frente. As Q-PRO já estavam respondidas; os pontos sem RN foram decididos em D-070 a D-079; ADR-0007 (arquivos em S3 privado) e ADR-0008 (PDF pelo Gotenberg) aceitos; PRD-004 ajustado.
+- **Fase 5: ClinicalRecords (prontuário), iniciada em 2026-12-23 e fechada em 2026-12-26** com o `make ci` completo da E4-7 (handoff em `docs/progresso/e4-7.md`). PR da fase 5 só quando o dono pedir. Mesma worktree `.worktrees/agenda` (o `.env` dela já funciona; uma worktree nova pediria outro `.env`), branch `feat/fase-5-prontuario`, a partir da `feat/fase-4-agenda` (`6966ef6`). Todo comando continua com `COMPOSE_PROJECT_NAME=odontoapp_agenda HTTP_PORT=8094 MAILPIT_PORT=8040` na frente. As Q-PRO já estavam respondidas; os pontos sem RN foram decididos em D-070 a D-079; ADR-0007 (arquivos em S3 privado) e ADR-0008 (PDF pelo Gotenberg) aceitos; PRD-004 ajustado.
   - **Entregas (D-079):** (1) evoluções e modelos de evolução; (2) anamnese e link do paciente; (3) exames, arquivos e armazenamento (MinIO, logotipo da clínica); (4) receitas, atestados e PDF (Gotenberg).
   - **Entrega 1, passo 1 feito (evolução no back-end):** ADR-0010 aceito; módulo `ClinicalRecords`; registrar (só Profissional, D-073), listar com adendos e versões, corrigir pelo autor em 24 h, anular pelo autor ou titular, adendo por qualquer um com `clinical.write`; auditoria de leitura e escrita; o papel `odonto_app` não apaga nada clínico. RN-PRO-001, 002, 004, 005, 007. T-195.
   - **Entrega 1, passo 2 feito (modelos e vínculo no back-end):** modelos de evolução por categoria, com frases em ordem (RN-PRO-003, `catalog.manage` para mudar; qualquer membro lê); evolução vinculada, se quiser, a um agendamento ativo do paciente no dia (RN-PRO-006), pelo novo `PatientAppointments::between` do Scheduling; instantes da lista agora no fuso da clínica (antes saíam em UTC depois de relidos). T-196. Conta nova recebe os modelos padrão do legado (D-080, T-197).
@@ -597,7 +597,7 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
   - [x] Telas: catálogo, aba Exames, solicitação, resultados e logotipo (T-212)
   - [x] `make ci` completo verde (mutação 81,88%)
 - [x] U-1: telas na largura toda do navegador, com coluna de leitura nos formulários (T-213)
-- [ ] Fase 5, entrega 4: receitas, atestados e PDF
+- [x] Fase 5, entrega 4: receitas, atestados e PDF
   - [x] Pontos sem RN decididos (D-085, PRD-004 ajustado: RN-PRO-022, 040, 042 a 046 e a nova 049)
   - [x] Gotenberg, porta `DocumentRenderer`, formato A5/A4 e contratos do cabeçalho e do CRO (E4-1, RN-PRO-045, T-230 a T-232)
   - [x] Modelos de receita no back-end: catálogo da clínica com `catalog.manage`, nome único sem diferenciar maiúsculas e acentos, uso interno/externo, exclusão de verdade (E4-2, RN-PRO-040, T-233 e T-234)
@@ -607,6 +607,7 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
   - [x] PDF da receita: seções de uso interno e externo, itens numerados, orientações, reimpressão igual (E4-5b, RN-PRO-042, 044, 045, CA-PRO-004, T-225)
   - [x] Telas com back-end pronto: aba Receita em Modelos do prontuário, papel A5/A4 em Dados da clínica, atestados na ficha (rascunho, emitir, anular, PDF), imprimir a solicitação de exame (E4-6a, RN-PRO-022, 040, 043 a 046, T-235 a T-237)
   - [x] Tela da receita na ficha: itens de modelo ou em branco por seção de uso, rascunho, emitir, anular, excluir, PDF e nova receita a partir da anulada (E4-6b, RN-PRO-040, 042, 044, 046, T-226 a T-228)
+  - [x] `make ci` completo verde, com a TP-1 e a P-4 (E4-7: 1.880 testes de back-end, 435 de front-end, cobertura 97,2%, mutação 82,98%, E2E 18/18). **Fase 5 fechada**
 Ordem sugerida no [mapa de contextos](diagnostico/mapa-de-contextos.md#5-ordem-sugerida-de-construção): IdentityAccess + Clinics → Patients → Scheduling → ClinicalRecords → Catalog → TreatmentPlans → Receivables → Reporting → Notifications → Subscriptions.
 
 ### Fase final — Migração de dados e desligamento do legado
@@ -769,3 +770,4 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-25 — E4-6b integrada (janela A): receitas na aba "Receitas e atestados" da ficha (itens de modelo ou em branco por seção de uso, rascunho, emitir, anular com motivo, excluir, PDF, nova receita a partir da anulada); tipos e rotas da receita no `api-client`; só front; T-226 a T-228; handoff em `docs/progresso/e4-6b.md`. Destrava a E4-7.
 - 2026-12-25 — TP-1 integrada (janela C): módulo `TreatmentPlans` com o orçamento (número por clínica e ano, itens com dente e face, desconto, troca de tabela, recusa e descarte); migrations `2026_12_25_000730` e `000740`; T-270 a T-276; mutação dos testes da etapa 88,80%.
 - 2026-12-26 — P-4 integrada (janela B): correções de segurança ainda no *cooldown* com exceção presa à versão exata (Symfony 8.1.15, `html-sanitizer` 8.2.2, Guzzle 8.8.1 e `psr7` 3.6.2, `eloquent-power-joins` 4.4.1, `openspout` 4.33.1, `commonmark` 2.11.1, `nette/php-generator` 4.2.5); `composer audit` de 39 alertas para nenhum; T-239; handoff em `docs/progresso/p-4.md`.
+- 2026-12-26 — E4-7 integrada (janela A): `make ci` completo verde duas vezes, a 2ª sobre `425d76c` com a TP-1 e a P-4 (lint, stan, rn-coverage 160, front 435, back 1.880, cobertura 97,2%, mutação 82,98%, E2E 18/18). Fase 5 fechada; fim do congelamento da integração. Handoff em `docs/progresso/e4-7.md`.

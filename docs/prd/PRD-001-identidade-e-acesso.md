@@ -84,7 +84,7 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 | | `plans.delete_any` | Excluir/cancelar plano de **qualquer** responsável | `delete_plan` |
 | | `plans.change_responsible` | Escolher ou trocar o profissional responsável | `can_change_responsible_plan` |
 | Financeiro | `payments.manage` | Registrar, alterar e estornar pagamentos | `update_payments_plan` |
-| | `reports.financial` | Indicadores financeiros do painel e relatório de inadimplentes | — |
+| | `reports.financial` | Indicadores financeiros do painel e relatórios de inadimplentes e de recebimentos, da clínica inteira (RN-REL-003) | — |
 | Relatórios | `reports.view` | Relatórios de pacientes (aniversariantes, retorno, atendidos) | — |
 | Catálogos | `catalog.manage` | Procedimentos, grupos, tabelas de preço, modelos de evolução/receita, exames | — |
 | Usuários | `users.view` | Ver usuários da conta | `show_user` |

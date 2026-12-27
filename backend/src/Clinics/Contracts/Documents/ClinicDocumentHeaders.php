@@ -22,6 +22,13 @@ interface ClinicDocumentHeaders
     public function header(Uuid $clinicId): ClinicDocumentHeader;
 
     /**
+     * The contractor of the account, for a receipt (RN-FIN-016).
+     *
+     * @throws DomainException CLINIC_NOT_FOUND
+     */
+    public function issuer(Uuid $clinicId): ClinicIssuer;
+
+    /**
      * The clinic's logo, or null when it has none (D-082). Read from the file
      * storage: call it only to print.
      *

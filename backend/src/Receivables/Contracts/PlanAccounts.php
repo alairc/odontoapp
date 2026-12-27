@@ -10,13 +10,22 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
 /**
  * What the financial module knows of a plan's account, for the changes of an
  * approved plan in TreatmentPlans (RN-PLA-033, RN-PLA-041), read in the same
- * transaction. Both answer null while the account was not opened yet.
+ * transaction, and for its PDF (RN-PLA-022). They answer null while the
+ * account was not opened yet.
  *
  * @phpstan-type AmendedInstallmentData array{number: int, amount_cents: int, due_date: string, payment_method: string, paid_cents: int, status: string}
  * @phpstan-type AmendmentData array{paid_cents: int, before: list<AmendedInstallmentData>, after: list<AmendedInstallmentData>}
  */
 interface PlanAccounts
 {
+    /**
+     * The installments of the plan as they are now, cancelled ones included,
+     * for the PDF of an approved plan (RN-PLA-022, D-088).
+     *
+     * @return list<AmendedInstallmentData>|null
+     */
+    public function installments(Uuid $planId): ?array;
+
     /** What was paid for the plan, reversed payments left out (RN-FIN-021). */
     public function paidCents(Uuid $planId): ?int;
 

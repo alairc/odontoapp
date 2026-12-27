@@ -6,9 +6,9 @@ namespace OdontoApp\ClinicalRecords\Interfaces\Http\Controllers;
 
 use Illuminate\Http\Response;
 use OdontoApp\ClinicalRecords\Application\Certificates\PrintCertificate;
-use OdontoApp\ClinicalRecords\Interfaces\Http\PdfResponse;
 use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\Shared\Interfaces\Http\PdfResponse;
 
 /** GET /api/v1/certificates/{certificate}/pdf: the PDF of an issued certificate, with clinical.view (RN-PRO-046). */
 final readonly class CertificatePdfController

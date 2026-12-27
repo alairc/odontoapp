@@ -13,10 +13,12 @@ use OdontoApp\Receivables\Application\Accounts\CancelPlanAccount;
 use OdontoApp\Receivables\Application\Accounts\HideRemovedPatientAccounts;
 use OdontoApp\Receivables\Application\Accounts\OpenPlanAccount;
 use OdontoApp\Receivables\Application\Accounts\PlanAccountsReader;
+use OdontoApp\Receivables\Application\Receipts\Port\ReceiptSheets;
 use OdontoApp\Receivables\Application\Schedules\InstallmentScheduler;
 use OdontoApp\Receivables\Contracts\InstallmentSchedules;
 use OdontoApp\Receivables\Contracts\PlanAccounts;
 use OdontoApp\Receivables\Domain\Accounts\PlanAccountRepository;
+use OdontoApp\Receivables\Infrastructure\Documents\BladeReceiptSheets;
 use OdontoApp\Receivables\Infrastructure\Persistence\PostgresAccountsList;
 use OdontoApp\Receivables\Infrastructure\Persistence\PostgresPlanAccountRepository;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
@@ -33,10 +35,13 @@ final class ReceivablesServiceProvider extends ServiceProvider
         InstallmentSchedules::class => InstallmentScheduler::class,
         AccountsList::class => PostgresAccountsList::class,
         PlanAccounts::class => PlanAccountsReader::class,
+        ReceiptSheets::class => BladeReceiptSheets::class,
     ];
 
     public function boot(): void
     {
+        $this->loadViewsFrom(__DIR__.'/Documents/views', BladeReceiptSheets::VIEWS);
+
         $subscriptions = $this->app->make(EventSubscriptions::class);
         $subscriptions->subscribe(TreatmentPlanApproved::name(), OpenPlanAccount::class);
         $subscriptions->subscribe(PatientRemoved::name(), HideRemovedPatientAccounts::class);

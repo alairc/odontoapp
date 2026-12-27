@@ -418,6 +418,12 @@ Cancelamento e aditivo do plano (TP-4). As regras das parcelas do aditivo saem n
 | `AMENDMENT_BELOW_PAID` | `BusinessRule` | O novo valor fica abaixo do que já foi pago. Para devolver, cancele o plano com devolução. | Campo `items` (RN-PLA-033, CA-PLA-008) |
 | `AMENDMENT_DUE_DATE_REQUIRED` | `BusinessRule` | Todas as parcelas estão pagas: informe o vencimento da nova parcela. | Campo `new_installment.due_date` (RN-PLA-033). Data mal formada: `DATE_INVALID`; forma fora da lista: `PAYMENT_METHOD_INVALID` em `new_installment.payment_method` |
 
+PDF do plano e recibo (TP-5, D-088). O PDF do orçamento recebe as condições propostas na query, como a prévia das parcelas (`installments_count`, `first_due_date`, `payment_method`), e responde os mesmos códigos dela (`INSTALLMENTS_COUNT_REQUIRED`, `INSTALLMENT_DUE_DATE_INVALID`, `PAYMENT_METHOD_REQUIRED`, `PAYMENT_METHOD_INVALID`). Falhas do armazenamento e do Gotenberg são as dos documentos do prontuário (`FILE_STORAGE_UNAVAILABLE`, `DOCUMENT_RENDERER_UNAVAILABLE`).
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PAYMENT_REVERSED` | `BusinessRule` | Pagamento estornado não tem recibo. | Recibo de pagamento estornado (RN-FIN-016) |
+
 ### IdentityAccess (PRD-001)
 
 | `code` | Tipo | Mensagem | Origem |

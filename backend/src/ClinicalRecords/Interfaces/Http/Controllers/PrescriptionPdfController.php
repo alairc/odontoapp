@@ -6,9 +6,9 @@ namespace OdontoApp\ClinicalRecords\Interfaces\Http\Controllers;
 
 use Illuminate\Http\Response;
 use OdontoApp\ClinicalRecords\Application\Prescriptions\PrintPrescription;
-use OdontoApp\ClinicalRecords\Interfaces\Http\PdfResponse;
 use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\Shared\Interfaces\Http\PdfResponse;
 
 /** GET /api/v1/prescriptions/{prescription}/pdf: the PDF of an issued prescription, with clinical.view (RN-PRO-046). */
 final readonly class PrescriptionPdfController

@@ -171,6 +171,27 @@ final class PlanAccount extends AggregateRoot
     }
 
     /**
+     * A payment of the account, reversed or not, with its installment; also
+     * of a cancelled account (RN-FIN-016).
+     *
+     * @return array{Installment, Payment}
+     *
+     * @throws DomainException PAYMENT_NOT_FOUND
+     */
+    public function payment(Uuid $paymentId): array
+    {
+        foreach ($this->installments as $installment) {
+            $payment = $installment->payment($paymentId);
+
+            if ($payment !== null) {
+                return [$installment, $payment];
+            }
+        }
+
+        throw DomainException::notFound('PAYMENT_NOT_FOUND', 'Pagamento não encontrado.');
+    }
+
+    /**
      * Marks whether the invoice of an installment was issued, at any time (RN-FIN-012).
      *
      * @throws DomainException INSTALLMENT_NOT_FOUND

@@ -7,7 +7,6 @@ namespace OdontoApp\ClinicalRecords\Application\Exams;
 use OdontoApp\ClinicalRecords\Application\Documents\DocumentPrinter;
 use OdontoApp\ClinicalRecords\Application\Documents\ExamRequestSheet;
 use OdontoApp\ClinicalRecords\Application\Documents\Port\DocumentSheets;
-use OdontoApp\ClinicalRecords\Application\Documents\PrintedDocument;
 use OdontoApp\ClinicalRecords\Application\Documents\Signature;
 use OdontoApp\ClinicalRecords\Contracts\Permissions;
 use OdontoApp\ClinicalRecords\Domain\Certificates\CertificateText;
@@ -20,6 +19,7 @@ use OdontoApp\Patients\Contracts\ClinicPatients;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
 use OdontoApp\Shared\Application\Authorization\RequiresPermission;
+use OdontoApp\Shared\Application\Documents\PrintedDocument;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 

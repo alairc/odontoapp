@@ -8,6 +8,8 @@ use OdontoApp\ClinicalRecords\Domain\Certificates\CertificateText;
 use OdontoApp\Clinics\Contracts\Documents\ClinicDocumentHeader;
 use OdontoApp\Clinics\Contracts\Documents\ClinicDocumentHeaders;
 use OdontoApp\Shared\Application\Documents\DocumentRenderer;
+use OdontoApp\Shared\Application\Documents\Letterhead;
+use OdontoApp\Shared\Application\Documents\PrintedDocument;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Domain\Document\PaperSize;
 use OdontoApp\Shared\Domain\Error\DomainException;

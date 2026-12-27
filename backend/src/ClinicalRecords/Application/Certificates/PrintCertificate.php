@@ -8,7 +8,6 @@ use LogicException;
 use OdontoApp\ClinicalRecords\Application\Documents\CertificateSheet;
 use OdontoApp\ClinicalRecords\Application\Documents\DocumentPrinter;
 use OdontoApp\ClinicalRecords\Application\Documents\Port\DocumentSheets;
-use OdontoApp\ClinicalRecords\Application\Documents\PrintedDocument;
 use OdontoApp\ClinicalRecords\Application\Documents\Signature;
 use OdontoApp\ClinicalRecords\Contracts\Permissions;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
@@ -17,6 +16,7 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\Permission;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
 use OdontoApp\Shared\Application\Authorization\RequiresPermission;
+use OdontoApp\Shared\Application\Documents\PrintedDocument;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace OdontoApp\ClinicalRecords\Interfaces\Http;
+namespace OdontoApp\Shared\Interfaces\Http;
 
 use Illuminate\Http\Response;
-use OdontoApp\ClinicalRecords\Application\Documents\PrintedDocument;
+use OdontoApp\Shared\Application\Documents\PrintedDocument;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /** A printed document, opened in the browser and never cached (sensitive data, RN-GER-009). */

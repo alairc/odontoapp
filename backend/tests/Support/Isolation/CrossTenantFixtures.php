@@ -68,6 +68,7 @@ use Tests\Support\Isolation\Fixtures\ProcedureGroupFixture;
 use Tests\Support\Isolation\Fixtures\ProcedurePriceFixture;
 use Tests\Support\Isolation\Fixtures\ProposalFixture;
 use Tests\Support\Isolation\Fixtures\ReactivateUserFixture;
+use Tests\Support\Isolation\Fixtures\ReceiptFixture;
 use Tests\Support\Isolation\Fixtures\RecordAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RecordClinicalNoteFixture;
 use Tests\Support\Isolation\Fixtures\RemoveAgendaBlockFixture;
@@ -209,6 +210,8 @@ final class CrossTenantFixtures
             'POST api/v1/anamnesis/{anamnesis}/review' => ReviewAnamnesisFixture::class,
             'POST api/v1/patients/{patient}/anamnesis-links' => IssueAnamnesisLinkFixture::class,
             'POST api/v1/anamnesis-links/{link}/revoke' => RevokeAnamnesisLinkFixture::class,
+            'GET api/v1/treatment-plans/{plan}/pdf' => PlanFixture::class,
+            'GET api/v1/treatment-plans/{plan}/payments/{payment}/receipt' => ReceiptFixture::class,
         ];
     }
 }

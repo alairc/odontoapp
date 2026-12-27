@@ -15,6 +15,7 @@ use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\InstallmentProposalCont
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\PatientPlansController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\PerformUnitController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\PlanController;
+use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\QuotePdfController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\RefusePlanController;
 use OdontoApp\TreatmentPlans\Interfaces\Http\Controllers\UndoUnitController;
 
@@ -35,4 +36,5 @@ Route::middleware('auth')->group(function (): void {
     Route::post('treatment-plans/{plan}/cancellation', CancelPlanController::class);
     Route::post('treatment-plans/{plan}/amendment-preview', AmendmentPreviewController::class);
     Route::post('treatment-plans/{plan}/amendments', AmendPlanController::class);
+    Route::get('treatment-plans/{plan}/pdf', QuotePdfController::class);
 });

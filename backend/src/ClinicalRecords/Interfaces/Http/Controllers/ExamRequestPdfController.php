@@ -6,9 +6,9 @@ namespace OdontoApp\ClinicalRecords\Interfaces\Http\Controllers;
 
 use Illuminate\Http\Response;
 use OdontoApp\ClinicalRecords\Application\Exams\PrintExamRequest;
-use OdontoApp\ClinicalRecords\Interfaces\Http\PdfResponse;
 use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\Shared\Interfaces\Http\PdfResponse;
 
 /** GET /api/v1/exam-requests/{request}/pdf: the PDF of an exam request, with clinical.view (RN-PRO-022). */
 final readonly class ExamRequestPdfController

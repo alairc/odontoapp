@@ -26,6 +26,13 @@ final readonly class PlanAccountsReader implements PlanAccounts
 {
     public function __construct(private PlanAccountRepository $accounts, private Clock $clock) {}
 
+    public function installments(Uuid $planId): ?array
+    {
+        $account = $this->accounts->find($planId);
+
+        return $account === null ? null : array_map(self::line(...), $account->installments());
+    }
+
     public function paidCents(Uuid $planId): ?int
     {
         return $this->accounts->find($planId)?->paid()->cents;

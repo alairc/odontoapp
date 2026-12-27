@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace OdontoApp\Patients\Infrastructure\Persistence;
 
+use DateTimeImmutable;
 use Illuminate\Database\DatabaseManager;
 use OdontoApp\Patients\Contracts\ClinicPatients;
+use OdontoApp\Patients\Domain\ValueObject\BirthDate;
+use OdontoApp\Shared\Domain\ValueObject\Cpf;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use stdClass;
 
@@ -97,5 +100,27 @@ final readonly class PostgresClinicPatients implements ClinicPatients
     public function anyWithPriceTable(Uuid $tableId): bool
     {
         return $this->db->connection()->table('patients.patients')->where('price_table_id', $tableId->value)->exists();
+    }
+
+    public function receiptPayer(Uuid $patientId, DateTimeImmutable $today): ?array
+    {
+        $row = $this->db->connection()->table('patients.patients')
+            ->where('patient_id', $patientId->value)
+            ->whereNull('removed_at')
+            ->first(['name', 'cpf', 'birth_date', 'guardian_name', 'guardian_cpf']);
+
+        if (! $row instanceof stdClass) {
+            return null;
+        }
+
+        $minor = $row->birth_date !== null && (new BirthDate((string) $row->birth_date, $today))->isMinorOn($today);
+
+        return [
+            'name' => (string) $row->name,
+            'cpf' => $row->cpf === null ? null : (new Cpf((string) $row->cpf))->formatted(),
+            'minor' => $minor,
+            'guardian_name' => $minor && $row->guardian_name !== null ? (string) $row->guardian_name : null,
+            'guardian_cpf' => $minor && $row->guardian_cpf !== null ? (new Cpf((string) $row->guardian_cpf))->formatted() : null,
+        ];
     }
 }

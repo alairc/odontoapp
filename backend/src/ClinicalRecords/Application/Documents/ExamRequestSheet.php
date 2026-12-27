@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OdontoApp\ClinicalRecords\Application\Documents;
 
+use OdontoApp\Shared\Application\Documents\Letterhead;
+
 /** What an exam request prints (RN-PRO-022), with the data as they are now. */
 final readonly class ExamRequestSheet
 {

@@ -6,15 +6,17 @@ namespace OdontoApp\Clinics\Application\Documents;
 
 use OdontoApp\Clinics\Contracts\Documents\ClinicDocumentHeader;
 use OdontoApp\Clinics\Contracts\Documents\ClinicDocumentHeaders;
+use OdontoApp\Clinics\Contracts\Documents\ClinicIssuer;
 use OdontoApp\Clinics\Contracts\Documents\DocumentAddress;
 use OdontoApp\Clinics\Contracts\Documents\DocumentImage;
 use OdontoApp\Clinics\Domain\ClinicRepository;
 use OdontoApp\Clinics\Domain\Documents\DocumentSettingsRepository;
 use OdontoApp\Clinics\Domain\Logo\ClinicLogoRepository;
 use OdontoApp\Shared\Application\Storage\FileStorage;
+use OdontoApp\Shared\Domain\ValueObject\Cnpj;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
-/** The document header from Dados da clínica, the logo and the paper the clinic chose (RN-PRO-044, RN-PRO-045). */
+/** The document header from Dados da clínica, the logo, the paper the clinic chose and its contractor (RN-PRO-044, RN-PRO-045, RN-FIN-016). */
 final readonly class CurrentClinicDocumentHeaders implements ClinicDocumentHeaders
 {
     public function __construct(
@@ -43,6 +45,14 @@ final readonly class CurrentClinicDocumentHeaders implements ClinicDocumentHeade
             ),
             $this->settings->paperSizeOf($clinicId),
         );
+    }
+
+    public function issuer(Uuid $clinicId): ClinicIssuer
+    {
+        $contractor = $this->clinics->get($clinicId)->contractor();
+        $document = $contractor->document;
+
+        return new ClinicIssuer($contractor->legalName, $document instanceof Cnpj ? 'CNPJ' : 'CPF', $document->formatted());
     }
 
     public function logo(Uuid $clinicId): ?DocumentImage

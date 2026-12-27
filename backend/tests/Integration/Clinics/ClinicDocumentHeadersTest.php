@@ -5,6 +5,7 @@ declare(strict_types=1);
 use OdontoApp\Clinics\Application\Documents\ChangeDocumentPaperSize;
 use OdontoApp\Clinics\Application\Documents\CurrentClinicDocumentHeaders;
 use OdontoApp\Clinics\Contracts\Documents\ClinicDocumentHeaders;
+use OdontoApp\Clinics\Contracts\Documents\ClinicIssuer;
 use OdontoApp\Clinics\Contracts\Documents\DocumentAddress;
 use OdontoApp\Clinics\Contracts\Documents\DocumentImage;
 use OdontoApp\Shared\Application\Storage\FileStorage;
@@ -25,7 +26,7 @@ use Tests\Support\Tenancy\InTenant;
  * ClinicInput::company(): commercial address on Avenida Central, 2000.
  */
 
-mutates(CurrentClinicDocumentHeaders::class, DocumentAddress::class, DocumentImage::class);
+mutates(CurrentClinicDocumentHeaders::class, DocumentAddress::class, DocumentImage::class, ClinicIssuer::class);
 
 beforeEach(function (): void {
     $this->app->instance(Clock::class, new FrozenClock('2026-12-25 10:00:00', 'America/Sao_Paulo'));
@@ -95,12 +96,30 @@ test('ADR-0017: a storage that fails while reading the logo is FILE_STORAGE_UNAV
         ->toThrow(DomainException::class, 'O armazenamento de arquivos não respondeu.');
 });
 
+test('RN-FIN-016: the receipt names the company that receives, with its legal name and formatted CNPJ', function (): void {
+    $issuer = InTenant::run($this->clinic, fn () => ($this->headers)()->issuer($this->clinic));
+
+    expect($issuer)->toEqual(new ClinicIssuer('Clínica Sorriso Exemplo Ltda.', 'CNPJ', '11.222.333/0001-81'))
+        ->and($issuer->line())->toBe('Clínica Sorriso Exemplo Ltda. · CNPJ 11.222.333/0001-81');
+});
+
+test('RN-FIN-016: an individual contractor receives with the full name and the formatted CPF', function (): void {
+    $clinic = ClinicInput::register(ClinicInput::individual(['document' => ClinicInput::CPF]));
+
+    expect(InTenant::run($clinic, fn () => ($this->headers)()->issuer($clinic)))
+        ->toEqual(new ClinicIssuer('Ana Maria Exemplo', 'CPF', '529.982.247-25'));
+});
+
 test('RN-IAM-001: another clinic is never found: its header is CLINIC_NOT_FOUND and its logo is none', function (): void {
     $other = IdentityInput::account(ClinicInput::cnpj(2), 'rafael.couto@outra.example');
     LogoInput::stored($other['clinic'], $other['user']);
 
     expect(InTenant::run($this->clinic, fn () => ($this->headers)()->logo($other['clinic'])))->toBeNull();
     expect(fn () => InTenant::run($this->clinic, fn () => ($this->headers)()->header($other['clinic'])))
+        ->toThrow(function (DomainException $e): void {
+            expect($e->errorCode)->toBe('CLINIC_NOT_FOUND');
+        });
+    expect(fn () => InTenant::run($this->clinic, fn () => ($this->headers)()->issuer($other['clinic'])))
         ->toThrow(function (DomainException $e): void {
             expect($e->errorCode)->toBe('CLINIC_NOT_FOUND');
         });

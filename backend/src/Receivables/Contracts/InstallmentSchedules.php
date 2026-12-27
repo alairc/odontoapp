@@ -20,6 +20,17 @@ interface InstallmentSchedules
     /** The methods an installment may have, in the order of the screen (RN-FIN-005). */
     public const array PAYMENT_METHODS = ['cash', 'credit_card', 'debit_card', 'pix', 'transfer', 'boleto', 'check'];
 
+    /** How a printed document names each method (RN-FIN-005). */
+    public const array PAYMENT_METHOD_LABELS = [
+        'cash' => 'Dinheiro',
+        'credit_card' => 'Cartão de crédito',
+        'debit_card' => 'Cartão de débito',
+        'pix' => 'PIX',
+        'transfer' => 'Transferência',
+        'boleto' => 'Boleto',
+        'check' => 'Cheque',
+    ];
+
     /**
      * The even split of the value, falling due monthly from the first due date
      * (today when null), all with the plan's method.

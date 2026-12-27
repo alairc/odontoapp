@@ -89,6 +89,9 @@ final class SharedServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // The layout the documents of the modules share (ADR-0008 §3).
+        $this->loadViewsFrom(__DIR__.'/Documents/views', 'documents');
+
         // A worker leaves the previous job's clinic before taking the next one (ADR-0004 §3).
         $this->app->make(QueueManager::class)->looping(function (): void {
             $this->app->make(TenantContext::class)->leave();

@@ -135,6 +135,8 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'POST api/v1/anamnesis/{anamnesis}/review clinical.write',
         'POST api/v1/patients/{patient}/anamnesis-links clinical.write',
         'POST api/v1/anamnesis-links/{link}/revoke clinical.write',
+        'GET api/v1/treatment-plans/{plan}/pdf plans.view',
+        'GET api/v1/treatment-plans/{plan}/payments/{payment}/receipt plans.view',
     ]);
 });
 

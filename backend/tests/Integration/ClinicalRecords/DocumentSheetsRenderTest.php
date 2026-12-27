@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use OdontoApp\ClinicalRecords\Application\Documents\CertificateSheet;
 use OdontoApp\ClinicalRecords\Application\Documents\ExamRequestSheet;
-use OdontoApp\ClinicalRecords\Application\Documents\Letterhead;
 use OdontoApp\ClinicalRecords\Application\Documents\Port\DocumentSheets;
 use OdontoApp\ClinicalRecords\Application\Documents\PrescriptionSheet;
 use OdontoApp\ClinicalRecords\Application\Documents\PrintedItem;
 use OdontoApp\ClinicalRecords\Application\Documents\Signature;
 use OdontoApp\ClinicalRecords\Infrastructure\Documents\BladeDocumentSheets;
 use OdontoApp\Shared\Application\Documents\DocumentRenderer;
+use OdontoApp\Shared\Application\Documents\Letterhead;
 use OdontoApp\Shared\Domain\Document\PaperSize;
 use Tests\Support\ClinicalRecords\ExamFileInput;
 

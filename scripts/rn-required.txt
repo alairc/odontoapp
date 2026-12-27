@@ -212,3 +212,5 @@ RN-PLA-031 editar plano: responsável ou plans.edit_any
 RN-PLA-033 aditivo espalha a diferença nas não pagas e recusa abaixo do pago
 RN-PLA-040 plano aprovado não é excluído: é cancelado com motivo
 RN-PLA-041 devolução e retenção somam o total pago
+RN-PLA-022 PDF do orçamento com itens, valores, condições, validade e assinatura
+RN-FIN-016 recibo em PDF por pagamento; estornado não tem recibo

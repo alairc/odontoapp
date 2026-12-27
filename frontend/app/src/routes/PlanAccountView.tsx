@@ -113,7 +113,7 @@ function PaymentDialog({ account, installment, patientName, today, onClose }: { 
           </div>
         </dl>
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-1.5 p-0 text-[13px] font-medium">Quanto a paciente está pagando?</legend>
+          <legend className="mb-1.5 p-0 text-[13px] font-medium">Quanto está sendo pago?</legend>
           <label className="flex items-center gap-2 text-sm">
             <input type="radio" name="valor" checked={whole} onChange={() => setWhole(true)} className="size-4 accent-primary" />
             Valor integral ({brl(installment.balance_cents)})

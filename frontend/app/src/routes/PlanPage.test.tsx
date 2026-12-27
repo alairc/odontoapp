@@ -66,7 +66,7 @@ describe('RN-PLA-020: the quote of a patient', () => {
     expect(summary().getByText('R$ 1.234,56')).toBeInTheDocument();
     expect(summary().getByText('Válido até 27/11/2026.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '‹ Mariana Lopes' })).toHaveAttribute('href', `/pacientes/${ID}?aba=planos`);
-    expect(screen.queryByRole('button', { name: /Aprovar/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aprovar plano' })).toBeEnabled();
   });
 
   it('RN-PLA-024: a refused quote is read-only, with who registered the refusal and the reason', async () => {
@@ -78,6 +78,7 @@ describe('RN-PLA-020: the quote of a patient', () => {
     expect(screen.queryByRole('button', { name: 'Salvar orçamento' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Paciente recusou' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Editar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aprovar plano' })).not.toBeInTheDocument();
     expect(summary().getByText('30 dias, até 25/01/2027')).toBeInTheDocument();
   });
 });
@@ -209,7 +210,7 @@ describe('RN-PLA-012: discount, table and terms', () => {
   });
 
   it('RN-PLA-015: a new table keeps the copied values and offers the new ones item by item or all at once', async () => {
-    const fake = renderPlan({ plan: { ...DRAFT, items: [...DRAFT.items, { id: 'it-4', procedure_id: CLAREAMENTO, description: 'Clareamento a laser', unit_price_cents: 90000, quantity: 1, total_cents: 90000, teeth: [], region: null, faces: [] }] }, handlers: { [`PUT /treatment-plans/${DRAFT.id}`]: saved(DRAFT) } });
+    const fake = renderPlan({ plan: { ...DRAFT, items: [...DRAFT.items, { id: 'it-4', procedure_id: CLAREAMENTO, description: 'Clareamento a laser', unit_price_cents: 90000, quantity: 1, total_cents: 90000, teeth: [], region: null, faces: [], status: 'pending', done_units: 0, cancellation: null, executions: [] }] }, handlers: { [`PUT /treatment-plans/${DRAFT.id}`]: saved(DRAFT) } });
 
     const table = await screen.findByLabelText('Tabela de preço');
     await screen.findByRole('option', { name: 'Convênio Bem-Estar' });

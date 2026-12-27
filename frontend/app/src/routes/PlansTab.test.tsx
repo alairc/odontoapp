@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { bodyOf, fakeApi, JULIANA, MARIA, meResponse, problem } from '../fakeApi';
 import { ALL_KEYS, MARIA_PRO, MARIANA_RECORD, RAFAEL } from './patientFixtures';
-import { BEM_ESTAR, DRAFT, EXPIRED, PARTICULAR, PROCEDURES, REFUSED } from './planFixtures';
+import { APPROVED, BEM_ESTAR, DRAFT, EXPIRED, PARTICULAR, PROCEDURES, REFUSED } from './planFixtures';
 
 type Handlers = Parameters<typeof fakeApi>[0];
 
@@ -62,6 +62,51 @@ describe('RN-PLA-020: plans in the record', () => {
     const refused = await card('Orçamento #2026-009');
     expect(refused.getByText('Recusado')).toBeInTheDocument();
     expect(refused.getByText('Recusado pelo paciente · sem parcelas')).toBeInTheDocument();
+  });
+
+  it('RN-FIN-020: an approved plan shows what was paid, what is left and the overdue value', async () => {
+    const settled = { ...APPROVED, id: 'pl-041', number: '2025-041', status: 'concluded' as const };
+    const fake = renderRecord({
+      plans: [APPROVED, settled, { ...DRAFT, id: 'pl-030', number: '2026-030' }],
+      handlers: {
+        [`GET /patients/${ID}/receivables`]: () =>
+          Response.json({
+            data: {
+              patient_id: ID,
+              open_cents: 82304,
+              overdue_cents: 41152,
+              overdue_installments: 1,
+              defaulting: true,
+              plans: [
+                { plan_id: APPROVED.id, number: APPROVED.number, approved_on: '2026-11-01', total_cents: 123456, paid_cents: 41152, open_cents: 82304, overdue_cents: 41152, settled: false, cancelled: false },
+                { plan_id: 'pl-041', number: '2025-041', approved_on: '2025-03-10', total_cents: 48000, paid_cents: 48000, open_cents: 0, overdue_cents: 0, settled: true, cancelled: false },
+              ],
+            },
+          }),
+      },
+    });
+    await openTab();
+
+    const approved = await card('Plano #2026-014');
+    expect(approved.getByText('Aprovado')).toBeInTheDocument();
+    expect(approved.getByText('Aprovado em 01/11/2026 · Dra. Maria Teles · Particular')).toBeInTheDocument();
+    expect(await approved.findByText(/Pago R\$ 411,52 de R\$ 1\.234,56/)).toHaveTextContent('Pago R$ 411,52 de R$ 1.234,56 · R$ 411,52 em atraso');
+    expect(approved.getByText('Falta pagar')).toBeInTheDocument();
+    expect(approved.getByText('R$ 823,04')).toBeInTheDocument();
+    expect(approved.getByRole('link', { name: 'Abrir o plano #2026-014' })).toBeInTheDocument();
+    const concluded = await card('Plano #2025-041');
+    expect(concluded.getByText('Concluído')).toBeInTheDocument();
+    expect(concluded.getByText('Pago R$ 480,00 de R$ 480,00 · quitado')).toBeInTheDocument();
+    expect((await card('Orçamento #2026-030')).getByText('Orçamento · sem parcelas')).toBeInTheDocument();
+    expect(fake.requests.filter((request) => request.url.endsWith('/receivables'))).toHaveLength(1);
+  });
+
+  it('TP-3: a list of quotes only does not ask for the receivables', async () => {
+    const fake = renderRecord();
+    await openTab();
+
+    await card('Orçamento #2026-014');
+    expect(fake.requests.some((request) => request.url.endsWith('/receivables'))).toBe(false);
   });
 
   it('shows the empty list, and hides "+ Novo plano" without plans.create', async () => {

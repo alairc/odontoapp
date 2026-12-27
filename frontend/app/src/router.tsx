@@ -19,6 +19,8 @@ import { NotFoundPage, SuspendedAccountPage } from './routes/pages';
 import { EditPatientPage, NewPatientPage } from './routes/PatientFormPage';
 import { PatientRecordPage, type PatientRecordSearch } from './routes/PatientRecordPage';
 import { PlanPage } from './routes/PlanPage';
+import { PlansPage } from './routes/PlansPage';
+import { PLANS_PATH } from './planAccounts';
 import { PLAN_PATH } from './plans';
 import { PatientsPage } from './routes/PatientsPage';
 import { EDIT_PATIENT_PATH, NEW_PATIENT_PATH, PATIENT_PATH, PATIENTS_PATH } from './patients';
@@ -75,6 +77,7 @@ const editPatientRoute = createRoute({ getParentRoute: () => appRoute, path: EDI
 
 /* Treatment plans (PRD-006). */
 const planRoute = createRoute({ getParentRoute: () => appRoute, path: PLAN_PATH, component: PlanPage });
+const plansRoute = createRoute({ getParentRoute: () => appRoute, path: PLANS_PATH, component: PlansPage });
 
 const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/configuracoes', component: SettingsLayout });
 
@@ -108,7 +111,7 @@ const routeTree = rootRoute.addChildren([
   recoverRoute,
   resetRoute,
   suspendedRoute,
-  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, planRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, proceduresRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute])]),
+  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, planRoute, plansRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, proceduresRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

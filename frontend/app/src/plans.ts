@@ -1,4 +1,4 @@
-import type { PlanDiscount, PlanFace, PlanRegion, TreatmentPlan } from '@odontoapp/api-client';
+import { isApiError, type InstallmentTerms, type PatientReceivables, type PaymentMethod, type PlanAccount, type PlanDiscount, type PlanFace, type PlanRegion, type TreatmentPlan } from '@odontoapp/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from './api';
 
@@ -7,10 +7,15 @@ export const PLAN_PATH = '/pacientes/$patientId/planos/$planId' as const;
 export const PLANS_VIEW = 'plans.view';
 export const PLANS_CREATE = 'plans.create';
 export const PLANS_CHANGE_RESPONSIBLE = 'plans.change_responsible';
+export const PAYMENTS_MANAGE = 'payments.manage';
 
 export const PLANS_KEY = ['treatment-plans'] as const;
 export const patientPlansKey = (patientId: string) => [...PLANS_KEY, 'patient', patientId] as const;
 export const planKey = (planId: string) => [...PLANS_KEY, 'plan', planId] as const;
+/** The money side (Receivables): the account of a plan and the balance of a patient. */
+export const RECEIVABLES_KEY = ['receivables'] as const;
+export const accountKey = (planId: string) => [...RECEIVABLES_KEY, 'account', planId] as const;
+export const patientReceivablesKey = (patientId: string) => [...RECEIVABLES_KEY, 'patient', patientId] as const;
 
 /** Limits of the server (T-272, RN-PLA-010, 011, 004). */
 export const MAX_PLAN_ITEMS = 100;
@@ -142,4 +147,95 @@ export function addDays(iso: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days);
 
   return date.toISOString().slice(0, 10);
+}
+
+/** RN-FIN-005, in the order of the screen; the same names as the PDFs. */
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  cash: 'Dinheiro',
+  credit_card: 'Cartão de crédito',
+  debit_card: 'Cartão de débito',
+  pix: 'PIX',
+  transfer: 'Transferência',
+  boleto: 'Boleto',
+  check: 'Cheque',
+};
+export const PAYMENT_METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[];
+export const isPaymentMethod = (value: string): value is PaymentMethod => value in PAYMENT_METHOD_LABELS;
+
+/** RN-FIN-006. */
+export const MAX_INSTALLMENTS = 24;
+/** How often the account is asked for while the approval is still opening it (outbox, T-277). */
+export const ACCOUNT_POLL_MS = 1500;
+
+/**
+ * The account of an approved plan (TP-2, TP-3). The installments are written
+ * by Receivables when the approval event arrives, so right after approving
+ * the answer may be PLAN_INSTALLMENTS_NOT_FOUND: that is null, asked again
+ * until the account opens. An amendment or a cancellation reaches the account
+ * the same way, so it is asked again until it follows the plan (T-310).
+ */
+export function usePlanAccount(planId: string, enabled: boolean, expected?: { total_cents: number; cancelled: boolean }) {
+  const api = useApi();
+
+  return useQuery({
+    queryKey: accountKey(planId),
+    enabled,
+    queryFn: async (): Promise<PlanAccount | null> => {
+      try {
+        const { data } = await api.GET('/treatment-plans/{plan}/installments', { params: { path: { plan: planId } } });
+        if (data === undefined) throw new Error('Resposta vazia das parcelas.');
+
+        return data.data;
+      } catch (error) {
+        if (isApiError(error) && error.code === 'PLAN_INSTALLMENTS_NOT_FOUND') return null;
+        throw error;
+      }
+    },
+    refetchInterval: (query) => (query.state.data === null || (query.state.data !== undefined && expected !== undefined && !accountFollows(query.state.data, expected)) ? ACCOUNT_POLL_MS : false),
+  });
+}
+
+/** Whether the account already shows the plan's value and cancellation (T-292, T-291). */
+export function accountFollows(account: PlanAccount, expected: { total_cents: number; cancelled: boolean }): boolean {
+  return account.total_cents === expected.total_cents && (account.cancellation !== null) === expected.cancelled;
+}
+
+/** What the patient owes, plan by plan (TP-3). */
+export function usePatientReceivables(patientId: string, enabled = true) {
+  const api = useApi();
+
+  return useQuery({
+    queryKey: patientReceivablesKey(patientId),
+    enabled,
+    queryFn: async (): Promise<PatientReceivables> => {
+      const { data } = await api.GET('/patients/{patient}/receivables', { params: { path: { patient: patientId } } });
+      if (data === undefined) throw new Error('Resposta vazia do financeiro.');
+
+      return data.data;
+    },
+  });
+}
+
+/**
+ * RN-FIN-003: the value of one installment changed, and what is left of the
+ * plan's value is split among the following ones, the cents left over on the
+ * first of them (as RN-FIN-001). The earlier ones stay. Null when the
+ * following ones cannot take the difference (no installment after it, or the
+ * value passes what is left): the screen shows that the sum does not match.
+ */
+export function redistribute(lines: InstallmentTerms[], index: number, amount: number, total: number): InstallmentTerms[] | null {
+  const kept = lines.slice(0, index).reduce((sum, line) => sum + line.amount_cents, 0) + amount;
+  const following = lines.length - index - 1;
+  const left = total - kept;
+  const changed = lines.map((line, at) => (at === index ? { ...line, amount_cents: amount } : line));
+  if (following === 0) return left === 0 ? changed : null;
+  if (left < 0) return null;
+  const share = Math.floor(left / following);
+
+  return changed.map((line, at) => (at <= index ? line : { ...line, amount_cents: at === index + 1 ? left - share * (following - 1) : share }));
+}
+
+/** Whole days from one ISO date to another ("2026-12-01" to "2026-12-09" = 8). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 }

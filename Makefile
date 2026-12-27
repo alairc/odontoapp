@@ -102,9 +102,10 @@ test-concurrency: ## Suíte Concurrency (PostgreSQL real, duas conexões)
 	$(PEST) --testsuite=Concurrency
 
 # Same container for both commands: the Clover report does not survive `run --rm`.
-# 1G like stan: the whole suite runs in one process and pcov keeps its data (T-098).
+# 2G: the whole suite runs in one process and pcov keeps its data (T-098);
+# 1G stopped being enough to write the report past 2,000 tests (T-294).
 coverage: ## Todas as suítes com cobertura: global >= 80%, Domain + Application >= 90%
-	$(RUN) sh -c 'php -d memory_limit=1G vendor/bin/pest --coverage --coverage-clover=build/coverage/clover.xml && php tools/coverage-gate.php build/coverage/clover.xml 80 90'
+	$(RUN) sh -c 'php -d memory_limit=2G vendor/bin/pest --coverage --coverage-clover=build/coverage/clover.xml && php tools/coverage-gate.php build/coverage/clover.xml 80 90'
 
 mutate: ## Mutation testing nas classes críticas (covers()/mutates()), score >= 80%
 	$(PEST) --mutate --min=80

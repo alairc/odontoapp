@@ -24,9 +24,17 @@ final readonly class PostgresAccountsList implements AccountsList
                 SUM(l.amount_cents - l.balance) AS paid_cents,
                 a.total_cents - SUM(l.amount_cents - l.balance) AS open_cents,
                 COALESCE(SUM(l.balance) FILTER (WHERE l.balance > 0 AND l.due_date < CAST(? AS date)), 0) AS overdue_cents,
+                COUNT(*) FILTER (WHERE l.balance > 0 AND l.due_date < CAST(? AS date)) AS overdue_installments,
+                COALESCE(SUM(l.balance) FILTER (WHERE l.balance > 0
+                    AND (CAST(? AS date) IS NULL OR l.due_date >= CAST(? AS date))
+                    AND (CAST(? AS date) IS NULL OR l.due_date <= CAST(? AS date))), 0) AS due_cents,
                 MIN(l.due_date) FILTER (WHERE l.balance > 0) AS next_due_date,
                 COUNT(*) AS installments_count,
                 COUNT(*) FILTER (WHERE l.balance <= 0) AS paid_installments,
+                (SELECT MAX(s.paid_on)
+                    FROM receivables.payments s
+                    JOIN receivables.installments si ON si.installment_id = s.installment_id
+                    WHERE si.plan_id = a.plan_id AND s.reversed_at IS NULL) AS last_paid_on,
                 (SELECT COALESCE(SUM(r.amount_cents), 0)
                     FROM receivables.payments r
                     JOIN receivables.installments ri ON ri.installment_id = r.installment_id
@@ -79,6 +87,7 @@ final readonly class PostgresAccountsList implements AccountsList
             COALESCE(SUM(paid_cents), 0) AS paid_cents,
             COALESCE(SUM(open_cents), 0) AS open_cents,
             COALESCE(SUM(overdue_cents), 0) AS overdue_cents,
+            COALESCE(SUM(due_cents), 0) AS due_cents,
             COALESCE(SUM(received_cents), 0) AS received_cents
         FROM filtered
         SQL;
@@ -112,8 +121,11 @@ final readonly class PostgresAccountsList implements AccountsList
                 'paid_cents' => (int) $row->paid_cents,
                 'open_cents' => (int) $row->open_cents,
                 'overdue_cents' => (int) $row->overdue_cents,
+                'overdue_installments' => (int) $row->overdue_installments,
+                'due_cents' => (int) $row->due_cents,
                 'received_cents' => (int) $row->received_cents,
                 'next_due_date' => $row->next_due_date === null ? null : (string) $row->next_due_date,
+                'last_paid_on' => $row->last_paid_on === null ? null : (string) $row->last_paid_on,
                 'installments_count' => (int) $row->installments_count,
                 'paid_installments' => (int) $row->paid_installments,
             ];
@@ -133,6 +145,7 @@ final readonly class PostgresAccountsList implements AccountsList
                 'paid_cents' => (int) $summary->paid_cents,
                 'open_cents' => (int) $summary->open_cents,
                 'overdue_cents' => (int) $summary->overdue_cents,
+                'due_cents' => (int) $summary->due_cents,
                 'received_cents' => (int) $summary->received_cents,
             ],
         ];
@@ -148,7 +161,8 @@ final readonly class PostgresAccountsList implements AccountsList
         $searching = $c->searchPatientIds !== null || $c->searchPlanIds !== null;
 
         return [
-            $c->today,
+            $c->today, $c->today,
+            $c->from, $c->from, $c->to, $c->to,
             $c->from, $c->from, $c->to, $c->to,
             $c->patientId, $c->patientId,
             $c->number, $c->number,

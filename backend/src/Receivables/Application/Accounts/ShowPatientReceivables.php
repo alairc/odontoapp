@@ -22,7 +22,7 @@ use OdontoApp\TreatmentPlans\Contracts\Permissions as PlansPermissions;
  * installment overdue (RN-FIN-020, RN-FIN-022). A removed patient or another
  * clinic's answers 404.
  *
- * @phpstan-type PlanBalanceData array{plan_id: string, number: string, approved_on: string, total_cents: int, paid_cents: int, open_cents: int, overdue_cents: int, settled: bool}
+ * @phpstan-type PlanBalanceData array{plan_id: string, number: string, approved_on: string, total_cents: int, paid_cents: int, open_cents: int, overdue_cents: int, settled: bool, cancelled: bool}
  * @phpstan-type PatientBalanceData array{patient_id: string, open_cents: int, overdue_cents: int, overdue_installments: int, defaulting: bool, plans: list<PlanBalanceData>}
  */
 #[RequiresPermission(PlansPermissions::PLANS_VIEW)]
@@ -74,6 +74,7 @@ final readonly class ShowPatientReceivables
                 'open_cents' => $planOpen,
                 'overdue_cents' => $planOverdue,
                 'settled' => $account->isSettled(),
+                'cancelled' => $account->cancellation() !== null,
             ];
         }
 

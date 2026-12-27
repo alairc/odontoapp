@@ -130,10 +130,13 @@ test('RN-PLA-010: the budget copies name and price from the Particular; 2 × R$ 
         'created_at' => '2026-12-24T09:00:00-03:00',
         'may_edit' => true,
         'may_discard' => true,
+        'may_execute' => false,
+        'may_close' => false,
+        'conclusion' => null,
         'version' => 1,
     ])->and(array_map(static fn (array $item): array => array_diff_key($item, ['id' => true]), $plan['items']))->toBe([
-        ['procedure_id' => $this->resina->value, 'description' => 'Restauração em resina', 'unit_price_cents' => 15000, 'quantity' => 2, 'total_cents' => 30000, 'teeth' => [], 'region' => null, 'faces' => []],
-        ['procedure_id' => $this->limpeza->value, 'description' => 'Profilaxia e limpeza', 'unit_price_cents' => 10000, 'quantity' => 1, 'total_cents' => 10000, 'teeth' => [], 'region' => null, 'faces' => []],
+        ['procedure_id' => $this->resina->value, 'description' => 'Restauração em resina', 'unit_price_cents' => 15000, 'quantity' => 2, 'total_cents' => 30000, 'teeth' => [], 'region' => null, 'faces' => [], 'status' => 'pending', 'done_units' => 0, 'cancellation' => null, 'executions' => []],
+        ['procedure_id' => $this->limpeza->value, 'description' => 'Profilaxia e limpeza', 'unit_price_cents' => 10000, 'quantity' => 1, 'total_cents' => 10000, 'teeth' => [], 'region' => null, 'faces' => [], 'status' => 'pending', 'done_units' => 0, 'cancellation' => null, 'executions' => []],
     ]);
 
     $audit = ($this->audits)('treatment.plan_created')->sole();

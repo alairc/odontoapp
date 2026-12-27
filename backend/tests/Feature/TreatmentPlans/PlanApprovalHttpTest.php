@@ -129,7 +129,7 @@ test('RN-PLA-021: approving fixes the plan, publishes the event and opens the in
     $this->putJson("/api/v1/treatment-plans/{$plan['id']}", ['version' => 2, 'notes' => 'Depois'])->assertUnprocessable()->assertJsonPath('code', 'PLAN_NOT_DRAFT');
     ($this->approve)($approved)->assertUnprocessable()->assertJsonPath('code', 'PLAN_NOT_DRAFT');
     $this->postJson("/api/v1/treatment-plans/{$plan['id']}/refusal", ['version' => 2])->assertUnprocessable()->assertJsonPath('code', 'PLAN_NOT_DRAFT');
-    $this->deleteJson("/api/v1/treatment-plans/{$plan['id']}", ['version' => 2])->assertUnprocessable()->assertJsonPath('code', 'PLAN_NOT_DRAFT');
+    $this->deleteJson("/api/v1/treatment-plans/{$plan['id']}", ['version' => 2])->assertUnprocessable()->assertJsonPath('code', 'PLAN_APPROVED_CANNOT_BE_DELETED');
 });
 
 test('CA-FIN-003: a first due date on 01-31 falls due on 02-28 and 03-31; another first due date and method are kept (RN-FIN-002)', function (): void {

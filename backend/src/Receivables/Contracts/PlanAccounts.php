@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OdontoApp\Receivables\Contracts;
+
+use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\ValueObject\Uuid;
+
+/**
+ * What the financial module knows of a plan's account, for the changes of an
+ * approved plan in TreatmentPlans (RN-PLA-033, RN-PLA-041), read in the same
+ * transaction. Both answer null while the account was not opened yet.
+ *
+ * @phpstan-type AmendedInstallmentData array{number: int, amount_cents: int, due_date: string, payment_method: string, paid_cents: int, status: string}
+ * @phpstan-type AmendmentData array{paid_cents: int, before: list<AmendedInstallmentData>, after: list<AmendedInstallmentData>}
+ */
+interface PlanAccounts
+{
+    /** What was paid for the plan, reversed payments left out (RN-FIN-021). */
+    public function paidCents(Uuid $planId): ?int;
+
+    /**
+     * The installments before and after an amendment to the value given
+     * (RN-PLA-033), nothing saved. The due date ("Y-m-d") and the method of a
+     * new installment count only when every installment is paid.
+     *
+     * @return AmendmentData|null
+     *
+     * @throws DomainException ACCOUNT_CANCELLED, or VALIDATION_FAILED with AMENDMENT_BELOW_PAID (items),
+     *                         AMENDMENT_DUE_DATE_REQUIRED or DATE_INVALID (new_installment.due_date)
+     *                         or PAYMENT_METHOD_INVALID (new_installment.payment_method)
+     */
+    public function amendment(Uuid $planId, int $totalCents, ?string $newDueDate, ?string $newMethod): ?array;
+}

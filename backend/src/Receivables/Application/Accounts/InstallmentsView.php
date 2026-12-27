@@ -17,12 +17,14 @@ use OdontoApp\Receivables\Domain\Accounts\PlanAccount;
  * overdue mark (RN-FIN-020), the invoice mark (RN-FIN-012), the date to
  * suggest for a payment (RN-FIN-010, RN-FIN-011) and the payments, reversed
  * ones included (RN-FIN-014); and the plan's open amount and whether it is
- * settled (RN-FIN-021).
+ * settled (RN-FIN-021), or cancelled with the plan, with the refund and the
+ * retention; the payments of a cancelled plan no longer change (RN-PLA-040,
+ * RN-PLA-041).
  *
  * @phpstan-type ReversalData array{by: string, by_name: string|null, at: string, reason: string}
  * @phpstan-type PaymentData array{id: string, amount_cents: int, paid_on: string, payment_method: string, recorded_by: string, recorded_by_name: string|null, recorded_at: string, reversed: bool, reversal: ReversalData|null}
  * @phpstan-type InstallmentData array{id: string, number: int, amount_cents: int, due_date: string, payment_method: string, paid_cents: int, balance_cents: int, status: string, overdue: bool, invoice_issued: bool, suggested_paid_on: string, payments: list<PaymentData>}
- * @phpstan-type AccountData array{plan_id: string, patient_id: string, number: string, version: int, total_cents: int, paid_cents: int, open_cents: int, overdue_cents: int, settled: bool, approved_on: string, may_manage_payments: bool, installments: list<InstallmentData>}
+ * @phpstan-type AccountData array{plan_id: string, patient_id: string, number: string, version: int, total_cents: int, paid_cents: int, open_cents: int, overdue_cents: int, settled: bool, cancellation: array{cancelled_on: string, refund_cents: int, retained_cents: int}|null, approved_on: string, may_manage_payments: bool, installments: list<InstallmentData>}
  */
 final class InstallmentsView
 {
@@ -38,6 +40,8 @@ final class InstallmentsView
             $overdue += $installment->balance()->cents;
         }
 
+        $cancellation = $account->cancellation();
+
         return [
             'plan_id' => $account->id()->value,
             'patient_id' => $account->patientId()->value,
@@ -48,8 +52,13 @@ final class InstallmentsView
             'open_cents' => $account->openAmount()->cents,
             'overdue_cents' => $overdue,
             'settled' => $account->isSettled(),
+            'cancellation' => $cancellation === null ? null : [
+                'cancelled_on' => $cancellation->cancelledOn->format('Y-m-d'),
+                'refund_cents' => $cancellation->refund->cents,
+                'retained_cents' => $cancellation->retained->cents,
+            ],
             'approved_on' => $account->approvedOn()->format('Y-m-d'),
-            'may_manage_payments' => $mayManagePayments,
+            'may_manage_payments' => $mayManagePayments && $cancellation === null,
             'installments' => array_map(static fn (Installment $installment): array => [
                 'id' => $installment->id->value,
                 'number' => $installment->number,

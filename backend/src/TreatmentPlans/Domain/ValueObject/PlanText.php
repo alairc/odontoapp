@@ -53,6 +53,16 @@ final readonly class PlanText
         return self::optional($value, self::REASON_MAX_LENGTH);
     }
 
+    /**
+     * A reason that must be given (RN-PLA-027, RN-PLA-040, RN-PLA-041).
+     *
+     * @throws DomainException REASON_REQUIRED or TEXT_TOO_LONG
+     */
+    public static function requiredReason(?string $value): self
+    {
+        return self::reason($value) ?? throw DomainException::businessRule('REASON_REQUIRED', 'Informe o motivo.');
+    }
+
     private static function optional(?string $value, int $max): ?self
     {
         if ($value === null) {

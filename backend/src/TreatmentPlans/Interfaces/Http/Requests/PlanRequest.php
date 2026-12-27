@@ -32,6 +32,69 @@ final class PlanRequest extends FormRequest
             'discount' => ['nullable', 'array'],
             'discount.kind' => ['nullable', 'string', 'max:30'],
             'discount.value' => ['nullable', 'integer'],
+            ...self::itemRules(),
+        ];
+    }
+
+    public function version(): int
+    {
+        return $this->integer('version');
+    }
+
+    public function plan(): PlanInput
+    {
+        $text = self::text(...);
+        $number = self::number(...);
+        $items = self::items($this->input('items', []));
+        $discount = (array) $this->input('discount', []);
+
+        return new PlanInput(
+            $text($this->input('responsible_id')),
+            $text($this->input('price_table_id')),
+            $text($this->input('plan_date')),
+            $text($this->input('notes')),
+            $number($this->input('validity_days')),
+            $text($discount['kind'] ?? null),
+            $number($discount['value'] ?? null),
+            $items,
+        );
+    }
+
+    /**
+     * The items typed, for the budget and for an amendment.
+     *
+     * @return list<PlanItemInput>
+     */
+    public static function items(mixed $typed): array
+    {
+        $list = static fn (mixed $value): array => is_array($value) ? array_values($value) : [];
+        $items = [];
+
+        foreach (array_values((array) $typed) as $item) {
+            $item = (array) $item;
+            $items[] = new PlanItemInput(
+                self::text($item['id'] ?? null),
+                self::text($item['procedure_id'] ?? null),
+                self::text($item['description'] ?? null),
+                self::number($item['unit_price_cents'] ?? null),
+                self::number($item['quantity'] ?? null),
+                $list($item['teeth'] ?? null),
+                self::text($item['region'] ?? null),
+                $list($item['faces'] ?? null),
+            );
+        }
+
+        return $items;
+    }
+
+    /**
+     * The shape rules of the items, shared with the amendment.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function itemRules(): array
+    {
+        return [
             'items' => ['nullable', 'array', 'max:200'],
             'items.*' => ['array'],
             'items.*.id' => ['nullable', 'string', 'max:100'],
@@ -45,43 +108,13 @@ final class PlanRequest extends FormRequest
         ];
     }
 
-    public function version(): int
+    private static function text(mixed $value): ?string
     {
-        return $this->integer('version');
+        return is_string($value) ? $value : null;
     }
 
-    public function plan(): PlanInput
+    private static function number(mixed $value): ?int
     {
-        $text = static fn (mixed $value): ?string => is_string($value) ? $value : null;
-        $number = static fn (mixed $value): ?int => is_int($value) ? $value : (is_string($value) && preg_match('/^-?\d{1,15}$/', $value) === 1 ? (int) $value : null);
-        $list = static fn (mixed $value): array => is_array($value) ? array_values($value) : [];
-        $items = [];
-
-        foreach (array_values((array) $this->input('items', [])) as $item) {
-            $item = (array) $item;
-            $items[] = new PlanItemInput(
-                $text($item['id'] ?? null),
-                $text($item['procedure_id'] ?? null),
-                $text($item['description'] ?? null),
-                $number($item['unit_price_cents'] ?? null),
-                $number($item['quantity'] ?? null),
-                $list($item['teeth'] ?? null),
-                $text($item['region'] ?? null),
-                $list($item['faces'] ?? null),
-            );
-        }
-
-        $discount = (array) $this->input('discount', []);
-
-        return new PlanInput(
-            $text($this->input('responsible_id')),
-            $text($this->input('price_table_id')),
-            $text($this->input('plan_date')),
-            $text($this->input('notes')),
-            $number($this->input('validity_days')),
-            $text($discount['kind'] ?? null),
-            $number($discount['value'] ?? null),
-            $items,
-        );
+        return is_int($value) ? $value : (is_string($value) && preg_match('/^-?\d{1,15}$/', $value) === 1 ? (int) $value : null);
     }
 }

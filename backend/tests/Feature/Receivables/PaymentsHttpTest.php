@@ -398,8 +398,8 @@ test('RN-FIN-022: a patient with an installment overdue is defaulting, even part
         'overdue_installments' => 0,
         'defaulting' => false,
         'plans' => [
-            ['plan_id' => $account['plan_id'], 'number' => '2026-001', 'approved_on' => '2026-12-24', 'total_cents' => 30000, 'paid_cents' => 0, 'open_cents' => 30000, 'overdue_cents' => 0, 'settled' => false],
-            ['plan_id' => $settled['plan_id'], 'number' => '2026-002', 'approved_on' => '2026-12-24', 'total_cents' => 12000, 'paid_cents' => 12000, 'open_cents' => 0, 'overdue_cents' => 0, 'settled' => true],
+            ['plan_id' => $account['plan_id'], 'number' => '2026-001', 'approved_on' => '2026-12-24', 'total_cents' => 30000, 'paid_cents' => 0, 'open_cents' => 30000, 'overdue_cents' => 0, 'settled' => false, 'cancelled' => false],
+            ['plan_id' => $settled['plan_id'], 'number' => '2026-002', 'approved_on' => '2026-12-24', 'total_cents' => 12000, 'paid_cents' => 12000, 'open_cents' => 0, 'overdue_cents' => 0, 'settled' => true, 'cancelled' => false],
         ],
     ]);
 

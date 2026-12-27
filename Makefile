@@ -20,6 +20,10 @@ EXEC    := $(DC) exec app
 ARTISAN := $(RUN) php artisan
 # 1G as in coverage: the architecture suite parses the whole src/ and outgrows the 256M of the image.
 PEST    := $(RUN) php -d memory_limit=1G vendor/bin/pest
+# Processes of the parallel mutation run, one test database each (D-089).
+MUTATE_PROCESSES ?= 8
+# The group mutates() gives its tests: the same tests judge the mutants in every target.
+MUTATE  := $(RUN) php tools/mutate.php $(MUTATE_PROCESSES) --group=__pest_mutate_only
 # --build: in CI the image carries the code, so it must be rebuilt before each use.
 FRONT   := $(DC) run --rm -T --build frontend
 E2E     := $(DC) --profile e2e
@@ -79,7 +83,7 @@ seed-demo: ## Dados fictícios de demonstração (nunca dados do legado)
 	$(call pending,primeiro módulo de negócio)
 
 ##@ Qualidade
-.PHONY: test test-unit test-integration test-feature test-contract test-arch test-concurrency coverage mutate mutate-quick lint format stan qa rn-coverage images-check
+.PHONY: test test-unit test-integration test-feature test-contract test-arch test-concurrency coverage test-databases mutate mutate-changed mutate-quick lint format stan qa rn-coverage images-check
 test: ## Todas as suítes de testes; f="tests/… --filter=…" roda só uma parte
 	$(PEST) $(f)
 
@@ -107,12 +111,28 @@ test-concurrency: ## Suíte Concurrency (PostgreSQL real, duas conexões)
 coverage: ## Todas as suítes com cobertura: global >= 80%, Domain + Application >= 90%
 	$(RUN) sh -c 'php -d memory_limit=2G vendor/bin/pest --coverage --coverage-clover=build/coverage/clover.xml && php tools/coverage-gate.php build/coverage/clover.xml 80 90'
 
-mutate: ## Mutation testing nas classes críticas (covers()/mutates()), score >= 80%
-	$(PEST) --mutate --min=80
+test-databases: ## Cria e migra os bancos odonto_test_1..N da mutação em paralelo (N = MUTATE_PROCESSES)
+	DC="$(DC)" ./scripts/test-databases.sh $(MUTATE_PROCESSES)
 
-mutate-quick: ## Mutation só das classes que os testes dados declaram (mutates()); f="tests/… tests/…"; mostra o que sobreviveu, sem nota mínima
+mutate: test-databases ## Mutation testing nas classes críticas (covers()/mutates()), em paralelo, score >= 80%
+	$(MUTATE) --min=80
+
+mutate-changed: ## Mutation só das classes alteradas desde o último make ci verde (pelo git), score >= 80%
+	@changed=$$(./scripts/ci-green.sh changed) || exit 1; \
+	classes=$$(printf '%s\n' "$$changed" | $(RUN) php tools/mutate-classes.php) || exit 1; \
+	if [ -z "$$classes" ]; then echo "mutate-changed: nenhuma classe crítica mudou."; exit 0; fi; \
+	echo "mutate-changed: $$classes" | tr ',' '\n'; \
+	$(MAKE) test-databases && $(MUTATE) --min=80 --ignore-min-score-on-zero-mutations --class="$$classes"
+
+# Pest takes a single path in parallel: one file or directory runs in parallel, a list in sequence.
+mutate-quick: ## Mutation só das classes que os testes dados declaram (mutates()); f="tests/…" (uma pasta roda em paralelo; vários caminhos, em sequência); mostra o que sobreviveu, sem nota mínima
 	@test -n "$(f)" || { echo 'Informe os testes: make mutate-quick f="tests/…"'; exit 2; }
+ifeq ($(word 2,$(f)),)
+	$(MAKE) test-databases
+	$(MUTATE) $(f)
+else
 	$(PEST) --mutate $(f)
+endif
 
 lint: ## Pint em modo verificação (não altera arquivos)
 	$(RUN) vendor/bin/pint --test
@@ -169,8 +189,17 @@ openapi: ## Gera o OpenAPI e compara com o versionado
 # Same target locally and on GitHub Actions (CI=1 uses compose.ci.yaml).
 # `coverage` runs every suite (it replaces `test`) and applies the coverage gate;
 # `mutate` runs mutation testing on the classes marked with mutates() (ADR-0003).
-.PHONY: ci
+# `ci-changed` is the same run in the middle of a phase, with `mutate-changed` (D-089);
+# the end of a phase and the pull request always take the full `ci`.
+# Both move refs/ci/last-green when they end green (scripts/ci-green.sh).
+.PHONY: ci ci-changed
+ci: CI_MUTATE := mutate
 ci: ## Tudo o que a CI roda, na mesma ordem
+ci-changed: CI_MUTATE := mutate-changed
+ci-changed: ## make ci de meio de fase: mutação só das classes alteradas desde o último verde
+ci ci-changed:
+	@if [ "$(CI_MUTATE)" = mutate-changed ]; then ./scripts/ci-green.sh changed >/dev/null; fi
+	./scripts/ci-green.sh start
 	./scripts/setup-env.sh
 	$(MAKE) images-check
 	$(DC) build
@@ -185,8 +214,9 @@ endif
 	$(MAKE) front-test
 	$(MAKE) front-build
 	$(MAKE) coverage
-	$(MAKE) mutate
+	$(MAKE) $(CI_MUTATE)
 	$(MAKE) e2e
+	./scripts/ci-green.sh record
 
 ##@ Backoffice e operação (só por comando: ADR-0016, RN-BKO-008/014/035)
 .PHONY: backoffice-operator backoffice-operator-reset-2fa account-legal-extract

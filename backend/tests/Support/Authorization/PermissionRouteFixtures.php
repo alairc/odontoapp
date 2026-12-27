@@ -47,12 +47,15 @@ use Tests\Support\Isolation\Fixtures\ExamFileFixture;
 use Tests\Support\Isolation\Fixtures\ExamGroupFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestsFixture;
+use Tests\Support\Isolation\Fixtures\InvoiceFixture;
 use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\IssueCertificateFixture;
 use Tests\Support\Isolation\Fixtures\IssuePrescriptionFixture;
 use Tests\Support\Isolation\Fixtures\NoteAppointmentsFixture;
 use Tests\Support\Isolation\Fixtures\NoteTemplateCategoryFixture;
 use Tests\Support\Isolation\Fixtures\PatientPlansFixture;
+use Tests\Support\Isolation\Fixtures\PatientReceivablesFixture;
+use Tests\Support\Isolation\Fixtures\PaymentFixture;
 use Tests\Support\Isolation\Fixtures\PendingInvitationFixture;
 use Tests\Support\Isolation\Fixtures\PlanFixture;
 use Tests\Support\Isolation\Fixtures\PlanInstallmentsFixture;
@@ -74,6 +77,8 @@ use Tests\Support\Isolation\Fixtures\RemovePatientFixture;
 use Tests\Support\Isolation\Fixtures\RemoveUserFixture;
 use Tests\Support\Isolation\Fixtures\RequestExamsFixture;
 use Tests\Support\Isolation\Fixtures\RescheduleAppointmentFixture;
+use Tests\Support\Isolation\Fixtures\RescheduleFixture;
+use Tests\Support\Isolation\Fixtures\ReversalFixture;
 use Tests\Support\Isolation\Fixtures\ReviewAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RevokeAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
@@ -181,6 +186,11 @@ final class PermissionRouteFixtures
             'GET api/v1/treatment-plans/{plan}/installment-proposal' => ProposalFixture::class,
             'POST api/v1/treatment-plans/{plan}/approval' => ApprovalFixture::class,
             'GET api/v1/treatment-plans/{plan}/installments' => PlanInstallmentsFixture::class,
+            'PATCH api/v1/treatment-plans/{plan}/installments/{installment}' => RescheduleFixture::class,
+            'PUT api/v1/treatment-plans/{plan}/installments/{installment}/invoice' => InvoiceFixture::class,
+            'POST api/v1/treatment-plans/{plan}/installments/{installment}/payments' => PaymentFixture::class,
+            'POST api/v1/treatment-plans/{plan}/payments/{payment}/reversal' => ReversalFixture::class,
+            'GET api/v1/patients/{patient}/receivables' => PatientReceivablesFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,

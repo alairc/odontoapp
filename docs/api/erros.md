@@ -357,6 +357,23 @@ As violações das parcelas saem na aprovação do plano (`POST /treatment-plans
 | `INSTALLMENT_DUE_DATE_INVALID` | `BusinessRule` | Data inválida. | Campos `first_due_date` e `installments.N.due_date` fora de `AAAA-MM-DD` (RN-FIN-002) |
 | `DOWN_PAYMENT_INVALID` | `BusinessRule` | A entrada é a primeira parcela e precisa ter valor. | Campo `down_payment` com a primeira parcela de R$ 0,00 (RN-FIN-004, T-278) |
 
+Pagamentos, estorno, nota fiscal e mudança de parcela (TP-3). As violações saem com `code` `VALIDATION_FAILED`; primeiro as de formato e de campo obrigatório, depois as regras do pagamento, todas de uma vez (T-283).
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `INSTALLMENT_NOT_FOUND` | `NotFound` | Parcela não encontrada. | Parcela que não é deste plano (RN-FIN-007, RN-FIN-010, RN-FIN-012) |
+| `PAYMENT_NOT_FOUND` | `NotFound` | Pagamento não encontrado. | Pagamento que não é deste plano (RN-FIN-014) |
+| `DATE_REQUIRED` | `BusinessRule` | Informe a data do pagamento. / Informe o vencimento. | Campos `paid_on` (RN-FIN-010) e `due_date` (RN-FIN-007) |
+| `DATE_INVALID` | `BusinessRule` | Data inválida. | Campos `paid_on` e `due_date` fora de `AAAA-MM-DD` |
+| `PAYMENT_AMOUNT_REQUIRED` | `BusinessRule` | Informe o valor recebido. | Campo `amount_cents` (RN-FIN-010) |
+| `PAYMENT_AMOUNT_INVALID` | `BusinessRule` | Informe um valor maior que zero. | Campo `amount_cents` zero ou negativo (RN-FIN-010) |
+| `PAYMENT_EXCEEDS_BALANCE` | `BusinessRule` | O valor é maior que o saldo da parcela. | Campo `amount_cents` (RN-FIN-013, CA-FIN-005) |
+| `PAYMENT_DATE_IN_FUTURE` | `BusinessRule` | A data do pagamento não pode ser futura. | Campo `paid_on` (RN-FIN-010) |
+| `PAYMENT_DATE_BEFORE_APPROVAL` | `BusinessRule` | A data do pagamento não pode ser anterior à aprovação do plano. | Campo `paid_on` (RN-FIN-010, CA-FIN-007) |
+| `REVERSAL_REASON_REQUIRED` | `BusinessRule` | Informe o motivo do estorno. | Campo `reason` vazio (RN-FIN-014). Mais de 500 caracteres: `TEXT_TOO_LONG` |
+| `PAYMENT_ALREADY_REVERSED` | `Conflict` | Este pagamento já foi estornado. | Segundo estorno do mesmo pagamento (RN-FIN-014) |
+| `INSTALLMENT_ALREADY_PAID` | `Conflict` | Esta parcela já foi paga e não muda mais. | Mudar vencimento ou forma de parcela quitada (RN-FIN-007) |
+
 ### IdentityAccess (PRD-001)
 
 | `code` | Tipo | Mensagem | Origem |

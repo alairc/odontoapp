@@ -228,8 +228,23 @@ test('RN-FIN-004: with a down payment the first installment is paid on approval,
         ->and($first)->toMatchArray(['paid_cents' => 3334, 'balance_cents' => 0, 'status' => 'paid'])
         ->and($first['payments'])->toHaveCount(1)
         ->and($first['payments'][0])->toMatchArray(['amount_cents' => 3334, 'paid_on' => '2026-12-24', 'payment_method' => 'cash'])
-        ->and(array_keys($first['payments'][0]))->toBe(['id', 'amount_cents', 'paid_on', 'payment_method'])
+        ->and($first['payments'][0])->toMatchArray(['recorded_by' => $this->maria->value, 'recorded_at' => '2026-12-24T09:01:00-03:00', 'reversed' => false, 'reversal' => null])
         ->and($account['installments'][1])->toMatchArray(['paid_cents' => 0, 'status' => 'open', 'payments' => []]);
+
+    $paid = InTenant::run($this->clinic, static fn () => DB::table('shared.outbox_messages')->where('event_name', 'receivables.installment_paid.v1')->sole());
+    expect(json_decode($paid->payload, true))->toEqual([
+        'payment_id' => $first['payments'][0]['id'],
+        'installment_id' => $first['id'],
+        'installment_number' => 1,
+        'plan_id' => $plan['id'],
+        'patient_id' => $this->mariana->value,
+        'amount_cents' => 3334,
+        'paid_on' => '2026-12-24',
+        'payment_method' => 'cash',
+        'balance_cents' => 0,
+        'plan_open_cents' => 6666,
+        'recorded_by' => $this->maria->value,
+    ]);
 
     $audit = ($this->audits)('receivables.down_payment_recorded')->sole();
     expect($audit->actor_id)->toBe($this->maria->value)

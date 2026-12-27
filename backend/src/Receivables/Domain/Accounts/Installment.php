@@ -11,12 +11,13 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
 /**
  * One installment of a plan's account: its number, value, due date and
- * expected method, the "invoice issued" mark (RN-FIN-012) and its payments.
+ * expected method, the "invoice issued" mark (RN-FIN-012) and its payments,
+ * of which only the ones not reversed count (RN-FIN-013, RN-FIN-014).
  */
 final readonly class Installment
 {
     /**
-     * @param  list<Payment>  $payments
+     * @param  list<Payment>  $payments  oldest first
      */
     public function __construct(
         public Uuid $id,
@@ -26,9 +27,12 @@ final readonly class Installment
         public array $payments,
     ) {}
 
+    /** Σ payments not reversed. */
     public function paid(): Money
     {
-        return Money::sum(...array_map(static fn (Payment $payment): Money => $payment->amount, $this->payments));
+        $valid = array_filter($this->payments, static fn (Payment $payment): bool => ! $payment->isReversed());
+
+        return Money::sum(...array_map(static fn (Payment $payment): Money => $payment->amount, $valid));
     }
 
     /** What is still to receive. */
@@ -50,5 +54,41 @@ final readonly class Installment
     public function isOverdue(DateTimeImmutable $today): bool
     {
         return $this->balance()->isPositive() && $this->line->dueDate->format('Y-m-d') < $today->format('Y-m-d');
+    }
+
+    public function payment(Uuid $paymentId): ?Payment
+    {
+        foreach ($this->payments as $payment) {
+            if ($payment->id->equals($paymentId)) {
+                return $payment;
+            }
+        }
+
+        return null;
+    }
+
+    public function withPayment(Payment $payment): self
+    {
+        return new self($this->id, $this->number, $this->line, $this->invoiceIssued, [...$this->payments, $payment]);
+    }
+
+    public function withReplacedPayment(Payment $replacement): self
+    {
+        $payments = array_map(
+            static fn (Payment $payment): Payment => $payment->id->equals($replacement->id) ? $replacement : $payment,
+            $this->payments,
+        );
+
+        return new self($this->id, $this->number, $this->line, $this->invoiceIssued, $payments);
+    }
+
+    public function withInvoiceIssued(bool $issued): self
+    {
+        return new self($this->id, $this->number, $this->line, $issued, $this->payments);
+    }
+
+    public function withLine(InstallmentLine $line): self
+    {
+        return new self($this->id, $this->number, $line, $this->invoiceIssued, $this->payments);
     }
 }

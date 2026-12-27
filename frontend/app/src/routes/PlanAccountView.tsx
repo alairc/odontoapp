@@ -10,7 +10,7 @@ import { fieldErrors } from '../forms';
 import { accountFollows, accountKey, daysBetween, isPaymentMethod, PAYMENT_METHOD_LABELS, patientReceivablesKey, usePlanAccount } from '../plans';
 import { errorText } from './PatientsPage';
 import { AmendmentDialog, CancellationDialog } from './PlanChanges';
-import { PlanTreatment } from './PlanTreatment';
+import { PlanTreatment, treatmentCount } from './PlanTreatment';
 import { ActionDialog, isIsoDate, MethodOptions, small } from './planParts';
 import { SelectField } from './userParts';
 
@@ -41,10 +41,8 @@ const sentence = (text: string) => `${text.trim().replace(/[.!?…]+$/, '')}.`;
 
 /** The situation of the money (RN-FIN-020) and of the treatment (RN-PLA-030) in one line each. */
 function situation(plan: TreatmentPlan, account: PlanAccount | null): { money: string; clinic: string } {
-  const counted = plan.items.filter((item) => item.status !== 'cancelled');
-  const done = counted.filter((item) => item.status === 'done').length;
   const money = account === null ? 'preparando as parcelas' : account.cancellation !== null ? 'cancelado' : account.settled ? 'quitado' : account.overdue_cents > 0 ? 'em atraso' : 'em dia';
-  const clinic = plan.status === 'concluded' ? 'concluído' : plan.status === 'cancelled' ? 'cancelado' : `${done} de ${counted.length} ${counted.length === 1 ? 'realizado' : 'realizados'}`;
+  const clinic = plan.status === 'concluded' ? 'concluído' : plan.status === 'cancelled' ? 'cancelado' : treatmentCount(plan);
 
   return { money, clinic };
 }
@@ -402,8 +400,6 @@ export function PlanAccountView({ plan, patientName, today, timeZone }: { plan: 
   const data = account.data ?? null;
   const updating = data !== null && !accountFollows(data, expected);
   const { money, clinic } = situation(plan, data);
-  const counted = plan.items.filter((item) => item.status !== 'cancelled');
-  const done = counted.filter((item) => item.status === 'done').length;
   const paidShare = data === null || data.total_cents === 0 ? (data?.settled ? 100 : 0) : Math.round((data.paid_cents / data.total_cents) * 100);
 
   return (
@@ -468,7 +464,7 @@ export function PlanAccountView({ plan, patientName, today, timeZone }: { plan: 
           {(
             [
               ['installments', 'Parcelas'],
-              ['treatment', `Tratamento · ${done} de ${counted.length} ${counted.length === 1 ? 'realizado' : 'realizados'}`],
+              ['treatment', `Tratamento · ${treatmentCount(plan)}`],
             ] as const
           ).map(([key, label]) => (
             <button

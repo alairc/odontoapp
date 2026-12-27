@@ -56,7 +56,7 @@ Módulo: `Patients`. Sigla: `RN-PAC`.
 
 ## 3. Eventos de integração (V1)
 
-`PatientRegistered`, `PatientUpdated` (nome, celular, CPF mascarado, data de nascimento), `PatientRemoved`. Consumidos por Agenda, Prontuário, Planos, Financeiro e Relatórios para manter projeções locais.
+`PatientRegistered`, `PatientUpdated` (nome, celular, CPF mascarado, data de nascimento), `PatientRemoved`. Consumidos pelos módulos que mantêm projeções locais; os relatórios leem por contrato (ADR-0018).
 
 ## 4. Critérios de aceite
 

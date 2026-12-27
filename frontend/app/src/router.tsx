@@ -4,8 +4,13 @@ import { AgendaPage } from './routes/AgendaPage';
 import { AppShell, SettingsLayout } from './routes/AppShell';
 import { ClinicDataPage, CLINIC_DATA_PATH } from './routes/ClinicDataPage';
 import { HolidaysPage, HOLIDAYS_PATH } from './routes/HolidaysPage';
+import { NoteTemplatesPage } from './routes/NoteTemplatesPage';
+import { NOTE_TEMPLATES_PATH } from './clinical';
+import { PROCEDURES_PATH } from './catalog';
+import { ProceduresPage } from './routes/ProceduresPage';
 import { WorkingHoursPage, WORKING_HOURS_PATH } from './routes/WorkingHoursPage';
 import { InvitationPage, INVITATION_PATH } from './routes/InvitationPage';
+import { ANAMNESIS_LINK_PATH, PatientAnamnesisPage } from './routes/PatientAnamnesisPage';
 import { LoginPage } from './routes/LoginPage';
 import { UserPermissionsPage, USER_PERMISSIONS_PATH } from './routes/UserPermissionsPage';
 import { UsersPage } from './routes/UsersPage';
@@ -29,6 +34,7 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 const invitationRoute = createRoute({ getParentRoute: () => rootRoute, path: INVITATION_PATH, component: InvitationPage });
+const anamnesisLinkRoute = createRoute({ getParentRoute: () => rootRoute, path: ANAMNESIS_LINK_PATH, component: PatientAnamnesisPage });
 const recoverRoute = createRoute({ getParentRoute: () => rootRoute, path: RECOVER_PASSWORD_PATH, component: RecoverPasswordPage });
 const resetRoute = createRoute({ getParentRoute: () => rootRoute, path: RESET_PASSWORD_PATH, component: ResetPasswordPage });
 const suspendedRoute = createRoute({ getParentRoute: () => rootRoute, path: SUSPENDED_PATH, component: SuspendedAccountPage });
@@ -82,14 +88,17 @@ const clinicRoute = createRoute({
 
 const workingHoursRoute = createRoute({ getParentRoute: () => settingsRoute, path: WORKING_HOURS_PATH, component: WorkingHoursPage });
 const holidaysRoute = createRoute({ getParentRoute: () => settingsRoute, path: HOLIDAYS_PATH, component: HolidaysPage });
+const proceduresRoute = createRoute({ getParentRoute: () => settingsRoute, path: PROCEDURES_PATH, component: ProceduresPage });
+const noteTemplatesRoute = createRoute({ getParentRoute: () => settingsRoute, path: NOTE_TEMPLATES_PATH, component: NoteTemplatesPage });
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
   invitationRoute,
+  anamnesisLinkRoute,
   recoverRoute,
   resetRoute,
   suspendedRoute,
-  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, workingHoursRoute, holidaysRoute, clinicRoute])]),
+  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, proceduresRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

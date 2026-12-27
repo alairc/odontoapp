@@ -40,6 +40,8 @@ export const MARIANA_RECORD: Patient = {
   referral: 'Instagram da clínica',
   address: { cep: '04101000', street: 'Rua das Acácias', number: '120', complement: null, district: 'Vila Mariana', city: 'São Paulo', state: 'SP' },
   reference_dentist_id: MARIA_PRO.user_id,
+  price_table_id: null,
+  insurance_card: null,
   guardian: null,
   guardian_missing: false,
   version: 3,

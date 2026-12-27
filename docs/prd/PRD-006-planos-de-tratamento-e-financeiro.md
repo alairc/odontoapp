@@ -46,6 +46,7 @@ Módulos: `TreatmentPlans` (sigla `RN-PLA`) e `Receivables` (sigla `RN-FIN`).
 | RN-PLA-005 | Ver planos, parcelas e as abas Planos/Histórico da ficha exige `plans.view`. | Corrigida (`show_plan` não era verificado) |
 | RN-PLA-003 | Plano usa **uma tabela de preço** (Particular ou um convênio), escolhida na criação; a sugestão é a tabela do paciente (RN-PAC-008). Os procedimentos oferecidos são os ativos daquela tabela. | Corrigida (legado: ids fixos 1/2; nome do convênio pego do último item) |
 | RN-PLA-004 | Plano tem data, observação (até 1.000 caracteres) e pelo menos 1 item para ser aprovado. | Mantida + Corrigida |
+| RN-PLA-006 | Todo plano tem um **número** sequencial por clínica e por ano, no formato `AAAA-NNN` (ano da criação no fuso da clínica), dado na criação do orçamento. O número nunca é reaproveitado, nem o de orçamento descartado. | Nova (D-087; legado: só o `id`) |
 
 ### 2.2 Itens e valor
 
@@ -53,9 +54,10 @@ Módulos: `TreatmentPlans` (sigla `RN-PLA`) e `Receivables` (sigla `RN-FIN`).
 |---|---|---|
 | RN-PLA-010 | Item do plano copia do catálogo, no momento da inclusão, a descrição e o valor unitário; ambos podem ser editados no plano sem afetar o catálogo. | Mantida |
 | RN-PLA-011 | Quantidade inteira de 1 a 99. Valor unitário ≥ 0. | Mantida + Corrigida (limite de 35 era do `<select>`) |
-| RN-PLA-012 | **Valor do plano** = Σ (valor unitário × quantidade) − desconto. O desconto é um campo do plano (em R$ ou %), nunca maior que o subtotal. | Corrigida (legado: desconto por nome "DESCONTO", com divergência entre tela e servidor) |
+| RN-PLA-012 | **Valor do plano** = Σ (valor unitário × quantidade) − desconto. O desconto é um campo do plano (em R$ ou %), nunca maior que o subtotal. Em %, o plano guarda o tipo e o número; o valor é recalculado a cada mudança de item, arredondado ao centavo com meio centavo para cima, e congela na aprovação. | Corrigida (legado: desconto por nome "DESCONTO", com divergência entre tela e servidor) (D-087) |
 | RN-PLA-013 | Item pode registrar, de forma opcional e **estruturada**, dente(s) pela numeração FDI (11–48 permanentes, 51–85 decíduos), ou região (arcada superior/inferior, sextante, boca toda), e face(s) (M, D, O/I, V, L/P). Dente e face inválidos são recusados (`TOOTH_INVALID`). Os dados estruturados servem de base para o odontograma futuro (RN-PRO-048). | Nova (D-023) |
-| RN-PLA-014 | Cada item de plano aprovado tem situação de execução: pendente, realizado (com data e profissional) ou cancelado, marcada na tela do plano por quem pode editá-lo (RN-PLA-031). "Realizado" pode ser desfeito, e cada mudança fica no histórico do plano. Na v1 não há ligação automática com a evolução (roadmap). | Nova (D-049) |
+| RN-PLA-015 | Enquanto rascunho, a tabela de preço do plano pode ser trocada. Os itens já incluídos ficam com o valor copiado (RN-PLA-010); a tela avisa e oferece atualizar os valores pela nova tabela, item a item ou todos. | Nova (D-087) |
+| RN-PLA-014 | Cada item de plano aprovado tem situação de execução: pendente, realizado ou cancelado, marcada na tela do plano por quem pode editá-lo (RN-PLA-031). A execução é **por unidade**: cada unidade do item (quantidade, RN-PLA-011) é marcada como realizada com data (não futura) e profissional, e o item mostra "x de y realizadas"; o item fica "realizado" quando todas as unidades estão feitas. Unidade realizada pode ser desfeita, e cada mudança fica no histórico do plano. Na v1 não há ligação automática com a evolução (roadmap). | Nova (D-049) + Ajustada (D-087: execução por unidade) |
 
 ### 2.3 Ciclo de vida
 
@@ -70,19 +72,23 @@ Rascunho (orçamento) ──aprovar──▶ Aprovado ──(todos itens realiza
 |---|---|---|
 | RN-PLA-020 | Todo plano nasce como **orçamento (rascunho)**; enquanto rascunho, itens e valores são livremente editáveis e não há parcelas. | Corrigida (legado: "Orçamento" era uma forma de pagamento) |
 | RN-PLA-021 | **Aprovar** o plano fixa itens e valor e informa as condições de pagamento (número de parcelas, primeiro vencimento, forma de pagamento). A aprovação publica `TreatmentPlanApproved` (V1), que o financeiro usa para gerar as parcelas. | Corrigida |
-| RN-PLA-022 | O orçamento pode ser impresso em PDF, no padrão visual da receita (RN-PRO-022): itens, dente/região, valores, desconto, condições de pagamento propostas, validade (padrão 30 dias) e linha para a assinatura do paciente no papel. Contrato com cláusulas fica no roadmap. | Nova (D-049) |
+| RN-PLA-022 | O orçamento pode ser impresso em PDF, no padrão visual da receita (RN-PRO-022): itens, dente/região, valores, desconto, condições de pagamento propostas, validade (padrão 30 dias, editável no orçamento) e linha para a assinatura do paciente no papel. Contrato com cláusulas fica no roadmap. | Nova (D-049) |
 | RN-PLA-024 | Orçamento **recusado pelo paciente**: a clínica registra a recusa, com motivo opcional. O orçamento sai da lista de planos em aberto, não gera parcelas e fica no histórico da ficha com itens e valores (base para relatórios de conversão). Difere de **descartar**, que é desistência sem recusa (ex.: criado por engano). | Nova (D-049) |
 | RN-PLA-023 | "Finalizado/quitado" (aba Histórico) é situação **financeira**, vinda do financeiro; "concluído" é situação **clínica**. As duas aparecem separadas na ficha. | Corrigida |
+| RN-PLA-025 | Aprovar o plano e registrar a recusa do paciente: quem pode editá-lo (RN-PLA-031). Descartar o orçamento segue a exclusão de rascunho (RN-PLA-040). A RN-IAM-026 fica como está (D-030). | Nova (D-087) |
+| RN-PLA-026 | A validade do orçamento só sai impressa e aparece como etiqueta "vencido" na lista; **não impede aprovar**. Os valores do orçamento não são recalculados pelo catálogo. | Nova (D-087) |
+| RN-PLA-027 | O plano aprovado fica **concluído** sozinho quando todos os itens estão realizados ou cancelados. "Encerrar tratamento", com motivo, pelo responsável ou por quem tem `plans.edit_any`, cancela os itens pendentes e conclui o plano. Concluir não mexe nas parcelas (RN-PLA-023). | Nova (D-087) |
 
 ### 2.4 Alteração e exclusão
 
 | ID | Regra | Status |
 |---|---|---|
 | RN-PLA-030 | Alterar itens de plano aprovado gera um **aditivo**: o novo valor é publicado (`TreatmentPlanAmended`) e o financeiro ajusta **só as parcelas não pagas**; parcelas pagas nunca são alteradas nem recriadas. | Corrigida (legado: apagava e recriava todas as parcelas) |
+| RN-PLA-033 | O aditivo pode incluir itens, cancelar itens pendentes e mudar quantidade e valor de itens pendentes; unidade realizada não muda. Valor novo **maior**: a diferença se espalha igualmente entre as parcelas não pagas, com os centavos na primeira delas; sem parcela não paga, cria uma nova, com vencimento escolhido. Valor novo **menor**: a diferença sai das parcelas não pagas, da última para a primeira; abaixo do que já foi pago, o aditivo é recusado (`AMENDMENT_BELOW_PAID`) e o caminho é o cancelamento com devolução (RN-PLA-041). Antes de confirmar, a tela mostra as parcelas antes → depois. | Nova (D-087) |
 | RN-PLA-031 | Pode editar plano: o responsável ou quem tem `plans.edit_any` (RN-IAM-025). | Mantida |
 | RN-PLA-032 | Trocar o responsável exige `plans.change_responsible` e fica na auditoria. | Mantida |
 | RN-PLA-040 | Rascunho pode ser excluído pelo responsável ou por quem tem `plans.delete_any`; cancelar plano aprovado segue a mesma permissão. Plano aprovado não é excluído: é **cancelado** com motivo; o financeiro cancela as parcelas em aberto e mantém as pagas. | Corrigida (legado excluía e deixava parcelas soltas) |
-| RN-PLA-041 | Cancelar plano com valor pago exige informar, no mesmo passo, quanto é **devolvido** (valor, data, forma) e quanto é **retido** (com motivo obrigatório); a soma é o total pago. Pode devolver tudo, parte ou nada. Devolução e retenção ficam no histórico do plano e na auditoria, e a devolução publica `PlanRefundRegistered` (V1). Crédito do paciente para outro plano fica no roadmap. | Nova (D-049) |
+| RN-PLA-041 | Cancelar plano com valor pago exige informar, no mesmo passo, quanto é **devolvido** (valor, data, forma) e quanto é **retido** (com motivo obrigatório); a soma é o total pago. Pode devolver tudo, parte ou nada. A data da devolução não é futura, e a forma é uma das da RN-FIN-005. Devolução e retenção ficam no histórico do plano e na auditoria, e a devolução publica `PlanRefundRegistered` (V1). Crédito do paciente para outro plano fica no roadmap. | Nova (D-049) |
 
 ## 3. Regras de negócio — Financeiro (`RN-FIN`)
 
@@ -95,18 +101,21 @@ Rascunho (orçamento) ──aprovar──▶ Aprovado ──(todos itens realiza
 | RN-FIN-003 | Antes de confirmar, o usuário pode editar valor e vencimento de cada parcela; ao mudar o valor de uma, a diferença se redistribui entre as seguintes não pagas; a soma final precisa bater com o valor do plano, senão a aprovação é recusada com `INSTALLMENTS_TOTAL_MISMATCH`. | Mantida (redistribuição) + Corrigida (sem parcela extra automática) |
 | RN-FIN-004 | Pode haver uma **entrada** paga no ato (parcela 1 paga na aprovação). | Mantida (parcelas podiam ser marcadas pagas na criação) |
 | RN-FIN-005 | Cada parcela tem forma de pagamento prevista (Dinheiro, Cartão de crédito, Cartão de débito, PIX, Transferência, Boleto, Cheque), que pode ser diferente da do plano. | Mantida + Nova (PIX, Boleto) |
+| RN-FIN-006 | O plano é aprovado com **1 a 24 parcelas**. | Corrigida (legado: até 12, pelo `<select>`) (D-087) |
+| RN-FIN-007 | Depois da aprovação, o vencimento e a forma prevista de uma parcela não paga podem mudar, com `payments.manage` e auditoria; o valor da parcela só muda por aditivo (RN-PLA-033). | Nova (D-087) |
 
 ### 3.2 Pagamentos
 
 | ID | Regra | Status |
 |---|---|---|
 | RN-FIN-009 | Registrar, alterar ou estornar pagamento exige `payments.manage`. | Corrigida (`update_payments_plan` não era verificado) |
-| RN-FIN-010 | Registrar pagamento de uma parcela informa: data do pagamento (padrão hoje, não futura), forma de pagamento e valor recebido. | Mantida + Corrigida |
+| RN-FIN-010 | Registrar pagamento de uma parcela informa: data do pagamento (padrão hoje, não futura e não anterior à aprovação do plano), forma de pagamento e valor recebido. Pagar antes do vencimento é permitido. | Mantida + Corrigida (D-087) |
 | RN-FIN-011 | No **cartão de crédito**, a data de pagamento sugerida é a data de vencimento da parcela. | Mantida |
-| RN-FIN-012 | Cada parcela tem a marca **nota fiscal emitida** (sim/não), alterável a qualquer momento. | Mantida (corrige o bug B-05) |
+| RN-FIN-012 | Cada parcela tem a marca **nota fiscal emitida** (sim/não), alterável a qualquer momento por quem tem `payments.manage`. | Mantida (corrige o bug B-05) (D-087) |
 | RN-FIN-013 | Pagamento parcial: se o valor recebido for menor que o saldo da parcela, ela fica "parcialmente paga" e o saldo continua em aberto na mesma parcela, com o mesmo vencimento (segue em atraso se vencida). Uma parcela pode ter vários pagamentos; valor maior que o saldo é recusado com `PAYMENT_EXCEEDS_BALANCE`. | Nova (D-049) |
-| RN-FIN-014 | Estornar um pagamento exige `payments.manage`, motivo obrigatório e fica na auditoria; nunca se apaga o registro do pagamento. | Corrigida (legado: desmarcar "pago" apagava a data) |
+| RN-FIN-014 | Estornar um pagamento exige `payments.manage`, motivo obrigatório e fica na auditoria; nunca se apaga o registro do pagamento. O estorno é sempre do pagamento inteiro: para corrigir o valor, estorna-se e registra-se de novo. | Corrigida (legado: desmarcar "pago" apagava a data) (D-087) |
 | RN-FIN-015 | Registrar pagamento publica `InstallmentPaid` (V1); estornar publica `InstallmentPaymentReversed`. | Nova |
+| RN-FIN-016 | Cada pagamento tem **recibo em PDF**: paciente (nome e CPF), valor, data, forma de pagamento, plano e clínica (nome, CPF ou CNPJ e endereço), com o cabeçalho dos documentos da clínica (RN-PRO-044). Serve para o paciente declarar a despesa no imposto de renda. Pagamento estornado não emite recibo. | Nova (D-087) |
 
 ### 3.3 Situação
 
@@ -130,11 +139,16 @@ Rascunho (orçamento) ──aprovar──▶ Aprovado ──(todos itens realiza
 - CA-PLA-003: excluir plano aprovado responde `PLAN_APPROVED_CANNOT_BE_DELETED`; cancelar com motivo funciona e cancela só as parcelas em aberto.
 - CA-PLA-004: item com dente 18 e faces O e M é aceito; dente 19 falha com `TOOTH_INVALID`; item sem dente também é aceito.
 - CA-PLA-005: cancelar plano com R$ 411,52 pagos, devolvendo R$ 211,52 e retendo R$ 200,00 sem motivo, falha; com motivo, funciona e registra os dois valores.
+- CA-PLA-006: o primeiro orçamento da clínica em 2027 recebe o número `2027-001`; descartado, o seguinte é `2027-002`.
+- CA-PLA-007: item "3 × restauração" com duas unidades realizadas mostra "2 de 3 realizadas" e segue pendente; com a terceira, fica realizado; com todos os itens realizados ou cancelados, o plano fica concluído.
+- CA-PLA-008: plano de R$ 1.000,00 com R$ 600,00 pagos: aditivo para R$ 500,00 falha com `AMENDMENT_BELOW_PAID`; aditivo para R$ 1.200,00 soma R$ 200,00 às parcelas não pagas, sem mudar as pagas.
 - CA-FIN-001: plano de R$ 100,00 em 3 parcelas → R$ 33,34 + R$ 33,33 + R$ 33,33.
 - CA-FIN-002: aprovação com parcelas somando R$ 99,99 para plano de R$ 100,00 falha com `INSTALLMENTS_TOTAL_MISMATCH`.
 - CA-FIN-003: primeiro vencimento em 31/01 → segundo em 28/02 (ou 29/02) e terceiro em 31/03.
 - CA-FIN-004: o mesmo evento `TreatmentPlanApproved` processado duas vezes gera as parcelas uma só vez.
 - CA-FIN-005: parcela de R$ 411,52 com pagamento de R$ 200,00 fica parcialmente paga, com saldo R$ 211,52; um segundo pagamento de R$ 211,52 a quita; um de R$ 300,00 falha com `PAYMENT_EXCEEDS_BALANCE`.
+- CA-FIN-006: aprovação com 25 parcelas é recusada; com 24, funciona.
+- CA-FIN-007: pagamento com data anterior à aprovação do plano é recusado; antes do vencimento, funciona.
 
 ## 5. Questões em aberto
 

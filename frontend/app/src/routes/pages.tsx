@@ -2,6 +2,15 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { PublicCard, PublicShell, PublicTitle } from './PublicShell';
 
+/**
+ * Column with a comfortable reading width for forms (U-1): the screens of the
+ * application use the whole width of the browser, and forms stop at 960 px,
+ * aligned with the title.
+ */
+export function ReadingColumn({ children }: { children: ReactNode }) {
+  return <div className="flex w-full max-w-[960px] flex-col gap-5">{children}</div>;
+}
+
 /** Public screen with a title and text, on the gradient (D-050). */
 function PublicPage({ title, children }: { title: string; children: ReactNode }) {
   return (

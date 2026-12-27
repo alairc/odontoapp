@@ -214,7 +214,7 @@ export function AppShell() {
           <span className="text-[15px] font-semibold">{user.clinic.name}</span>
           <UserMenu name={user.name} role={roleLabel(user)} />
         </header>
-        <main className="flex w-full max-w-[1240px] flex-col gap-5 px-4 py-5 wide:px-8 wide:py-6">
+        <main className="flex w-full min-w-0 flex-col gap-5 px-4 py-5 wide:px-8 wide:py-6">
           <Outlet />
         </main>
       </div>
@@ -225,8 +225,10 @@ export function AppShell() {
 /** Tabs of Configurações: only the screens of this phase. */
 export const SETTINGS_TABS = [
   { label: 'Usuários', to: '/configuracoes/usuarios' },
+  { label: 'Procedimentos e preços', to: '/configuracoes/procedimentos' },
   { label: 'Horários da agenda', to: '/configuracoes/horarios' },
   { label: 'Feriados', to: '/configuracoes/feriados' },
+  { label: 'Modelos do prontuário', to: '/configuracoes/modelos-prontuario' },
   { label: 'Dados da clínica', to: '/configuracoes/clinica' },
 ] as const;
 

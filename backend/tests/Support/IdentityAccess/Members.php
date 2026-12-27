@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Support\IdentityAccess;
 
 use DateTimeImmutable;
+use OdontoApp\Catalog\Contracts\Permissions as CatalogPermissions;
+use OdontoApp\ClinicalRecords\Contracts\Permissions as ClinicalRecordsPermissions;
 use OdontoApp\IdentityAccess\Application\Authorization\PlannedModulePermissions;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
 use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
@@ -17,6 +19,7 @@ use OdontoApp\Patients\Contracts\Permissions as PatientsPermissions;
 use OdontoApp\Scheduling\Contracts\Permissions as SchedulingPermissions;
 use OdontoApp\Shared\Domain\ValueObject\Email;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\TreatmentPlans\Contracts\Permissions as TreatmentPlansPermissions;
 
 /** Users of one fictitious clinic, built in memory for the rules of the domain. */
 final class Members
@@ -27,7 +30,7 @@ final class Members
     public static function catalog(): PermissionCatalog
     {
         $catalog = new PermissionCatalog;
-        $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...Permissions::definitions());
+        $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PermissionDefinition::fromModule(ClinicalRecordsPermissions::definitions()), ...PermissionDefinition::fromModule(TreatmentPlansPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...PermissionDefinition::fromModule(CatalogPermissions::definitions()), ...Permissions::definitions());
 
         return $catalog;
     }

@@ -362,6 +362,7 @@ function AgendaScreen({ userId, timeZone, professionals, saved }: { userId: stri
                 columns={columns}
                 nowMinutes={now.minutes}
                 selectedId={selected}
+                alerts={sideView ? side.data?.patient_alerts : agenda.data?.patient_alerts}
                 highlight={(item) => sideView || filter === 'all' || (item.kind === 'treatment' && FILTERS[filter](item))}
                 onPick={(item) => {
                   setSelected(item.id);

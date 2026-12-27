@@ -23,6 +23,7 @@ $detectors = [
     'S-05-default' => ['Security', static fn (array $files): array => Rules::secretDefaults($files)],
     'debug' => ['Security', static fn (array $files): array => Rules::debugCalls($files)],
     'system-db' => ['Security', static fn (array $files): array => Rules::systemConnectionUses($files)],
+    'storage' => ['Storage', static fn (array $files): array => Rules::filesystemAccess($files)],
     'clock' => ['Domain', static fn (array $files): array => Rules::clockReads($files)],
     'float' => ['Domain', static fn (array $files): array => Rules::floats($files)],
     'sleep' => ['Domain', static fn (array $files): array => Rules::sleeps($files)],

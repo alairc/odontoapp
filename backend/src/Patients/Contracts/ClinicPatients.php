@@ -12,7 +12,8 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * agenda shows the patient's name (RN-AGE-044) but not a removed patient's
  * appointments (RN-AGE-043), and searches its appointments by name (RN-AGE-045);
  * the waiting list shows whom to call (RN-AGE-051) and leaves out removed
- * patients (RN-AGE-053).
+ * patients (RN-AGE-053); the Catalog removes a price table only when no
+ * patient has it (RN-CAT-014).
  */
 interface ClinicPatients
 {
@@ -46,4 +47,18 @@ interface ClinicPatients
      * @return array<string, array{name: string, phone: string|null}> patient id => contact
      */
     public function activeContacts(array $patientIds): array;
+
+    /**
+     * The name and e-mail of an active patient of the current clinic, or null
+     * for a removed one or another clinic's (RN-PRO-018).
+     *
+     * @return array{name: string, email: string|null}|null
+     */
+    public function activeEmailContact(Uuid $patientId): ?array;
+
+    /**
+     * Whether a patient of the current clinic has this price table as insurance,
+     * removed patients included: their record keeps it (RN-PAC-008, RN-CAT-014).
+     */
+    public function anyWithPriceTable(Uuid $tableId): bool;
 }

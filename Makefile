@@ -45,8 +45,9 @@ setup: ## Cria o .env, constrói as imagens, instala dependências e sobe o ambi
 build: ## Reconstrói as imagens
 	$(DC) build
 
-up: ## Sobe todos os serviços e espera ficarem saudáveis
+up: ## Sobe todos os serviços, espera ficarem saudáveis e prepara os buckets do Garage
 	$(DC) up -d --wait
+	DC="$(DC)" ./scripts/garage-init.sh
 
 down: ## Para os serviços
 	$(DC) down
@@ -132,7 +133,7 @@ images-check: ## Nenhuma imagem do Compose sem tag ou com tag latest
 	echo "images-check: todas as imagens com tag fixa."
 
 ##@ Front-end
-.PHONY: npm front-install front-dev front-test front-build e2e
+.PHONY: npm front-install front-dev front-test front-vitest front-build e2e
 npm: ## Roda o npm no workspace do front (c="install -w @odontoapp/app pacote@1.2.3")
 	$(FRONT) npm $(c)
 
@@ -145,6 +146,10 @@ front-dev: ## Servidores do Vite: app em :5173 e site em :5174 (API pelo nginx)
 
 front-test: ## ESLint, tsc e Vitest
 	$(FRONT) npm run check
+
+front-vitest: ## Só o Vitest de uma parte do front; f="app/src/routes/X.test.tsx …"
+	@test -n "$(f)" || { echo 'Informe os testes: make front-vitest f="app/src/…"'; exit 2; }
+	$(FRONT) npx vitest run $(f)
 
 front-build: ## vite build dos dois pacotes
 	$(FRONT) npm run build

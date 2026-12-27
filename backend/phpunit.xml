@@ -59,6 +59,8 @@
         <server name="BACKOFFICE_SECURE_COOKIE" value="true" force="true"/>
         <env name="TRUSTED_PROXIES" value="" force="true"/>
         <server name="TRUSTED_PROXIES" value="" force="true"/>
+        <env name="AWS_BUCKET" value="odonto-files-test" force="true"/>
+        <server name="AWS_BUCKET" value="odonto-files-test" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <server name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>

@@ -61,6 +61,20 @@ final readonly class PostgresClinicPatients implements ClinicPatients
         return $contacts;
     }
 
+    public function activeEmailContact(Uuid $patientId): ?array
+    {
+        $row = $this->db->connection()->table('patients.patients')
+            ->where('patient_id', $patientId->value)
+            ->whereNull('removed_at')
+            ->first(['name', 'email']);
+
+        if (! $row instanceof stdClass) {
+            return null;
+        }
+
+        return ['name' => (string) $row->name, 'email' => $row->email === null ? null : (string) $row->email];
+    }
+
     public function withNameContaining(string $text, int $limit): array
     {
         $contains = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $text).'%';
@@ -78,5 +92,10 @@ final readonly class PostgresClinicPatients implements ClinicPatients
         }
 
         return $names;
+    }
+
+    public function anyWithPriceTable(Uuid $tableId): bool
+    {
+        return $this->db->connection()->table('patients.patients')->where('price_table_id', $tableId->value)->exists();
     }
 }

@@ -208,7 +208,7 @@ test('ADR-0004: odonto_backoffice has no privilege on patients, clinical, schedu
 
 test('ADR-0004: a grant to odonto_backoffice on a clinical schema is reported (self-test)', function (): void {
     $found = withScratchTables(function (ConnectionInterface $db): array {
-        $db->statement('create schema clinical');
+        $db->statement('create schema if not exists clinical');
         $db->statement('create table clinical.records (clinic_id uuid not null)');
         $db->statement('create table clinical.hidden (clinic_id uuid not null)');
         $db->statement('grant usage on schema clinical to odonto_backoffice');

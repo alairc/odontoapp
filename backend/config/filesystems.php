@@ -43,16 +43,18 @@ return [
             'report' => false,
         ],
 
-        's3' => [
+        // Private S3 bucket of the clinical files and the clinic logo (ADR-0007,
+        // ADR-0017). Reached only through the FileStorage port. Garage in
+        // development and tests; an S3 provider with data in Brazil in production.
+        'files' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
             'secret' => env('AWS_SECRET_ACCESS_KEY'),
             'region' => env('AWS_DEFAULT_REGION'),
             'bucket' => env('AWS_BUCKET'),
-            'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
+            'use_path_style_endpoint' => (bool) env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => true,
             'report' => false,
         ],
 

@@ -36,6 +36,16 @@ services:
     volumes: !reset []
     restart: "no"
 
+  garage:
+    volumes: !override
+      - ./docker/garage/garage.toml:/etc/garage.toml:ro
+    tmpfs:
+      - /var/lib/garage
+    restart: "no"
+
+  gotenberg:
+    restart: "no"
+
   mailpit:
     ports: !reset []
     restart: "no"

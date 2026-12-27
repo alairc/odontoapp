@@ -123,6 +123,7 @@ export function AgendaGrid({
   onPickTime,
   selectedReleased = null,
   onPickReleased,
+  alerts = null,
 }: {
   label: string;
   columns: GridColumn[];
@@ -140,6 +141,8 @@ export function AgendaGrid({
   /** Key (releasedKey) of the released time open in the waitlist. */
   selectedReleased?: string | null;
   onPickReleased?: (column: GridColumn, slot: ReleasedTime) => void;
+  /** Anamnesis alerts by patient (RN-PRO-011, D-076); null without clinical.view. */
+  alerts?: Record<string, string[]> | null;
 }) {
   const range = gridRange(columns.map((column) => column.day));
   const height = (range.end - range.start) * PX_PER_MINUTE;
@@ -230,6 +233,7 @@ export function AgendaGrid({
                   const lane = placed.get(item.id) ?? { lane: 0, of: 1 };
                   const title = appointmentTitle(item);
                   const status = STATUS_LABELS[item.status];
+                  const patientAlerts = item.patient_id === null ? [] : (alerts?.[item.patient_id] ?? []);
 
                   return (
                     <button
@@ -239,7 +243,8 @@ export function AgendaGrid({
                         event.stopPropagation();
                         onPick(item, column);
                       }}
-                      aria-label={`${title}, ${column.context}, ${item.start} a ${item.end}, ${item.kind === 'commitment' ? `compromisso, ${status}` : status}`}
+                      aria-label={`${title}, ${column.context}, ${item.start} a ${item.end}, ${item.kind === 'commitment' ? `compromisso, ${status}` : status}${patientAlerts.length > 0 ? `, alertas: ${patientAlerts.join(', ')}` : ''}`}
+                      title={patientAlerts.length > 0 ? `Alertas: ${patientAlerts.join(' · ')}` : undefined}
                       aria-pressed={selected}
                       className="absolute z-[2] flex flex-col items-start gap-px overflow-hidden rounded-lg border px-2 py-1 text-left hover:brightness-[.97]"
                       style={{
@@ -256,6 +261,11 @@ export function AgendaGrid({
                       <span className={`flex max-w-full items-center gap-1.5 truncate text-xs font-semibold ${item.status === 'cancelled' ? 'line-through' : ''}`}>
                         <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full" style={{ background: on ? tone.mark : '#B9C6CF' }} />
                         <span className="truncate">{title}</span>
+                        {patientAlerts.length > 0 ? (
+                          <svg data-testid="patient-alert" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B42318" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+                            <path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5" />
+                          </svg>
+                        ) : null}
                       </span>
                       {itemHeight >= HALF_HOUR_PX * 1.5 ? (
                         <span aria-hidden="true" className="whitespace-nowrap text-[11px]">

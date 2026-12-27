@@ -55,13 +55,13 @@ final class CrossTenantProbe
             $call = $fixture->create($b['clinic'], $b['user']);
             $uri = app(UrlGenerator::class)->toRoute($route, $call->parameters, false);
 
-            $other = $test->actingAs(self::sessionUser($a['user']))->json($method, $uri, $call->payload);
+            $other = $call->send($test->actingAs(self::sessionUser($a['user'])), $method, $uri);
 
             if ($other->status() !== 404 || ! str_ends_with((string) $other->json('code', ''), 'NOT_FOUND')) {
                 $failures[] = trim("{$key}: a outra clínica recebeu {$other->status()} ".$other->json('code', '')).' (esperado 404 *_NOT_FOUND)';
             }
 
-            $owner = $test->actingAs(self::sessionUser($b['user']))->json($method, $uri, $call->payload);
+            $owner = $call->send($test->actingAs(self::sessionUser($b['user'])), $method, $uri);
 
             if (! $owner->isSuccessful()) {
                 $failures[] = "{$key}: a própria clínica recebeu {$owner->status()}; a fixture não alcança o recurso e o teste não prova nada";

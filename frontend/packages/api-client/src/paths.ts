@@ -165,7 +165,29 @@ export interface ClinicData {
     fiscal_address: ClinicAddress;
     invoice_email: string;
   };
+  /** The logo, if any (D-082); the image comes by GET /clinic/logo/link. */
+  logo: ClinicLogo | null;
+  /** How the clinic prints its documents (RN-PRO-045, D-085): A5 until the titular chooses A4. */
+  document_settings: { paper_size: PaperSize };
   editable: boolean;
+}
+
+/** Paper of the printed documents (RN-PRO-045). */
+export type PaperSize = 'A5' | 'A4';
+
+/** The logo of the clinic (D-082): PNG or JPEG up to 2 MB. */
+export interface ClinicLogo {
+  id: string;
+  type: 'png' | 'jpeg';
+  media_type: string;
+  size_bytes: number;
+  uploaded_at: string;
+}
+
+/** A link of 5 minutes to the bytes of a file (ADR-0017 §3): a URL of the API itself. */
+export interface FileLink {
+  url: string;
+  expires_at: string;
 }
 
 /** PUT /clinic (RN-IAM-007): what the titular changes. */
@@ -212,6 +234,8 @@ export interface PatientInput {
   address?: Partial<PatientAddress>;
   reference_dentist_id?: string | null;
   guardian?: Partial<LegalGuardian>;
+  price_table_id?: string | null;
+  insurance_card?: string | null;
 }
 
 /** GET /patients/{patient}: the basic record (RN-PAC-023), digits as stored. */
@@ -231,6 +255,9 @@ export interface Patient {
   referral: string | null;
   address: PatientAddress;
   reference_dentist_id: string | null;
+  /** The insurance price table, or null for Particular (RN-PAC-008). */
+  price_table_id: string | null;
+  insurance_card: string | null;
   guardian: LegalGuardian | null;
   guardian_missing: boolean;
   version: number;
@@ -301,6 +328,8 @@ export interface AgendaDays {
   today: string;
   professional_id: string;
   days: AgendaDay[];
+  /** Anamnesis alerts by patient (RN-PRO-011); null without clinical.view (D-081). */
+  patient_alerts?: Record<string, string[]> | null;
 }
 
 /** GET /appointments/{appointment}: the appointment with its history (RN-AGE-034, T-188). */
@@ -320,6 +349,8 @@ export interface Appointment {
   version: number;
   /** Names of who appears in the history and the reminder; only in the GET. */
   people?: Record<string, string>;
+  /** Anamnesis alerts of the patient (RN-PRO-011), only in the GET; null without clinical.view (D-081). */
+  patient_alerts?: string[] | null;
 }
 
 /** POST agendas/{professional}/appointments (T-166); the series and the rescheduling share the time fields. */
@@ -411,6 +442,8 @@ export interface AgendasSideBySide {
   today: string;
   date: string;
   columns: { professional_id: string; day: AgendaDay }[];
+  /** Anamnesis alerts by patient (RN-PRO-011); null without clinical.view (D-081). */
+  patient_alerts?: Record<string, string[]> | null;
 }
 
 /** One appointment found by GET agendas/{professional}/appointments?q= (RN-AGE-045, T-181). */
@@ -492,6 +525,399 @@ export interface ClinicHolidayInput {
   blocks_agenda: boolean;
 }
 
+/** An earlier text of an evolution or addendum, replaced by a correction (RN-PRO-004). */
+export interface ClinicalNoteVersion {
+  number: number;
+  date: string | null;
+  text: string;
+  replaced_by: string;
+  replaced_by_name: string | null;
+  replaced_at: string;
+  reason: string;
+}
+
+/** An evolution or addendum (RN-PRO-001 to 007); an evolution carries its addenda. */
+export interface ClinicalNote {
+  id: string;
+  patient_id: string;
+  kind: 'evolution' | 'addendum';
+  addendum_of: string | null;
+  appointment: { id: string; starts_at: string } | null;
+  date: string | null;
+  text: string;
+  author_id: string;
+  author_name: string | null;
+  recorded_at: string;
+  editable_until: string;
+  corrected: boolean;
+  versions: ClinicalNoteVersion[];
+  annulled: { by: string; by_name: string | null; at: string; reason: string } | null;
+  may_correct: boolean;
+  may_annul: boolean;
+  may_add_addendum: boolean;
+  version: number;
+  addenda?: ClinicalNote[];
+}
+
+export interface RecordClinicalNoteInput {
+  date: string;
+  text: string;
+  appointment_id: string | null;
+}
+
+export interface CorrectClinicalNoteInput {
+  version: number;
+  date: string | null;
+  text: string;
+  reason: string;
+}
+
+/** An appointment of the patient on a day, to link the evolution (RN-PRO-006). */
+export interface NoteAppointment {
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  status: 'scheduled' | 'confirmed' | 'attended';
+  professional_id: string;
+  professional_name: string | null;
+}
+
+/** A category of evolution templates (RN-PRO-003). */
+export interface NoteTemplateCategory {
+  id: string;
+  name: string;
+  phrases: string[];
+  version: number;
+}
+
+export interface NoteTemplateCategoryInput {
+  name: string;
+  phrases: string[];
+}
+
+/** Use of a prescription item (RN-PRO-040). */
+export type PrescriptionUse = 'internal' | 'external';
+
+/** A prescription template of the clinic (RN-PRO-040, D-085). */
+export interface PrescriptionTemplate {
+  id: string;
+  name: string;
+  use: PrescriptionUse;
+  concentration: string | null;
+  presentation: string | null;
+  posology: string | null;
+  description: string | null;
+  /** The item the template gives a prescription (E4-4): the description goes on a line under the posology. */
+  as_item: PrescriptionItem;
+  version: number;
+}
+
+/** An item of a prescription (RN-PRO-042). */
+export interface PrescriptionItem {
+  medication: string;
+  concentration: string | null;
+  presentation: string | null;
+  posology: string | null;
+  use: PrescriptionUse;
+}
+
+export type PrescriptionStatus = 'draft' | 'issued' | 'annulled';
+
+/** A prescription of the patient (RN-PRO-042, 046, 049): items in the order typed. */
+export interface Prescription {
+  id: string;
+  patient_id: string;
+  status: PrescriptionStatus;
+  professional_id: string;
+  professional_name: string | null;
+  items: PrescriptionItem[];
+  guidance: string | null;
+  created_by: string;
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+  issued: IssuedDocumentData | null;
+  annulled: { by: string; by_name: string | null; at: string; reason: string } | null;
+  may_edit: boolean;
+  may_issue: boolean;
+  may_annul: boolean;
+  version: number;
+}
+
+export interface PrescriptionInput {
+  professional_id?: string | null;
+  items: PrescriptionItem[];
+  guidance?: string | null;
+}
+
+export interface PrescriptionTemplateInput {
+  name: string;
+  use: PrescriptionUse;
+  concentration?: string | null;
+  presentation?: string | null;
+  posology?: string | null;
+  description?: string | null;
+}
+
+export type CertificateStatus = 'draft' | 'issued' | 'annulled';
+export type CertificatePurpose = 'work' | 'school' | 'other';
+
+/** What an issued document stored to print (RN-PRO-049). */
+export interface IssuedDocumentData {
+  at: string;
+  patient_name: string;
+  professional_name: string;
+  license_number: string;
+  license_state: string;
+  clinic_name: string;
+  clinic_address: string;
+  clinic_city: string;
+  clinic_state: string;
+  clinic_phone: string;
+  document_date: string;
+}
+
+/** A certificate of the patient (RN-PRO-043, 046, 049, D-085). */
+export interface Certificate {
+  id: string;
+  patient_id: string;
+  status: CertificateStatus;
+  professional_id: string;
+  professional_name: string | null;
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
+  leave_days: number;
+  purpose: CertificatePurpose;
+  other_purpose: string | null;
+  cid: string | null;
+  cid_consent: { by: string; by_name: string | null; at: string } | null;
+  /** The fixed text of the certificate, as it prints. */
+  text: string;
+  created_by: string;
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+  issued: IssuedDocumentData | null;
+  annulled: { by: string; by_name: string | null; at: string; reason: string } | null;
+  may_edit: boolean;
+  may_issue: boolean;
+  may_annul: boolean;
+  version: number;
+}
+
+export interface CertificateInput {
+  professional_id?: string | null;
+  date: string;
+  start_time?: string | null;
+  end_time?: string | null;
+  leave_days?: number | null;
+  purpose: CertificatePurpose;
+  other_purpose?: string | null;
+  cid?: string | null;
+  cid_consent?: boolean | null;
+}
+
+/** Answers of an anamnesis (RN-PRO-010): "yes"/"no", an option code, a list of codes or a text; details under "<key>_detail". */
+export type AnamnesisAnswers = Record<string, string | string[]>;
+
+/** A version of the anamnesis (RN-PRO-012 to 015); answers only in the current one and in GET anamnesis/{id}. */
+export interface AnamnesisVersion {
+  id: string;
+  patient_id: string;
+  questionnaire_version: number;
+  source: 'clinic' | 'patient';
+  filled_by: string | null;
+  filled_by_name: string | null;
+  filled_at: string;
+  declared_at: string;
+  alerts: string[];
+  reviewed: { by: string; by_name: string | null; at: string } | null;
+  needs_review: boolean;
+  may_review: boolean;
+  current: boolean;
+  version: number;
+  answers?: AnamnesisAnswers;
+}
+
+/** The open anamnesis link of the patient, without its URL (RN-PRO-016, T-200). */
+export interface OpenAnamnesisLink {
+  id: string;
+  issued_at: string;
+  expires_at: string;
+  expired: boolean;
+}
+
+/** GET patients/{patient}/anamnesis. */
+export interface PatientAnamnesis {
+  current: AnamnesisVersion | null;
+  versions: AnamnesisVersion[];
+  link: OpenAnamnesisLink | null;
+}
+
+export interface AnamnesisQuestion {
+  key: string;
+  group: string;
+  kind: 'yes_no' | 'choice' | 'multi' | 'text';
+  label: string;
+  options: { code: string; label: string; alert: boolean }[];
+  detail_key: string | null;
+  detail_label: string | null;
+  alert: boolean;
+}
+
+/** A version of the questionnaire (RN-PRO-010). */
+export interface AnamnesisQuestionnaire {
+  version: number;
+  sections: { key: string; title: string; questions: AnamnesisQuestion[] }[];
+}
+
+export interface AnamnesisInput {
+  answers: AnamnesisAnswers;
+  declared: boolean;
+}
+
+/** POST patients/{patient}/anamnesis-links: the URL comes only now (T-200). */
+export interface IssuedAnamnesisLink {
+  id: string;
+  url: string;
+  issued_at: string;
+  expires_at: string;
+  emailed_to: string | null;
+}
+
+/** POST anamnesis-link/inspect: what the patient's page shows (RN-PRO-016). */
+export interface AnamnesisLinkPage {
+  first_name: string;
+  clinic_name: string;
+  expires_at: string;
+  questionnaire: AnamnesisQuestionnaire;
+}
+
+/** An exam of the catalog (RN-PRO-020); inactive ones stay in old requests. */
+export interface CatalogExam {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+/** A group of procedures (RN-CAT-001); `procedures` counts active and inactive ones. */
+export interface ProcedureGroup {
+  id: string;
+  name: string;
+  procedures: number;
+  version: number;
+}
+
+/** A procedure of the catalog (RN-CAT-002); with `table_id`, also its price there, or null (RN-CAT-015). */
+export interface CatalogProcedure {
+  id: string;
+  group_id: string;
+  name: string;
+  code: string | null;
+  tuss_code: string | null;
+  active: boolean;
+  version: number;
+  price_cents?: number | null;
+}
+
+export interface CatalogProcedureInput {
+  group_id: string;
+  name: string;
+  code?: string | null;
+  tuss_code?: string | null;
+}
+
+/** A price table: the Particular one and one per insurance (RN-CAT-003, RN-CAT-014). */
+export interface PriceTable {
+  id: string;
+  name: string;
+  active: boolean;
+  particular: boolean;
+  version: number;
+}
+
+/** One line of a price adjustment, before → after in cents (RN-CAT-007). */
+export interface AdjustmentItem {
+  procedure_id: string;
+  name: string;
+  active: boolean;
+  before_cents: number;
+  after_cents: number;
+}
+
+export interface AdjustmentPreview {
+  table_id: string;
+  percent: string;
+  items: AdjustmentItem[];
+}
+
+export interface AdjustmentPreviewInput {
+  percent: string;
+  group_id?: string | null;
+  procedure_ids?: string[];
+  inactive?: boolean;
+}
+
+/** A group of the exam catalog, with its exams in order (RN-PRO-020). */
+export interface ExamGroup {
+  id: string;
+  name: string;
+  exams: CatalogExam[];
+  version: number;
+}
+
+export type ExamFileType = 'jpeg' | 'png' | 'heic' | 'pdf' | 'dicom';
+
+/** A result file of an exam request (RN-PRO-030 to 033). */
+export interface ExamFile {
+  id: string;
+  request_id: string;
+  name: string;
+  type: ExamFileType;
+  media_type: string;
+  size_bytes: number;
+  previewable: boolean;
+  uploaded_by: string;
+  uploaded_by_name: string | null;
+  uploaded_at: string;
+  may_remove: boolean;
+}
+
+/** An exam request (RN-PRO-021, 023): removed without results, annulled with them. */
+export interface ExamRequest {
+  id: string;
+  patient_id: string;
+  requester_id: string;
+  requester_name: string | null;
+  date: string;
+  exams: { id: string; name: string }[];
+  note: string | null;
+  recorded_by: string;
+  recorded_by_name: string | null;
+  recorded_at: string;
+  result_files: number;
+  files: ExamFile[];
+  annulled: { by: string; by_name: string | null; at: string; reason: string } | null;
+  may_remove: boolean;
+  may_annul: boolean;
+  version: number;
+}
+
+export interface ExamRequestInput {
+  requester_id: string | null;
+  date: string;
+  exam_ids: string[];
+  note: string | null;
+}
+
+/** GET exam-storage (RN-PRO-034): what the clinic uses of its quota. */
+export interface ExamStorage {
+  used_bytes: number;
+  limit_bytes: number;
+  limit: string;
+}
+
 /** GET removed-professional-appointments (RN-AGE-047, T-187). */
 export interface RemovedProfessionalAppointments {
   professional_id: string;
@@ -505,6 +931,25 @@ type InvitationPath = PathParams<{ invitation: string }>;
 type AppointmentPath = PathParams<{ appointment: string }>;
 type ProfessionalPath = PathParams<{ professional: string }>;
 type HolidayPath = PathParams<{ holiday: string }>;
+type NotePath = PathParams<{ note: string }>;
+type CategoryPath = PathParams<{ category: string }>;
+type PrescriptionTemplatePath = PathParams<{ template: string }>;
+type AnamnesisPath = PathParams<{ anamnesis: string }>;
+type LinkPath = PathParams<{ link: string }>;
+type GroupPath = PathParams<{ group: string }>;
+type GroupExamPath = PathParams<{ group: string; exam: string }>;
+type RequestPath = PathParams<{ request: string }>;
+type CertificatePath = PathParams<{ certificate: string }>;
+type PrescriptionPath = PathParams<{ prescription: string }>;
+/** A PDF answer (ADR-0008): read it with parseAs: 'blob'. */
+type Pdf = { headers: Record<string, unknown>; content: { 'application/pdf': Blob } };
+type FilePath = PathParams<{ file: string }>;
+type ProcedureGroupPath = PathParams<{ group: string }>;
+type ProcedurePath = PathParams<{ procedure: string }>;
+type PriceTablePath = PathParams<{ table: string }>;
+type PricePath = PathParams<{ table: string; procedure: string }>;
+type ProceduresQuery = QueryParams<{ q?: string; group_id?: string; inactive?: '1'; table_id?: string }>;
+type NoteAppointmentsParams = { query: { date: string }; header?: never; path: { patient: string }; cookie?: never };
 type HolidaysParams = QueryParams<{ from: string; to: string }>;
 type WaitlistPath = PathParams<{ waitlistRequest: string }>;
 type SideBySideParams = QueryParams<{ date: string; 'professionals[]': string[] }>;
@@ -515,10 +960,15 @@ type AgendaDaysParams = { query: { from: string; to: string }; header?: never; p
 type Get<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
 type Send<B, R, P = NoParams> = { parameters: P; requestBody: Body<B>; responses: R };
 type Bare<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R };
+/** One file in "file", multipart (ADR-0017 §2); openapi-fetch sends a FormData as it is. */
+type Upload<R, P = NoParams> = { parameters: P; requestBody: { content: { 'multipart/form-data': FormData } }; responses: R };
 
 export interface ApiPaths {
   '/me': { parameters: NoParams; get: Get<{ 200: Json<CurrentUserResponse> }> };
   '/clinic': { parameters: NoParams; get: Get<{ 200: Json<{ data: ClinicData }> }>; put: Send<UpdateClinicDataRequest, { 204: Empty }> };
+  '/clinic/logo': { parameters: NoParams; post: Upload<{ 200: Json<{ data: ClinicLogo }> }>; delete: Bare<{ 204: Empty }> };
+  '/clinic/logo/link': { parameters: NoParams; get: Get<{ 200: Json<{ data: FileLink }> }> };
+  '/clinic/document-settings': { parameters: NoParams; put: Send<{ paper_size: PaperSize }, { 200: Json<{ data: { paper_size: PaperSize } }> }> };
   '/auth/logout': { parameters: NoParams; post: Bare<{ 204: Empty }> };
   '/auth/captcha': { parameters: NoParams; get: Get<{ 200: Json<{ data: CaptchaChallenge }> }> };
   '/auth/login': { parameters: NoParams; post: Send<LoginRequest, { 204: Empty }> };
@@ -611,8 +1061,156 @@ export interface ApiPaths {
   };
   '/clinic-holidays/{holiday}': { parameters: HolidayPath; delete: Bare<{ 204: Empty }, HolidayPath> };
   '/removed-professional-appointments': { parameters: NoParams; get: Get<{ 200: Json<{ data: RemovedProfessionalAppointments[] }> }> };
+  '/patients/{patient}/clinical-notes': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: ClinicalNote[] }> }, PatientPath>;
+    post: Send<RecordClinicalNoteInput, { 201: Json<{ data: ClinicalNote }> }, PatientPath>;
+  };
+  '/patients/{patient}/clinical-notes/appointments': { parameters: NoteAppointmentsParams; get: Get<{ 200: Json<{ data: NoteAppointment[] }> }, NoteAppointmentsParams> };
+  '/clinical-notes/{note}': { parameters: NotePath; put: Send<CorrectClinicalNoteInput, { 200: Json<{ data: ClinicalNote }> }, NotePath> };
+  '/clinical-notes/{note}/annul': { parameters: NotePath; post: Send<{ version: number; reason: string }, { 200: Json<{ data: ClinicalNote }> }, NotePath> };
+  '/clinical-notes/{note}/addenda': { parameters: NotePath; post: Send<{ text: string }, { 201: Json<{ data: ClinicalNote }> }, NotePath> };
+  '/note-templates': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: NoteTemplateCategory[] }> }>;
+    post: Send<NoteTemplateCategoryInput, { 201: Json<{ data: NoteTemplateCategory }> }>;
+  };
+  '/note-templates/{category}': {
+    parameters: CategoryPath;
+    put: Send<NoteTemplateCategoryInput & { version: number }, { 200: Json<{ data: NoteTemplateCategory }> }, CategoryPath>;
+    delete: Send<{ version: number }, { 204: Empty }, CategoryPath>;
+  };
+  '/prescription-templates': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: PrescriptionTemplate[] }> }>;
+    post: Send<PrescriptionTemplateInput, { 201: Json<{ data: PrescriptionTemplate }> }>;
+  };
+  '/prescription-templates/{template}': {
+    parameters: PrescriptionTemplatePath;
+    put: Send<PrescriptionTemplateInput & { version: number }, { 200: Json<{ data: PrescriptionTemplate }> }, PrescriptionTemplatePath>;
+    delete: Send<{ version: number }, { 204: Empty }, PrescriptionTemplatePath>;
+  };
+  '/procedure-groups': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: ProcedureGroup[] }> }>;
+    post: Send<{ name: string }, { 201: Json<{ data: ProcedureGroup }> }>;
+  };
+  '/procedure-groups/{group}': {
+    parameters: ProcedureGroupPath;
+    put: Send<{ version: number; name: string }, { 200: Json<{ data: ProcedureGroup }> }, ProcedureGroupPath>;
+    delete: Send<{ version: number }, { 204: Empty }, ProcedureGroupPath>;
+  };
+  '/procedures': {
+    parameters: ProceduresQuery;
+    get: Get<{ 200: Json<{ data: CatalogProcedure[] }> }, ProceduresQuery>;
+    post: Send<CatalogProcedureInput, { 201: Json<{ data: CatalogProcedure }> }>;
+  };
+  '/procedures/{procedure}': {
+    parameters: ProcedurePath;
+    put: Send<CatalogProcedureInput & { version: number; active: boolean }, { 200: Json<{ data: CatalogProcedure }> }, ProcedurePath>;
+    delete: Send<{ version: number }, { 204: Empty }, ProcedurePath>;
+  };
+  '/price-tables': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: PriceTable[] }> }>;
+    post: Send<{ name: string }, { 201: Json<{ data: PriceTable }> }>;
+  };
+  '/price-tables/{table}': {
+    parameters: PriceTablePath;
+    put: Send<{ version: number; name: string; active: boolean }, { 200: Json<{ data: PriceTable }> }, PriceTablePath>;
+    delete: Send<{ version: number }, { 204: Empty }, PriceTablePath>;
+  };
+  '/price-tables/{table}/prices/{procedure}': {
+    parameters: PricePath;
+    put: Send<{ price_cents: number | null }, { 200: Json<{ data: { table_id: string; procedure_id: string; price_cents: number | null } }> }, PricePath>;
+  };
+  '/price-tables/{table}/adjustments/preview': {
+    parameters: PriceTablePath;
+    post: Send<AdjustmentPreviewInput, { 200: Json<{ data: AdjustmentPreview }> }, PriceTablePath>;
+  };
+  '/price-tables/{table}/adjustments': {
+    parameters: PriceTablePath;
+    post: Send<{ percent: string; items: Pick<AdjustmentItem, 'procedure_id' | 'before_cents' | 'after_cents'>[] }, { 200: Json<{ data: { table_id: string; percent: string; adjusted: number } }> }, PriceTablePath>;
+  };
+  '/exam-groups': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: ExamGroup[] }> }>;
+    post: Send<{ name: string }, { 201: Json<{ data: ExamGroup }> }>;
+  };
+  '/exam-groups/{group}': {
+    parameters: GroupPath;
+    put: Send<{ version: number; name: string }, { 200: Json<{ data: ExamGroup }> }, GroupPath>;
+    delete: Send<{ version: number }, { 204: Empty }, GroupPath>;
+  };
+  '/exam-groups/{group}/exams': { parameters: GroupPath; post: Send<{ version: number; name: string }, { 201: Json<{ data: ExamGroup }> }, GroupPath> };
+  '/exam-groups/{group}/exams/{exam}': {
+    parameters: GroupExamPath;
+    put: Send<{ version: number; name: string; active: boolean }, { 200: Json<{ data: ExamGroup }> }, GroupExamPath>;
+  };
+  '/patients/{patient}/exam-requests': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: ExamRequest[] }> }, PatientPath>;
+    post: Send<ExamRequestInput, { 201: Json<{ data: ExamRequest }> }, PatientPath>;
+  };
+  '/exam-requests/{request}/pdf': { parameters: RequestPath; get: Get<{ 200: Pdf }, RequestPath> };
+  '/patients/{patient}/certificates': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: Certificate[] }> }, PatientPath>;
+    post: Send<CertificateInput, { 201: Json<{ data: Certificate }> }, PatientPath>;
+  };
+  '/certificates/{certificate}': {
+    parameters: CertificatePath;
+    get: Get<{ 200: Json<{ data: Certificate }> }, CertificatePath>;
+    put: Send<CertificateInput & { version: number }, { 200: Json<{ data: Certificate }> }, CertificatePath>;
+    delete: Send<{ version: number }, { 204: Empty }, CertificatePath>;
+  };
+  '/certificates/{certificate}/issue': { parameters: CertificatePath; post: Send<{ version: number }, { 200: Json<{ data: Certificate }> }, CertificatePath> };
+  '/certificates/{certificate}/annul': { parameters: CertificatePath; post: Send<{ version: number; reason: string }, { 200: Json<{ data: Certificate }> }, CertificatePath> };
+  '/certificates/{certificate}/pdf': { parameters: CertificatePath; get: Get<{ 200: Pdf }, CertificatePath> };
+  '/patients/{patient}/prescriptions': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: Prescription[] }> }, PatientPath>;
+    post: Send<PrescriptionInput, { 201: Json<{ data: Prescription }> }, PatientPath>;
+  };
+  '/prescriptions/{prescription}': {
+    parameters: PrescriptionPath;
+    get: Get<{ 200: Json<{ data: Prescription }> }, PrescriptionPath>;
+    put: Send<PrescriptionInput & { version: number }, { 200: Json<{ data: Prescription }> }, PrescriptionPath>;
+    delete: Send<{ version: number }, { 204: Empty }, PrescriptionPath>;
+  };
+  '/prescriptions/{prescription}/issue': { parameters: PrescriptionPath; post: Send<{ version: number }, { 200: Json<{ data: Prescription }> }, PrescriptionPath> };
+  '/prescriptions/{prescription}/annul': { parameters: PrescriptionPath; post: Send<{ version: number; reason: string }, { 200: Json<{ data: Prescription }> }, PrescriptionPath> };
+  '/prescriptions/{prescription}/pdf': { parameters: PrescriptionPath; get: Get<{ 200: Pdf }, PrescriptionPath> };
+  '/exam-requests/{request}': {
+    parameters: RequestPath;
+    get: Get<{ 200: Json<{ data: ExamRequest }> }, RequestPath>;
+    delete: Send<{ version: number }, { 204: Empty }, RequestPath>;
+  };
+  '/exam-requests/{request}/annul': { parameters: RequestPath; post: Send<{ version: number; reason: string }, { 200: Json<{ data: ExamRequest }> }, RequestPath> };
+  '/exam-requests/{request}/files': { parameters: RequestPath; post: Upload<{ 201: Json<{ data: ExamRequest }> }, RequestPath> };
+  '/exam-files/{file}/link': { parameters: FilePath; get: Get<{ 200: Json<{ data: FileLink }> }, FilePath> };
+  '/exam-files/{file}': { parameters: FilePath; delete: Bare<{ 200: Json<{ data: ExamRequest }> }, FilePath> };
+  '/exam-storage': { parameters: NoParams; get: Get<{ 200: Json<{ data: ExamStorage }> }> };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
+  '/patients/{patient}/anamnesis': {
+    parameters: PatientPath;
+    get: Get<{ 200: Json<{ data: PatientAnamnesis }> }, PatientPath>;
+    post: Send<AnamnesisInput, { 201: Json<{ data: AnamnesisVersion }> }, PatientPath>;
+  };
+  '/anamnesis/{anamnesis}': { parameters: AnamnesisPath; get: Get<{ 200: Json<{ data: AnamnesisVersion }> }, AnamnesisPath> };
+  '/anamnesis/{anamnesis}/review': { parameters: AnamnesisPath; post: Bare<{ 200: Json<{ data: AnamnesisVersion }> }, AnamnesisPath> };
+  '/anamnesis-questionnaire': {
+    parameters: QueryParams<{ version?: number }>;
+    get: Get<{ 200: Json<{ data: AnamnesisQuestionnaire }> }, QueryParams<{ version?: number }>>;
+  };
+  '/patients/{patient}/anamnesis-links': { parameters: PatientPath; post: Send<{ send_email: boolean }, { 201: Json<{ data: IssuedAnamnesisLink }> }, PatientPath> };
+  '/anamnesis-links/{link}/revoke': { parameters: LinkPath; post: Bare<{ 204: Empty }, LinkPath> };
+  '/anamnesis-link/inspect': { parameters: NoParams; post: Send<{ token: string }, { 200: Json<{ data: AnamnesisLinkPage }> }> };
+  '/anamnesis-link/submit': {
+    parameters: NoParams;
+    post: Send<AnamnesisInput & { token: string }, { 201: Json<{ data: { first_name: string; clinic_name: string } }> }>;
+  };
 }
 
 /** Helpers kept for the next routes (requests with body and path parameters). */
-export type { Body, Bare, Empty, Get, Json, NoParams, PathParams, QueryParams, Send };
+export type { Body, Bare, Empty, Get, Json, NoParams, PathParams, QueryParams, Send, Upload };

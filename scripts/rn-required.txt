@@ -115,3 +115,63 @@ RN-AGE-050 lista de espera: paciente ativo, profissional ou qualquer, dias, turn
 RN-AGE-051 horário liberado mostra quantos pedidos da lista combinam, do mais antigo ao mais novo
 RN-AGE-052 agendar da lista encerra o pedido como Encaixado; encerrado à mão ou vencido sai da lista
 RN-AGE-053 paciente excluído sai da lista de espera
+RN-PRO-001 evolução com data não futura, texto e autor; só profissional registra
+RN-PRO-002 texto da evolução e do adendo até 5.000 caracteres
+RN-PRO-003 modelos de evolução (categoria e frases) da clínica, com catalog.manage
+RN-PRO-004 correção só pelo autor, em 24 h, com versões e motivo
+RN-PRO-005 evolução não se apaga: anulada com motivo pelo autor ou titular
+RN-PRO-006 evolução vinculada, se quiser, a um agendamento do paciente no dia
+RN-PRO-007 adendo depois das 24 h, por qualquer um com clinical.write, abaixo da evolução
+RN-PRO-010 questionário de anamnese versionado, respostas opcionais validadas
+RN-PRO-011 respostas de risco geram alertas
+RN-PRO-012 cada preenchimento é uma nova versão; a atual é a mais recente
+RN-PRO-013 sem anamnese até o primeiro preenchimento
+RN-PRO-014 versão do paciente vale na hora, não revisada até um profissional revisar
+RN-PRO-015 toda versão guarda a declaração do paciente
+RN-PRO-016 link de anamnese: token opaco de uso único, 72 h, um aberto por paciente, revogável, com limite de tentativas
+RN-PRO-017 envio pelo link vira versão e o link expira; link inválido mostra só "Este link expirou"
+RN-PRO-018 link enviado por e-mail ao paciente
+RN-PRO-020 catálogo de exames em grupos: exame de 5 a 200 caracteres, inativa sem sumir das solicitações antigas
+RN-PRO-021 solicitação de exames: profissional solicitante, data não futura, pelo menos 1 exame ativo com o nome copiado, observação
+RN-PRO-023 solicitação com resultado só é anulada com motivo; sem resultado é excluída
+RN-PRO-030 arquivos em armazenamento privado; download por link assinado de 5 minutos, só com clinical.view
+RN-PRO-031 tipos JPEG, PNG, HEIC, PDF e DICOM pelo conteúdo; até 50 MB por arquivo
+RN-PRO-032 original guardado sem perda; miniatura só de JPEG e PNG
+RN-PRO-033 remover arquivo é lógico e auditado; o objeto fica guardado
+RN-PRO-034 cota de armazenamento de exames por clínica (5 GB); acima dela PLAN_LIMIT_REACHED
+RN-PRO-045 papel A5 (padrão) ou A4, escolhido pelo titular em Dados da clínica; vale para todo PDF
+RN-CAT-001 grupo de procedimento: nome de 3 a 100, único na clínica sem maiúsculas e acentos, renomeável
+RN-CAT-002 procedimento: nome de 5 a 150 único, código até 20 único sem maiúsculas, TUSS só dígitos até 10, grupo obrigatório
+RN-CAT-006 procedimento inativo e reativado a qualquer momento
+RN-CAT-011 clínica nova recebe a Particular e a lista padrão do anexo do PRD-005, sem preço
+RN-CAT-013 tabela de preço: nome de 3 a 100 único, ativa ou inativa; a Particular só é renomeada
+RN-CAT-016 excluir procedimento é lógico e libera o nome e o código
+RN-CAT-017 grupo só é excluído vazio, contando os inativos
+RN-CAT-019 busca por nome sem acento, código ou TUSS; filtros por grupo e inativos; ordem por grupo e nome
+RN-CAT-020 ler o catálogo sem chave; mudar exige catalog.manage e fica na auditoria
+RN-CAT-003 preço por tabela de preço; um procedimento com preço em várias tabelas
+RN-CAT-004 preço de R$ 0,00 a R$ 9.999.999,99, em centavos
+RN-CAT-007 reajuste em lote de uma tabela, com prévia antes de confirmar
+RN-CAT-015 preço pode faltar; sem preço é diferente de R$ 0,00; o plano só vê ativos com preço
+RN-CAT-018 reajuste de −50% a +100%, meio centavo para cima, prévia no servidor, tudo ou nada, auditado
+RN-PRO-043 atestado: data não futura, horário com início e fim, afastamento de 0 a 90, finalidade, CID no formato com consentimento; texto sem edição à mão
+RN-PRO-046 rascunho por quem tem clinical.documents; emitido não se edita, anula-se com motivo pelo profissional ou titular
+RN-PRO-049 documento emitido grava o que imprime (paciente, profissional com CRO/UF, clínica, data)
+RN-PRO-040 modelo de receita: nome 5 a 150 único na clínica (sem maiúsculas/acentos), uso interno/externo, textos até 250/1000; muda com catalog.manage e se apaga de verdade
+RN-PRO-041 receita e atestado são documentos diferentes
+RN-PRO-042 receita: 1 a 30 itens copiados de modelo ou à mão, uso interno/externo em seções, orientações até 2.000
+RN-PRO-022 solicitação de exame impressa com clinical.view, CRO/UF lido na hora; anulada não imprime
+RN-PRO-044 documento impresso traz a clínica, o paciente, o profissional com CRO/UF e "{cidade}, {data}"
+RN-PAC-008 convênio do paciente: tabela de preço ativa da clínica e carteirinha até 30; tabela inativada depois continua
+RN-CAT-014 tabela usada por paciente só é inativada (PRICE_TABLE_IN_USE)
+# Fase 7, TP-1 (TreatmentPlans, orçamento).
+RN-PLA-006 número do plano AAAA-NNN por clínica e ano, nunca reaproveitado
+RN-PLA-010 item copia descrição e valor do catálogo, editáveis sem mudar o catálogo
+RN-PLA-011 quantidade de 1 a 99 e valor unitário a partir de R$ 0,00
+RN-PLA-012 valor do plano = soma dos itens − desconto em R$ ou %, nunca maior que a soma
+RN-PLA-013 dente FDI, região e face estruturados (TOOTH_INVALID)
+RN-PLA-015 rascunho troca de tabela e mantém os valores copiados
+RN-PLA-024 recusa do paciente com motivo opcional fica no histórico
+RN-PLA-040 rascunho descartado pelo responsável ou com plans.delete_any
+RN-IAM-025 responsável edita e descarta o próprio plano com plans.view
+RN-IAM-026 sem plans.change_responsible, Profissional é o responsável e Colaborador não cria

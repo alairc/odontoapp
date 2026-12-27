@@ -16,12 +16,27 @@ x-backend: &backend
   env_file:
     - path: .env
       required: true
+  environment:
+    # Local S3 (Garage, ADR-0017). The defaults only open the Garage container of
+    # this Compose project, which publishes no port; production sets its own.
+    AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-GK82faac79569d7962a32f3cf0}
+    AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-aeef1122a8952e3634079ca94e1f96517882c1aadcb29e8aa12ca837c80226f5}
+    AWS_DEFAULT_REGION: garage
+    AWS_BUCKET: odonto-files
+    AWS_ENDPOINT: http://garage:3900
+    AWS_USE_PATH_STYLE_ENDPOINT: "true"
+    # PDF of the clinical documents (ADR-0008): the Gotenberg of this project.
+    GOTENBERG_URL: http://gotenberg:3000
   volumes:
     - ./backend:/var/www/html
+  # "pdf" is the internal network of the Gotenberg (ADR-0008): only the backend reaches it.
+  networks: [default, pdf]
   depends_on:
     postgres:
       condition: service_healthy
     redis:
+      condition: service_healthy
+    garage:
       condition: service_healthy
   restart: unless-stopped
 
@@ -123,6 +138,50 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # S3-compatible storage for exam files and the clinic logo (ADR-0017, D-083).
+  # No published port: only the backend reaches it. `make up` creates the
+  # buckets (scripts/garage-init.sh).
+  garage:
+    image: dxflrs/garage:v2.6.0
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-510be47c450a4106f2f74810bd0c5d7219a39abd7fa3021f4d39aaa3293759ad}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-GK82faac79569d7962a32f3cf0}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-aeef1122a8952e3634079ca94e1f96517882c1aadcb29e8aa12ca837c80226f5}
+    volumes:
+      - ./docker/garage/garage.toml:/etc/garage.toml:ro
+      - garagedata:/var/lib/garage
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # PDF from HTML with Chromium (ADR-0008, D-071, D-085). Only on the internal
+  # network "pdf": no published port, no way out to the internet or to the other
+  # services. Chromium refuses every URL (the HTML comes with everything inline)
+  # and runs no JavaScript; LibreOffice, the PDF routes, webhooks and
+  # "downloadFrom" are off.
+  gotenberg:
+    image: gotenberg/gotenberg:9.13.0
+    command:
+      - gotenberg
+      - --api-timeout=20s
+      - --chromium-disable-javascript=true
+      - --chromium-deny-private-ips=true
+      - --chromium-deny-public-ips=true
+      - --libreoffice-disable-routes=true
+      - --pdf-disable-routes=true
+      - --webhook-disable=true
+      - --api-disable-download-from=true
+    networks: [pdf]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
   mailpit:
     image: axllent/mailpit:v1.34.0
     ports:
@@ -184,6 +243,12 @@ services:
       web:
         condition: service_healthy
 
+networks:
+  default:
+  pdf:
+    internal: true
+
 volumes:
   pgdata:
   redisdata:
+  garagedata:

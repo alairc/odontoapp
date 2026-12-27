@@ -80,3 +80,12 @@ test('ADR-0004: only config/database.php and the classes of config/system-jobs.p
     expect($systemJobs)->not->toBeEmpty()
         ->and($outside)->toBe([]);
 });
+
+test('ADR-0007: only the FileStorage adapter reaches the filesystem (Storage facade, Flysystem, AWS SDK)', function (): void {
+    $code = Codebase::applicationCode();
+    $adapters = array_values(array_filter($code, static fn (string $file): bool => str_starts_with($file, Rules::STORAGE_ADAPTERS)));
+    $outside = array_values(array_diff($code, $adapters));
+
+    expect(Rules::filesystemAccess($adapters))->not->toBeEmpty('The adapter itself must be seen by the detector.')
+        ->and(Rules::filesystemAccess($outside))->toBe([]);
+});

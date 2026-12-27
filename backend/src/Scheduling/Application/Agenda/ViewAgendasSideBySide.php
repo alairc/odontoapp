@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OdontoApp\Scheduling\Application\Agenda;
 
+use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
 use OdontoApp\Scheduling\Application\WorkingHours\ProfessionalAgendas;
 use OdontoApp\Scheduling\Domain\ValueObject\CalendarDate;
 use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
@@ -31,16 +32,17 @@ final readonly class ViewAgendasSideBySide
     public function __construct(
         private ProfessionalAgendas $professionals,
         private AgendaDays $days,
+        private AgendaPatientAlerts $alerts,
         private Clock $clock,
     ) {}
 
     /**
      * @param  list<string>  $professionalIds
-     * @return array{today: string, date: string, columns: list<array{professional_id: string, day: AgendaDayData}>}
+     * @return array{today: string, date: string, columns: list<array{professional_id: string, day: AgendaDayData}>, patient_alerts: array<string, list<string>>|null}
      *
      * @throws DomainException VALIDATION_FAILED (date, professionals) or PROFESSIONAL_NOT_FOUND
      */
-    public function handle(array $professionalIds, ?string $date): array
+    public function handle(Actor $actor, array $professionalIds, ?string $date): array
     {
         $violations = new Violations;
         $day = $violations->collect('date', static fn (): CalendarDate => new CalendarDate((string) $date));
@@ -79,6 +81,7 @@ final readonly class ViewAgendasSideBySide
                 $ids,
                 $agendas,
             ),
+            'patient_alerts' => $this->alerts->ofDays($actor, array_merge(...$agendas)),
         ];
     }
 }

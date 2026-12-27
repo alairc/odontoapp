@@ -92,4 +92,27 @@ final class AppointmentInput
 
         return $id;
     }
+
+    /** A treatment appointment stored straight through the repository, without the checks of the use case. */
+    public static function storedTreatment(Uuid $clinicId, Uuid $professionalId, Uuid $patientId, Uuid $by, string $date = self::MONDAY, string $start = '09:00', string $end = '10:00'): Uuid
+    {
+        $clock = app(Clock::class);
+        $id = Uuid::generate($clock);
+
+        InTenant::run($clinicId, static function () use ($clock, $clinicId, $professionalId, $patientId, $by, $id, $date, $start, $end): void {
+            app(AppointmentRepository::class)->save(Appointment::scheduleTreatment(
+                $id,
+                $clinicId,
+                $professionalId,
+                $patientId,
+                AppointmentTime::fromInput($date, $start, $end),
+                null,
+                $clock->timeZone(),
+                $by,
+                $clock->now(),
+            ));
+        });
+
+        return $id;
+    }
 }

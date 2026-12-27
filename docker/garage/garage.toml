@@ -1,0 +1,17 @@
+# Local S3 storage for development, tests and CI (ADR-0017, D-083).
+# One node, one copy: never used in production, where a provider with data in
+# Brazil is chosen at deploy time (ADR-0007). The RPC secret comes from the
+# GARAGE_RPC_SECRET variable set in compose.yaml.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+root_domain = ".s3.garage.localhost"

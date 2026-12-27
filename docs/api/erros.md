@@ -70,6 +70,9 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `VERSION_CONFLICT` | `Conflict` | Este registro foi alterado por outra pessoa. Recarregue e tente de novo. | Versão esperada diferente da atual (`AggregateRoot`) |
 | `UUID_INVALID` | `BusinessRule` | Identificador inválido. | `Uuid` |
 | `MONEY_OUT_OF_RANGE` | `BusinessRule` | Valor fora do limite permitido. | `Money` |
+| `FILE_STORAGE_UNAVAILABLE` | `Unavailable` | O armazenamento de arquivos não respondeu. | `FileStorage`: o S3 falhou ou está fora do ar (ADR-0017) |
+| `FILE_NOT_STORED` | `NotFound` | Arquivo não encontrado. | `FileStorage::read` sem objeto na chave (ADR-0017) |
+| `DOCUMENT_RENDERER_UNAVAILABLE` | `Unavailable` | Não foi possível gerar o PDF agora. Tente de novo em instantes. | `DocumentRenderer`: o Gotenberg falhou, não respondeu ou não devolveu um PDF (ADR-0008) |
 | `CPF_INVALID` | `BusinessRule` | CPF inválido. | `Cpf` |
 | `CNPJ_INVALID` | `BusinessRule` | CNPJ inválido. | `Cnpj` |
 | `CEP_INVALID` | `BusinessRule` | CEP inválido. | `Cep` |
@@ -92,7 +95,14 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 | `TIME_ZONE_INVALID` | `BusinessRule` | Fuso horário inválido. | Fuso que não existe (`ClinicProfile`) |
 | `CLINIC_DOCUMENT_IN_USE` | `Conflict` | Já existe uma conta com este CNPJ/CPF. | RN-ASS-022: o documento já tem conta. Só o backoffice vê este código; o cadastro pelo site (fase 3) responde com a mensagem genérica da regra |
 | `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | Clínica inexistente ou de outra conta (RN-IAM-001) |
-| `CLINIC_DATA_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta altera os dados da clínica. | `PUT /clinic` por quem não é o titular, com qualquer permissão (RN-IAM-007) |
+| `CLINIC_DATA_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta altera os dados da clínica. | `PUT /clinic`, `POST /clinic/logo` ou `DELETE /clinic/logo` por quem não é o titular, com qualquer permissão (RN-IAM-007, D-082) |
+| `CLINIC_LOGO_NOT_FOUND` | `NotFound` | A clínica não tem logotipo. | Link, download ou remoção sem logotipo; link de um logotipo já trocado (D-082) |
+| `CLINIC_LOGO_REQUIRED` | `BusinessRule` | Escolha uma imagem. | Em `violations[]` (`file`): envio do logotipo sem arquivo |
+| `CLINIC_LOGO_EMPTY` | `BusinessRule` | A imagem está vazia. | Em `violations[]` (`file`): arquivo de 0 byte |
+| `CLINIC_LOGO_TOO_LARGE` | `BusinessRule` | O logotipo pode ter no máximo 2 MB. | Em `violations[]` (`file`): acima de 2 MB (D-082) |
+| `CLINIC_LOGO_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie uma imagem PNG ou JPEG. | Em `violations[]` (`file`): o conteúdo não é PNG nem JPEG, qualquer que seja o nome (D-082) |
+| `CLINIC_LOGO_LINK_INVALID` | `NotAllowed` | O link do logotipo expirou ou não é válido. Abra a página de novo. | Download do logotipo com assinatura alterada ou vencida (ADR-0017 §3) |
+| `DOCUMENT_PAPER_SIZE_INVALID` | `BusinessRule` | Escolha A5 ou A4. | Em `violations[]` (`paper_size`): formato de impressão que não é A5 nem A4 (RN-PRO-045, D-085) |
 
 Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.cep`, `commercial_address.state` etc.
 
@@ -103,6 +113,8 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `NAME_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | RN-PAC-001 (`PatientName`) |
 | `PATIENT_CPF_DUPLICATED` | `BusinessRule` | Este CPF já é do paciente {nome}. | RN-PAC-003: o CPF já é de outro paciente da clínica; a mensagem diz quem. Vem como violação do campo `cpf` |
 | `MOBILE_INVALID` | `BusinessRule` | Informe um celular com DDD e 9 dígitos. | RN-PAC-004: telefone fixo no campo do celular |
+| `PRICE_TABLE_INVALID` | `BusinessRule` | Escolha uma tabela de convênio da clínica. | RN-PAC-008: `price_table_id` malformado, inexistente ou de outra clínica |
+| `PRICE_TABLE_INACTIVE` | `BusinessRule` | Esta tabela de preço está inativa. Escolha uma tabela ativa. | RN-PAC-008, RN-CAT-014: tabela inativa que o paciente ainda não tinha, campo `price_table_id` |
 | `BIRTH_DATE_INVALID` | `BusinessRule` | Data de nascimento inválida. | RN-PAC-006: não é uma data `AAAA-MM-DD` (`BirthDate`) |
 | `BIRTH_DATE_IN_FUTURE` | `BusinessRule` | A data de nascimento não pode ser futura. | RN-PAC-006: depois do hoje da clínica (`BirthDate`) |
 | `GENDER_INVALID` | `BusinessRule` | Gênero inválido. | RN-PAC-007: fora de `female`, `male`, `other`, `not_informed` |
@@ -178,6 +190,153 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `SERIES_WITHOUT_FREE_DATE` | `BusinessRule` | Nenhuma das datas está livre. | Repetição sem nenhuma data livre; `reasons[]` traz o motivo de cada data pulada (T-178) |
 
 Os campos do endereço e do responsável vêm aninhados em `violations[].field`: `address.cep`, `guardian.cpf` etc.
+
+### ClinicalRecords (PRD-004)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PATIENT_NOT_FOUND` | `NotFound` | Paciente não encontrado. | O prontuário pedido não é de um paciente ativo da clínica: removido ou de outra clínica (ADR-0004) |
+| `CLINICAL_NOTE_NOT_FOUND` | `NotFound` | Evolução não encontrada. | Evolução ou adendo que não existe ou é de outra clínica |
+| `DATE_INVALID` | `BusinessRule` | Informe uma data válida. | Data do atendimento ausente, que não existe ou fora do formato AAAA-MM-DD, campo `date` |
+| `CLINICAL_NOTE_DATE_IN_FUTURE` | `BusinessRule` | A data do atendimento não pode ser futura. | RN-PRO-001, campo `date` |
+| `CLINICAL_TEXT_REQUIRED` | `BusinessRule` | Escreva o texto da evolução. | RN-PRO-001, campo `text` |
+| `CLINICAL_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo 5.000 caracteres. | RN-PRO-002, campo `text` |
+| `REASON_REQUIRED` | `BusinessRule` | Informe o motivo. | Correção ou anulação sem motivo, campo `reason` (RN-PRO-004, RN-PRO-005, RN-PRO-023) |
+| `REASON_TOO_LONG` | `BusinessRule` | O motivo pode ter no máximo 500 caracteres. | Campo `reason` |
+| `CLINICAL_NOTE_PROFESSIONAL_REQUIRED` | `NotAllowed` | Só profissionais registram evoluções. Registre um adendo numa evolução. | Quem não é Profissional tenta registrar evolução (RN-PRO-001, D-073) |
+| `CLINICAL_NOTE_EDIT_NOT_ALLOWED` | `NotAllowed` | Só quem registrou pode corrigir. Registre um adendo. | Corrigir evolução ou adendo de outro autor (RN-PRO-004, CA-PRO-006) |
+| `CLINICAL_NOTE_LOCKED` | `BusinessRule` | Passaram 24 horas do registro: não dá mais para corrigir. Registre um adendo. | Correção depois de 24 h do registro (RN-PRO-004, RN-PRO-007, CA-PRO-006) |
+| `CLINICAL_NOTE_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só quem registrou ou o titular da conta pode anular. | RN-PRO-005 |
+| `CLINICAL_NOTE_ANNULLED` | `BusinessRule` | Esta evolução foi anulada. | Corrigir, anular de novo ou pôr adendo em registro anulado (RN-PRO-005) |
+| `CLINICAL_NOTE_IS_ADDENDUM` | `BusinessRule` | O adendo vai na evolução, não em outro adendo. | RN-PRO-007 |
+| `CLINICAL_NOTE_APPOINTMENT_INVALID` | `BusinessRule` | Escolha um agendamento do paciente no dia do atendimento. | Agendamento de outro dia, de outro paciente, cancelado, com falta ou inexistente, campo `appointment_id` (RN-PRO-006) |
+| `TEMPLATE_CATEGORY_NOT_FOUND` | `NotFound` | Categoria de modelos não encontrada. | Categoria que não existe ou é de outra clínica |
+| `TEMPLATE_TEXT_REQUIRED` | `BusinessRule` | Preencha o texto. | Nome da categoria (`name`) ou frase (`phrases.N`) vazios (RN-PRO-003) |
+| `TEMPLATE_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo N caracteres. | Nome com mais de 100 ou frase com mais de 250 caracteres (RN-PRO-003, T-196) |
+| `TEMPLATE_CATEGORY_DUPLICATED` | `BusinessRule` | Já existe uma categoria com este nome. | Nome igual ao de outra categoria da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-003) |
+| `EXAM_GROUP_NOT_FOUND` | `NotFound` | Grupo de exames não encontrado. | Grupo que não existe ou é de outra clínica (RN-PRO-020) |
+| `CATALOG_EXAM_NOT_FOUND` | `NotFound` | Exame não encontrado. | Exame que não existe ou é de outro grupo (RN-PRO-020). Numa solicitação nova vem como violação, "Exame não encontrado no catálogo.", campo `exam_ids.N` |
+| `CATALOG_NAME_REQUIRED` | `BusinessRule` | Informe o nome. | Nome do grupo ou do exame vazio, campo `name` (RN-PRO-020) |
+| `CATALOG_NAME_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | Nome do exame com menos de 5 caracteres, campo `name` (RN-PRO-020) |
+| `CATALOG_NAME_TOO_LONG` | `BusinessRule` | O nome pode ter no máximo N caracteres. | Grupo com mais de 100 ou exame com mais de 200 caracteres, campo `name` (RN-PRO-020) |
+| `EXAM_GROUP_DUPLICATED` | `BusinessRule` | Já existe um grupo com este nome. | Nome igual ao de outro grupo da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-020) |
+| `CATALOG_EXAM_DUPLICATED` | `BusinessRule` | Já existe um exame com este nome neste grupo. | Nome igual ao de outro exame do grupo, sem diferenciar maiúsculas e acentos, campo `name` (RN-PRO-020, T-208) |
+| `EXAM_GROUP_EXAMS_LIMIT` | `BusinessRule` | Um grupo pode ter no máximo 200 exames. | T-208 |
+| `EXAM_GROUP_NOT_EMPTY` | `BusinessRule` | Só é possível remover um grupo sem exames. Inative os exames que não usa mais. | Remover grupo com exames, ativos ou inativos (D-082) |
+| `EXAM_REQUEST_NOT_FOUND` | `NotFound` | Solicitação de exames não encontrada. | Solicitação que não existe, é de outra clínica, foi excluída ou é de paciente removido (RN-PRO-021, D-082) |
+| `EXAM_REQUEST_DATE_IN_FUTURE` | `BusinessRule` | A data da solicitação não pode ser futura. | RN-PRO-021, D-082, campo `date` |
+| `EXAM_REQUESTER_REQUIRED` | `BusinessRule` | Escolha o profissional solicitante. | Solicitação sem `requester_id` feita por quem não é profissional (D-074), campo `requester_id` |
+| `EXAM_REQUESTER_INVALID` | `BusinessRule` | O solicitante precisa ser um profissional da clínica. | `requester_id` que não é profissional ativo da clínica (D-074) |
+| `EXAM_REQUEST_EXAMS_REQUIRED` | `BusinessRule` | Marque pelo menos um exame. | Solicitação sem exame (RN-PRO-021), campo `exam_ids` |
+| `EXAM_REQUEST_EXAMS_LIMIT` | `BusinessRule` | Uma solicitação pode ter no máximo 50 exames. | T-209, campo `exam_ids` |
+| `EXAM_REQUEST_EXAM_REPEATED` | `BusinessRule` | Cada exame entra uma vez só na solicitação. | O mesmo exame duas vezes, campo `exam_ids` |
+| `CATALOG_EXAM_INACTIVE` | `BusinessRule` | O exame "[nome]" está inativo no catálogo. | Exame inativo marcado numa solicitação nova (RN-PRO-020), campo `exam_ids.N` |
+| `EXAM_REQUEST_NOTE_TOO_LONG` | `BusinessRule` | A observação pode ter no máximo 1.000 caracteres. | T-209, campo `note` |
+| `EXAM_REQUEST_HAS_RESULTS` | `BusinessRule` | A solicitação já tem resultado: anule-a, informando o motivo. | Excluir solicitação com resultado (RN-PRO-023) |
+| `EXAM_REQUEST_WITHOUT_RESULTS` | `BusinessRule` | A solicitação não tem resultado: exclua-a. | Anular solicitação sem resultado (D-082) |
+| `EXAM_REQUEST_ANNULLED` | `BusinessRule` | Esta solicitação foi anulada. | Excluir ou anular de novo uma solicitação anulada (RN-PRO-023); remover arquivo dela (T-210); imprimir (RN-PRO-022). Ao enviar arquivo: "Esta solicitação foi anulada: não recebe arquivos." (D-082) |
+| `EXAM_FILE_NOT_FOUND` | `NotFound` | Arquivo não encontrado. | Arquivo que não existe, é de outra clínica ou foi removido (RN-PRO-033) |
+| `EXAM_FILE_REQUIRED` | `BusinessRule` | Escolha um arquivo. | Envio sem o campo `file` (violação em `file`) |
+| `EXAM_FILE_EMPTY` | `BusinessRule` | O arquivo está vazio. | Arquivo de 0 byte (violação em `file`) |
+| `EXAM_FILE_TOO_LARGE` | `BusinessRule` | O arquivo pode ter no máximo 50 MB. | RN-PRO-031 (violação em `file`). Acima de 51 MB o PHP recusa antes: `VALIDATION_FAILED` genérico (T-210) |
+| `EXAM_FILE_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie JPEG, PNG, HEIC, PDF ou DICOM. | Conteúdo de outro tipo, qualquer que seja o nome (RN-PRO-031, violação em `file`) |
+| `EXAM_FILE_LINK_INVALID` | `NotAllowed` | O link do arquivo expirou ou não é válido. Abra o arquivo de novo. | Download com assinatura alterada, de outro arquivo ou vencida (RN-PRO-030, CA-PRO-003) |
+| `PLAN_LIMIT_REACHED` | `BusinessRule` | O armazenamento de exames da clínica chegou ao limite de [N] GB. Fale com o titular da conta. | Envio que passaria a cota de exames da clínica (RN-PRO-034, RN-ASS-009, D-082). `reasons[0]` traz `limit = exam_storage` e `limit_bytes` |
+| `TEMPLATE_PHRASES_LIMIT` | `BusinessRule` | Uma categoria pode ter no máximo 200 frases. | RN-PRO-003, T-196 |
+| `ANAMNESIS_NOT_FOUND` | `NotFound` | Anamnese não encontrada. | Versão que não existe, de outra clínica ou de paciente removido |
+| `ANAMNESIS_QUESTIONNAIRE_NOT_FOUND` | `NotFound` | Questionário de anamnese não encontrado. | Versão do questionário que não existe (RN-PRO-010) |
+| `ANAMNESIS_ANSWER_UNKNOWN` | `BusinessRule` | Esta pergunta não existe no questionário. | Chave desconhecida em `answers.<chave>` (RN-PRO-010) |
+| `ANAMNESIS_ANSWER_INVALID` | `BusinessRule` | Resposta fora das opções desta pergunta. | Valor fora das opções ou de tipo errado, campo `answers.<chave>` (RN-PRO-010) |
+| `ANAMNESIS_ANSWER_TOO_LONG` | `BusinessRule` | A resposta pode ter no máximo N caracteres. | Texto com mais de 500 ou detalhe ("Qual?") com mais de 200 caracteres (RN-PRO-010, T-199) |
+| `ANAMNESIS_DECLARATION_REQUIRED` | `BusinessRule` | Marque a declaração de que as informações são verdadeiras. | Campo `declared` sem a declaração do paciente (RN-PRO-015, D-081) |
+| `ANAMNESIS_PROFESSIONAL_REQUIRED` | `NotAllowed` | Só profissionais revisam a anamnese enviada pelo paciente. | RN-PRO-014, D-081 |
+| `ANAMNESIS_REVIEW_NOT_NEEDED` | `BusinessRule` | Esta versão não precisa de revisão: foi preenchida na clínica ou já foi revisada. | RN-PRO-014 |
+| `ANAMNESIS_LINK_EXPIRED` | `NotFound` | Este link expirou. | Link de anamnese malformado, desconhecido, vencido, usado, revogado ou de paciente removido: a resposta é sempre a mesma (RN-PRO-017, D-081, CA-PRO-002) |
+| `ANAMNESIS_LINK_NOT_FOUND` | `NotFound` | Link de anamnese não encontrado. | Revogar link que não existe ou é de outra clínica |
+| `ANAMNESIS_LINK_NOT_OPEN` | `BusinessRule` | Este link já foi usado ou revogado. | Revogar link usado ou já revogado (RN-PRO-016) |
+| `ANAMNESIS_LINK_EMAIL_MISSING` | `BusinessRule` | O paciente não tem e-mail no cadastro. Copie o link ou envie pelo WhatsApp. | `send_email` sem e-mail no cadastro (RN-PRO-018, D-081) |
+| `CERTIFICATE_NOT_FOUND` | `NotFound` | Atestado não encontrado. | Atestado que não existe, de outra clínica, rascunho excluído ou de paciente removido |
+| `CERTIFICATE_PROFESSIONAL_REQUIRED` | `BusinessRule` | Escolha o profissional do atestado. | Rascunho sem `professional_id` feito por quem não é profissional (RN-PRO-046), campo `professional_id` |
+| `CERTIFICATE_PROFESSIONAL_INVALID` | `BusinessRule` | O atestado precisa ser de um profissional da clínica. | `professional_id` de colaborador, removido ou de outra clínica (RN-PRO-046) |
+| `CERTIFICATE_DATE_IN_FUTURE` | `BusinessRule` | A data do atendimento não pode ser futura. | RN-PRO-043, campo `date` |
+| `CERTIFICATE_PERIOD_INCOMPLETE` | `BusinessRule` | Informe o início e o fim do horário, ou deixe os dois em branco. | RN-PRO-043, campo do horário que faltou (`start_time` ou `end_time`) |
+| `CERTIFICATE_PERIOD_INVALID` | `BusinessRule` | O fim do horário precisa ser depois do início. | RN-PRO-043, campo `end_time` |
+| `CERTIFICATE_LEAVE_DAYS_INVALID` | `BusinessRule` | Os dias de afastamento vão de 0 a 90. | RN-PRO-043, campo `leave_days` |
+| `CERTIFICATE_PURPOSE_INVALID` | `BusinessRule` | Escolha a finalidade do atestado. | `purpose` fora de `work`, `school` e `other` (RN-PRO-043) |
+| `CERTIFICATE_OTHER_PURPOSE_REQUIRED` | `BusinessRule` | Escreva a finalidade do atestado. | `purpose` = `other` sem texto, campo `other_purpose` |
+| `CERTIFICATE_OTHER_PURPOSE_TOO_LONG` | `BusinessRule` | A finalidade pode ter no máximo 100 caracteres. | RN-PRO-043, campo `other_purpose` |
+| `CERTIFICATE_CID_INVALID` | `BusinessRule` | Informe o CID com uma letra e dois números, como K08 ou K08.1. | CID fora do formato (RN-PRO-043), campo `cid` |
+| `CERTIFICATE_CID_CONSENT_REQUIRED` | `BusinessRule` | Marque que o paciente autorizou a inclusão do CID. | CID sem `cid_consent` (RN-PRO-043, D-085), campo `cid_consent` |
+| `CERTIFICATE_NOT_DRAFT` | `BusinessRule` | Atestado emitido não se altera: anule-o e emita outro. | Alterar, excluir ou emitir de novo um atestado emitido (RN-PRO-046) |
+| `CERTIFICATE_NOT_ISSUED` | `BusinessRule` | O atestado ainda é rascunho: exclua-o. | Anular um rascunho (RN-PRO-046). Ao imprimir: "O atestado ainda é rascunho: emita-o para imprimir." |
+| `CERTIFICATE_ANNULLED` | `BusinessRule` | Este atestado já foi anulado. | Anular de novo (RN-PRO-046). Ao imprimir: "Este atestado foi anulado e não se imprime." |
+| `CERTIFICATE_ISSUE_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado pode emiti-lo. | Emitir atestado de outro profissional (RN-PRO-046, D-085) |
+| `CERTIFICATE_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só o profissional do atestado ou o titular da conta pode anular. | RN-PRO-046, D-085 |
+| `PROFESSIONAL_LICENSE_REQUIRED` | `BusinessRule` | Cadastre o CRO/UF do profissional para emitir o documento. | Emitir sem CRO/UF do profissional (CA-PRO-005, RN-PRO-044). Imprimir solicitação de exame cujo solicitante está sem CRO/UF, ou removido (RN-PRO-022): "Cadastre o CRO/UF do profissional solicitante para imprimir a solicitação." |
+| `PRESCRIPTION_TEMPLATE_NOT_FOUND` | `NotFound` | Modelo de receita não encontrado. | Modelo que não existe, de outra clínica ou já apagado (RN-PRO-040) |
+| `PRESCRIPTION_TEMPLATE_DUPLICATED` | `BusinessRule` | Já existe um modelo de receita com este nome. | Nome igual ao de outro modelo da clínica, sem diferenciar maiúsculas e acentos (RN-PRO-040), campo `name` |
+| `PRESCRIPTION_USE_INVALID` | `BusinessRule` | Escolha uso interno ou externo. | `use` fora de `internal` e `external` (RN-PRO-040), campo `use`; no item da receita, campo `items.{n}.use` (RN-PRO-042) |
+| `PRESCRIPTION_TEXT_REQUIRED` | `BusinessRule` | Informe o nome. | Nome do modelo em branco (RN-PRO-040), campo `name`. No item da receita: "Informe o medicamento.", campo `items.{n}.medication` (RN-PRO-042) |
+| `PRESCRIPTION_TEXT_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | RN-PRO-040, campo `name` |
+| `PRESCRIPTION_TEXT_TOO_LONG` | `BusinessRule` | O texto pode ter no máximo N caracteres. | Nome acima de 150; concentração ou apresentação acima de 250; posologia ou descrição acima de 1.000 (RN-PRO-040, D-085). Na receita: medicamento acima de 150, concentração ou apresentação acima de 250, posologia acima de 1.000 (campos `items.{n}.…`) e orientações gerais acima de 2.000 (`guidance`) (RN-PRO-042) |
+| `PRESCRIPTION_NOT_FOUND` | `NotFound` | Receita não encontrada. | Receita que não existe, de outra clínica, excluída ou de paciente removido (RN-PRO-046) |
+| `PRESCRIPTION_ITEMS_REQUIRED` | `BusinessRule` | Inclua pelo menos um item na receita. | Receita sem itens (RN-PRO-042), campo `items` |
+| `PRESCRIPTION_ITEMS_LIMIT` | `BusinessRule` | Uma receita pode ter no máximo 30 itens. | RN-PRO-042, campo `items` |
+| `PRESCRIPTION_PROFESSIONAL_REQUIRED` | `BusinessRule` | Escolha o profissional da receita. | Quem não é profissional cria a receita sem escolher o profissional (RN-PRO-046), campo `professional_id` |
+| `PRESCRIPTION_PROFESSIONAL_INVALID` | `BusinessRule` | A receita precisa ser de um profissional da clínica. | `professional_id` de quem não é profissional ativo da clínica (RN-PRO-046) |
+| `PRESCRIPTION_NOT_DRAFT` | `BusinessRule` | Receita emitida não se altera: anule-a e emita outra. | Alterar, excluir ou emitir de novo uma receita emitida (RN-PRO-046) |
+| `PRESCRIPTION_NOT_ISSUED` | `BusinessRule` | A receita ainda é rascunho: exclua-a. | Anular um rascunho (RN-PRO-046). Ao imprimir: "A receita ainda é rascunho: emita-a para imprimir." |
+| `PRESCRIPTION_ANNULLED` | `BusinessRule` | Esta receita já foi anulada. | Anular de novo (RN-PRO-046). Ao imprimir: "Esta receita foi anulada e não se imprime." |
+| `PRESCRIPTION_ISSUE_NOT_ALLOWED` | `NotAllowed` | Só o profissional da receita pode emiti-la. | Emitir receita de outro profissional (RN-PRO-046, D-085) |
+| `PRESCRIPTION_ANNUL_NOT_ALLOWED` | `NotAllowed` | Só o profissional da receita ou o titular da conta pode anular. | RN-PRO-046, D-085 |
+
+### Catalog (PRD-005)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PROCEDURE_GROUP_NOT_FOUND` | `NotFound` | Grupo de procedimentos não encontrado. | Grupo que não existe ou é de outra clínica (RN-CAT-001). No procedimento vem como violação, campo `group_id` |
+| `PROCEDURE_GROUP_REQUIRED` | `BusinessRule` | Escolha o grupo. | Procedimento sem grupo, campo `group_id` (RN-CAT-002) |
+| `PROCEDURE_GROUP_DUPLICATED` | `BusinessRule` | Já existe um grupo com este nome. | Nome igual ao de outro grupo da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-001) |
+| `PROCEDURE_GROUP_NOT_EMPTY` | `BusinessRule` | Só é possível excluir um grupo sem procedimentos. Mova ou exclua os procedimentos dele, inclusive os inativos. | Excluir grupo com procedimentos, ativos ou inativos; os excluídos não contam (RN-CAT-017, CA-CAT-006) |
+| `PROCEDURE_NOT_FOUND` | `NotFound` | Procedimento não encontrado. | Procedimento que não existe, foi excluído ou é de outra clínica (RN-CAT-016) |
+| `PROCEDURE_NAME_TAKEN` | `BusinessRule` | Já existe um procedimento com este nome. | Nome igual ao de outro procedimento não excluído da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-002) |
+| `PROCEDURE_CODE_TAKEN` | `BusinessRule` | Já existe um procedimento com este código. | Código igual ao de outro procedimento não excluído da clínica, sem diferenciar maiúsculas, campo `code` (RN-CAT-002) |
+| `PROCEDURE_CODE_TOO_LONG` | `BusinessRule` | O código pode ter no máximo 20 caracteres. | Campo `code` (RN-CAT-002) |
+| `TUSS_CODE_INVALID` | `BusinessRule` | O código TUSS tem só números, até 10 dígitos. | Campo `tuss_code` (RN-CAT-002, D-048) |
+| `PRICE_TABLE_NOT_FOUND` | `NotFound` | Tabela de preço não encontrada. | Tabela que não existe ou é de outra clínica (RN-CAT-013) |
+| `PRICE_TABLE_DUPLICATED` | `BusinessRule` | Já existe uma tabela de preço com este nome. | Nome igual ao de outra tabela da clínica, sem diferenciar maiúsculas e acentos, campo `name` (RN-CAT-013) |
+| `PRICE_TABLE_IN_USE` | `BusinessRule` | Esta tabela é usada por pacientes. Inative-a em vez de excluir. | Excluir tabela que algum paciente tem, mesmo excluído (RN-CAT-014, CA-CAT-007) |
+| `PRICE_TABLE_PROTECTED` | `BusinessRule` | A tabela Particular não pode ser inativada nem excluída. Ela pode ser renomeada. | RN-CAT-013, CA-CAT-001 |
+| `PRICE_INVALID` | `BusinessRule` | O preço vai de R$ 0,00 a R$ 9.999.999,99. | Preço negativo ou acima do limite, campo `price_cents` ou `items.N.after_cents` (RN-CAT-004) |
+| `ADJUSTMENT_PERCENT_INVALID` | `BusinessRule` | Informe um percentual de −50% a +100%, com até duas casas decimais. | Campo `percent` do reajuste (RN-CAT-018) |
+| `ADJUSTMENT_EMPTY` | `BusinessRule` | Nenhum procedimento com preço nesta tabela para reajustar. | Prévia sem procedimento com preço na seleção; na confirmação, `items` vazio (RN-CAT-018) |
+| `ADJUSTMENT_TOO_MANY_ITEMS` | `BusinessRule` | Um reajuste pode ter no máximo 2.000 procedimentos. | Campo `items` (T-262) |
+| `ADJUSTMENT_ITEM_DUPLICATED` | `BusinessRule` | Este procedimento aparece mais de uma vez no reajuste. | Campo `items.N.procedure_id` (RN-CAT-018) |
+| `ADJUSTMENT_STALE` | `Conflict` | Algum preço mudou desde a prévia. Gere uma nova prévia. | Na confirmação, o preço de uma linha não é mais o da prévia, ou o procedimento perdeu o preço ou foi excluído; nada é gravado (RN-CAT-018) |
+| `CATALOG_NAME_REQUIRED`, `CATALOG_NAME_TOO_SHORT`, `CATALOG_NAME_TOO_LONG` | `BusinessRule` | Os mesmos do prontuário, com os limites do Catalog | Grupo e tabela de 3 a 100 caracteres; procedimento de 5 a 150, campo `name` (RN-CAT-001, 002, 013) |
+
+### TreatmentPlans (PRD-006)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PLAN_NOT_FOUND` | `NotFound` | Plano não encontrado. | Plano que não existe, de outra clínica, descartado ou de paciente removido (RN-PLA-001, RN-PLA-040) |
+| `PLAN_NOT_DRAFT` | `BusinessRule` | Este orçamento já foi recusado ou descartado e não muda mais. | Alterar, recusar ou descartar orçamento recusado (RN-PLA-020, RN-PLA-024) |
+| `PLAN_RESPONSIBLE_REQUIRED` | `BusinessRule` | Escolha o profissional responsável pelo plano. | Quem não é profissional cria plano sem escolher o responsável (RN-PLA-002), campo `responsible_id` |
+| `PLAN_RESPONSIBLE_INVALID` | `BusinessRule` | O responsável precisa ser um profissional ativo da clínica. | `responsible_id` de quem não é profissional ativo (RN-PLA-001) |
+| `PLAN_PRICE_TABLE_REQUIRED` | `BusinessRule` | Escolha a tabela de preço do plano. | Clínica sem tabela Particular e plano sem tabela (RN-PLA-003), campo `price_table_id` |
+| `PLAN_PRICE_TABLE_INVALID` | `BusinessRule` | Escolha uma tabela de preço ativa da clínica. | Tabela inativa, de outra clínica ou inexistente; o rascunho mantém a sua, mesmo inativada depois (RN-PLA-003, RN-PLA-015) |
+| `PLAN_DATE_INVALID` | `BusinessRule` | Data inválida. | Campo `plan_date` fora de `AAAA-MM-DD` (RN-PLA-004) |
+| `PLAN_VALIDITY_INVALID` | `BusinessRule` | A validade vai de 1 a 365 dias. | Campo `validity_days` (RN-PLA-022, T-272) |
+| `PLAN_ITEMS_LIMIT` | `BusinessRule` | Um plano pode ter no máximo 100 itens. | Campo `items` (T-272) |
+| `PLAN_ITEM_PROCEDURE_REQUIRED` | `BusinessRule` | Escolha o procedimento. | Item novo sem `procedure_id` (RN-PLA-010), campo `items.N.procedure_id` |
+| `PLAN_ITEM_PROCEDURE_INVALID` | `BusinessRule` | Este procedimento não está ativo ou não tem preço na tabela do plano. | Item novo de procedimento inativo, excluído, sem preço na tabela ou de outra clínica (RN-PLA-003, RN-CAT-015) |
+| `PLAN_ITEM_NOT_FOUND` | `BusinessRule` | Este item não está mais no plano. Recarregue a página. | `items.N.id` que não é item do plano (T-271) |
+| `PLAN_ITEM_REPEATED` | `BusinessRule` | Este item aparece duas vezes no plano. | O mesmo `items.N.id` duas vezes (T-271) |
+| `PLAN_ITEM_QUANTITY_INVALID` | `BusinessRule` | A quantidade vai de 1 a 99. | Campo `items.N.quantity` (RN-PLA-011) |
+| `PLAN_ITEM_PRICE_INVALID` | `BusinessRule` | O valor vai de R$ 0,00 a R$ 9.999.999,99. | Campo `items.N.unit_price_cents` (RN-PLA-011) |
+| `TOOTH_INVALID` | `BusinessRule` | Dente, região ou face inválidos. | Dente fora da numeração FDI, região desconhecida, dentes e região juntos, face inválida ou sem dente; campos `items.N.teeth`, `items.N.region` e `items.N.faces` (RN-PLA-013, CA-PLA-004, T-270) |
+| `DISCOUNT_INVALID` | `BusinessRule` | Escolha o desconto em R$ ou em %. / O desconto vai de 0% a 100%. | Campos `discount.kind` e `discount.value` (RN-PLA-012) |
+| `DISCOUNT_EXCEEDS_SUBTOTAL` | `BusinessRule` | O desconto não pode ser maior que a soma dos itens. | Campo `discount.value` (RN-PLA-012) |
 
 ### IdentityAccess (PRD-001)
 

@@ -6,6 +6,9 @@ import { useApi } from '../api';
 import { UF_CODES } from '../brazil';
 import { CURRENT_USER_KEY } from '../currentUser';
 import { fieldErrors, NETWORK_ERROR } from '../forms';
+import { ClinicLogoCard } from './ClinicLogoCard';
+import { DocumentPaperCard } from './DocumentPaperCard';
+import { ReadingColumn } from './pages';
 import { SelectField } from './userParts';
 
 /** Child path under /configuracoes (RN-IAM-007). */
@@ -117,7 +120,7 @@ function Contractor({ contractor }: { contractor: ClinicData['contractor'] }) {
   );
 }
 
-function ClinicForm({ clinic, justSaved, onSaved }: { clinic: ClinicData; justSaved: boolean; onSaved: () => Promise<void> }) {
+function ClinicForm({ clinic, justSaved, onSaved, onLogoChanged }: { clinic: ClinicData; justSaved: boolean; onSaved: () => Promise<void>; onLogoChanged: () => Promise<void> }) {
   const api = useApi();
   const saved = draftOf(clinic);
   const [draft, setDraft] = useState<Draft>(saved);
@@ -203,6 +206,8 @@ function ClinicForm({ clinic, justSaved, onSaved }: { clinic: ClinicData; justSa
         </div>
       </Card>
 
+      <ClinicLogoCard logo={clinic.logo} tradeName={clinic.trade_name} editable={!readOnly} onChanged={onLogoChanged} />
+
       <Card aria-labelledby="dc-endereco" className="flex flex-col gap-4 px-[22px] py-5">
         <SectionHead
           id="dc-endereco"
@@ -278,6 +283,8 @@ function ClinicForm({ clinic, justSaved, onSaved }: { clinic: ClinicData; justSa
         </div>
       </Card>
 
+      <DocumentPaperCard paperSize={clinic.document_settings.paper_size} editable={!readOnly} hasLogo={clinic.logo !== null} tradeName={clinic.trade_name} onChanged={onLogoChanged} />
+
       <Contractor contractor={clinic.contractor} />
 
       {failure ? <ErrorBox title={failure} /> : null}
@@ -331,7 +338,7 @@ export function ClinicDataPage() {
   };
 
   return (
-    <>
+    <ReadingColumn>
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[30px] font-bold leading-tight tracking-[-0.02em]">Dados da clínica</h1>
         <span className="text-sm text-text-muted">Aparecem no topo da aplicação e nos documentos entregues aos pacientes.</span>
@@ -346,9 +353,9 @@ export function ClinicDataPage() {
       ) : (
         <>
           {clinic.data.editable ? null : <Notice tone="neutral">Só o titular da conta altera estes dados. Você pode consultá-los.</Notice>}
-          <ClinicForm key={version} clinic={clinic.data} justSaved={justSaved} onSaved={onSaved} />
+          <ClinicForm key={version} clinic={clinic.data} justSaved={justSaved} onSaved={onSaved} onLogoChanged={() => queryClient.invalidateQueries({ queryKey: CLINIC_KEY })} />
         </>
       )}
-    </>
+    </ReadingColumn>
   );
 }

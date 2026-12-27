@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OdontoApp\TreatmentPlans\Infrastructure;
+
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use OdontoApp\IdentityAccess\Contracts\Authorization\ResourceRules;
+use OdontoApp\TreatmentPlans\Application\Authorization\ResponsibleRule;
+use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlanRepository;
+use OdontoApp\TreatmentPlans\Infrastructure\Persistence\PostgresTreatmentPlanRepository;
+
+/** Wiring of the TreatmentPlans module (ADR-0001 §8). */
+final class TreatmentPlansServiceProvider extends ServiceProvider
+{
+    /** @var array<class-string, class-string> */
+    public array $singletons = [
+        TreatmentPlanRepository::class => PostgresTreatmentPlanRepository::class,
+    ];
+
+    public function boot(): void
+    {
+        $this->app->make(ResourceRules::class)->register(new ResponsibleRule);
+
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('api')->prefix('api/v1')->group(__DIR__.'/../Interfaces/Http/routes.php');
+        }
+    }
+}

@@ -13,6 +13,7 @@ use stdClass;
  * The list of accounts in one SQL text with every filter optional, through
  * bindings only (S-03): each account sums its installments and its payments
  * not reversed (RN-FIN-013, RN-FIN-014, RN-FIN-021) under RLS (ADR-0004).
+ * A period of due dates keeps the accounts with something still to pay in it.
  * The account of a cancelled plan leaves the list, like a removed patient's
  * (RN-PLA-040, T-291).
  */
@@ -54,11 +55,6 @@ final readonly class PostgresAccountsList implements AccountsList
                 AND (CAST(? AS uuid) IS NULL OR a.price_table_id = CAST(? AS uuid))
                 AND (CAST(? AS uuid) IS NULL OR a.responsible_id = CAST(? AS uuid))
                 AND (CAST(? AS boolean) IS NOT TRUE OR a.patient_id = ANY(CAST(? AS uuid[])) OR a.plan_id = ANY(CAST(? AS uuid[])))
-                AND (CAST(? AS text) IS DISTINCT FROM 'due' OR EXISTS (
-                    SELECT 1 FROM receivables.installments d
-                    WHERE d.plan_id = a.plan_id
-                        AND (CAST(? AS date) IS NULL OR d.due_date >= CAST(? AS date))
-                        AND (CAST(? AS date) IS NULL OR d.due_date <= CAST(? AS date))))
                 AND (CAST(? AS text) IS DISTINCT FROM 'paid' OR EXISTS (
                     SELECT 1 FROM receivables.payments q
                     JOIN receivables.installments qi ON qi.installment_id = q.installment_id
@@ -66,6 +62,9 @@ final readonly class PostgresAccountsList implements AccountsList
                         AND (CAST(? AS date) IS NULL OR q.paid_on >= CAST(? AS date))
                         AND (CAST(? AS date) IS NULL OR q.paid_on <= CAST(? AS date))))
             GROUP BY a.plan_id
+            HAVING CAST(? AS text) IS DISTINCT FROM 'due' OR COUNT(*) FILTER (WHERE l.balance > 0
+                AND (CAST(? AS date) IS NULL OR l.due_date >= CAST(? AS date))
+                AND (CAST(? AS date) IS NULL OR l.due_date <= CAST(? AS date))) > 0
         ), filtered AS (
             SELECT * FROM accounts
             WHERE CAST(? AS text) IS NULL

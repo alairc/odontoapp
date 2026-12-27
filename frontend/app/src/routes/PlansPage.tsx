@@ -236,7 +236,7 @@ function FilterCard({ filters, onChange, today, errors }: { filters: ListFilters
           </>
         ) : null}
         <span className="flex-[1_1_220px] text-[12.5px] leading-snug text-text-muted">
-          {filters.dateOf === 'paid' ? 'Mostra os planos com pagamento recebido no período, e o total recebido.' : 'Mostra os planos com alguma parcela que vence no período, paga ou não, e quanto falta pagar delas.'}
+          {filters.dateOf === 'paid' ? 'Mostra os planos com pagamento recebido no período, e o total recebido.' : 'Mostra os planos com parcela em aberto que vence no período, inclusive as já vencidas, e quanto falta pagar.'}
         </span>
       </div>
       {applied.length > 0 ? (

@@ -198,6 +198,9 @@ test('RN-PLA-014: only an approved plan has execution; an unknown item answers 4
         ->assertNotFound()->assertJsonPath('code', 'PLAN_ITEM_NOT_FOUND');
     ($this->perform)([...$plan, 'version' => 1], 0)->assertConflict()->assertJsonPath('code', 'VERSION_CONFLICT');
     ($this->close)([...$plan, 'version' => 1], 'Paciente mudou de cidade')->assertConflict()->assertJsonPath('code', 'VERSION_CONFLICT');
+
+    $plan = ($this->perform)($plan, 0)->assertCreated()->json('data');
+    ($this->undo)([...$plan, 'version' => 1], $plan['items'][0]['executions'][0]['id'])->assertConflict()->assertJsonPath('code', 'VERSION_CONFLICT');
 });
 
 test('RN-PLA-027: closing the treatment needs a reason, cancels the pending items keeping the value and the installments, and concludes the plan', function (): void {

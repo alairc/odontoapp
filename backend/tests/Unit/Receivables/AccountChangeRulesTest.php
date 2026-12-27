@@ -87,6 +87,15 @@ test('RN-PLA-033: the same value changes nothing; a zero installment keeps its p
     expect([$last->number, $last->line->amount->cents, $last->line->dueDate->format('Y-m-d'), $last->line->method])->toBe([4, 1, '2027-05-10', PaymentMethod::Pix]);
 });
 
+test('RN-PLA-033: an increase is spread over the open installments with the leftover cents on the first; a decrease comes from the last one', function (): void {
+    $this->account->amend(new Money(10003), null, null, $this->newId);
+    expect(($this->lines)())->toBe([[1, 4000, 4000, 'paid'], [2, 3002, 0, 'open'], [3, 3001, 0, 'open']]);
+
+    $this->account->amend(new Money(6503), null, null, $this->newId);
+    expect(($this->lines)())->toBe([[1, 4000, 4000, 'paid'], [2, 2503, 0, 'open'], [3, 0, 0, 'cancelled']])
+        ->and($this->account->openAmount()->cents)->toBe(2503);
+});
+
 test('RN-PLA-040: the cancellation cancels what is not settled, once, and then no payment, reversal or new due date changes the account', function (): void {
     ($this->pay)(2, 1000);
     $cancelled = $this->account->cancel(new AccountCancellation(($this->day)('2026-12-24'), $this->by, new Money(5000), Money::zero()));

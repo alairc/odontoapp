@@ -86,6 +86,7 @@ export function ActionDialog({
   subtitle,
   text,
   action,
+  back = 'Voltar',
   danger = false,
   disabled = false,
   run,
@@ -96,6 +97,7 @@ export function ActionDialog({
   subtitle?: string;
   text?: ReactNode;
   action: string;
+  back?: string;
   danger?: boolean;
   disabled?: boolean;
   run: () => Promise<void>;
@@ -114,7 +116,7 @@ export function ActionDialog({
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Voltar
+            {back}
           </Button>
           <Button variant={danger ? 'danger' : 'primary'} busy={mutation.isPending} disabled={disabled} onClick={() => mutation.mutate()}>
             {action}

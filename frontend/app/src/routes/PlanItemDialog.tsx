@@ -28,7 +28,19 @@ type Place = 'none' | 'teeth' | 'region';
  * and copies its name and price, both editable here; the place is teeth (FDI)
  * with faces, a region, or none. Every broken field shows at once.
  */
-export function PlanItemDialog({ tableId, item, onSave, onClose }: { tableId: string; item: PlanItemDraft | null; onSave: (item: Omit<PlanItemDraft, 'key'>) => void; onClose: () => void }) {
+export function PlanItemDialog({
+  tableId,
+  item,
+  addLabel = 'Adicionar ao orçamento',
+  onSave,
+  onClose,
+}: {
+  tableId: string;
+  item: PlanItemDraft | null;
+  addLabel?: string;
+  onSave: (item: Omit<PlanItemDraft, 'key'>) => void;
+  onClose: () => void;
+}) {
   const id = useId();
   const procedures = useProcedures(tableId);
   const offered = (procedures.data ?? []).filter((procedure) => procedure.active && procedure.price_cents !== null && procedure.price_cents !== undefined);
@@ -89,7 +101,7 @@ export function PlanItemDialog({ tableId, item, onSave, onClose }: { tableId: st
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button onClick={submit}>{item === null ? 'Adicionar ao orçamento' : 'Salvar procedimento'}</Button>
+          <Button onClick={submit}>{item === null ? addLabel : 'Salvar procedimento'}</Button>
         </>
       }
     >

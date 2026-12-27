@@ -1096,6 +1096,43 @@ export interface PlanAccount {
   installments: PlanInstallment[];
 }
 
+/** An installment before or after an amendment (RN-PLA-033): paid ones never change. */
+export interface AmendedInstallment {
+  number: number;
+  amount_cents: number;
+  due_date: string;
+  payment_method: PaymentMethod;
+  paid_cents: number;
+  status: InstallmentStatus;
+}
+
+/** POST amendment-preview: the value and the installments before and after, nothing saved (RN-PLA-033, T-292). */
+export interface AmendmentPreview {
+  previous_total_cents: number;
+  total_cents: number;
+  paid_cents: number;
+  installments_before: AmendedInstallment[];
+  installments_after: AmendedInstallment[];
+}
+
+/** The whole list of items of the amended plan (T-292), and the new installment when every one is paid. */
+export interface PlanAmendmentRequest {
+  version: number;
+  items: TreatmentPlanItemInput[];
+  new_installment?: { due_date: string | null; payment_method: PaymentMethod | null } | null;
+}
+
+/** POST cancellation (RN-PLA-040, 041): what was paid splits into refund and retention. */
+export interface PlanCancellationRequest {
+  version: number;
+  reason: string | null;
+  refund_cents: number;
+  refunded_on: string | null;
+  refund_method: PaymentMethod | null;
+  retained_cents: number;
+  retention_reason: string | null;
+}
+
 /** GET patients/{patient}/receivables: what the patient owes, plan by plan (TP-3; overdue as RN-FIN-020). */
 export interface PatientReceivables {
   patient_id: string;
@@ -1195,6 +1232,8 @@ type ProposalQuery = { installments_count?: number; first_due_date?: string; pay
 type ProposalParams = { query?: ProposalQuery; header?: never; path: { plan: string }; cookie?: never };
 type InstallmentPath = PathParams<{ plan: string; installment: string }>;
 type PaymentPath = PathParams<{ plan: string; payment: string }>;
+type PlanItemPath = PathParams<{ plan: string; item: string }>;
+type ExecutionPath = PathParams<{ plan: string; execution: string }>;
 /** A PDF answer (ADR-0008): read it with parseAs: 'blob'. */
 type Pdf = { headers: Record<string, unknown>; content: { 'application/pdf': Blob } };
 type FilePath = PathParams<{ file: string }>;
@@ -1493,6 +1532,15 @@ export interface ApiPaths {
   '/treatment-plans/{plan}/payments/{payment}/reversal': { parameters: PaymentPath; post: Send<{ reason: string | null }, { 200: Json<{ data: PlanAccount }> }, PaymentPath> };
   '/treatment-plans/{plan}/payments/{payment}/receipt': { parameters: PaymentPath; get: Get<{ 200: Pdf }, PaymentPath> };
   '/patients/{patient}/receivables': { parameters: PatientPath; get: Get<{ 200: Json<{ data: PatientReceivables }> }, PatientPath> };
+  '/treatment-plans/{plan}/items/{item}/executions': {
+    parameters: PlanItemPath;
+    post: Send<{ version: number; performed_on: string | null; professional_id: string | null }, { 201: Json<{ data: TreatmentPlan }> }, PlanItemPath>;
+  };
+  '/treatment-plans/{plan}/executions/{execution}': { parameters: ExecutionPath; delete: Send<{ version: number }, { 200: Json<{ data: TreatmentPlan }> }, ExecutionPath> };
+  '/treatment-plans/{plan}/closure': { parameters: PlanPath; post: Send<{ version: number; reason: string | null }, { 200: Json<{ data: TreatmentPlan }> }, PlanPath> };
+  '/treatment-plans/{plan}/cancellation': { parameters: PlanPath; post: Send<PlanCancellationRequest, { 200: Json<{ data: TreatmentPlan }> }, PlanPath> };
+  '/treatment-plans/{plan}/amendment-preview': { parameters: PlanPath; post: Send<PlanAmendmentRequest, { 200: Json<{ data: AmendmentPreview }> }, PlanPath> };
+  '/treatment-plans/{plan}/amendments': { parameters: PlanPath; post: Send<PlanAmendmentRequest, { 201: Json<{ data: TreatmentPlan }> }, PlanPath> };
 }
 
 /** Helpers kept for the next routes (requests with body and path parameters). */

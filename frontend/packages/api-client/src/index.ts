@@ -131,4 +131,8 @@ export type {
   PlanInstallment,
   PlanAccount,
   PatientReceivables,
+  AmendedInstallment,
+  AmendmentPreview,
+  PlanAmendmentRequest,
+  PlanCancellationRequest,
 } from './paths';

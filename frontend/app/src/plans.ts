@@ -171,9 +171,10 @@ export const ACCOUNT_POLL_MS = 1500;
  * The account of an approved plan (TP-2, TP-3). The installments are written
  * by Receivables when the approval event arrives, so right after approving
  * the answer may be PLAN_INSTALLMENTS_NOT_FOUND: that is null, asked again
- * until the account opens.
+ * until the account opens. An amendment or a cancellation reaches the account
+ * the same way, so it is asked again until it follows the plan (T-310).
  */
-export function usePlanAccount(planId: string, enabled: boolean) {
+export function usePlanAccount(planId: string, enabled: boolean, expected?: { total_cents: number; cancelled: boolean }) {
   const api = useApi();
 
   return useQuery({
@@ -190,8 +191,13 @@ export function usePlanAccount(planId: string, enabled: boolean) {
         throw error;
       }
     },
-    refetchInterval: (query) => (query.state.data === null ? ACCOUNT_POLL_MS : false),
+    refetchInterval: (query) => (query.state.data === null || (query.state.data !== undefined && expected !== undefined && !accountFollows(query.state.data, expected)) ? ACCOUNT_POLL_MS : false),
   });
+}
+
+/** Whether the account already shows the plan's value and cancellation (T-292, T-291). */
+export function accountFollows(account: PlanAccount, expected: { total_cents: number; cancelled: boolean }): boolean {
+  return account.total_cents === expected.total_cents && (account.cancellation !== null) === expected.cancelled;
 }
 
 /** What the patient owes, plan by plan (TP-3). */

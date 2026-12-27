@@ -1143,6 +1143,51 @@ export interface PatientReceivables {
   plans: { plan_id: string; number: string; approved_on: string; total_cents: number; paid_cents: number; open_cents: number; overdue_cents: number; settled: boolean; cancelled: boolean }[];
 }
 
+export type PlanAccountStatus = 'open' | 'settled' | 'overdue';
+
+/** The filters of GET plan-accounts, always applied together (RN-FIN-023, D-052); dates without `period` mean the due date. */
+export interface PlanAccountFilters {
+  status?: PlanAccountStatus;
+  period?: 'due' | 'paid';
+  from?: string;
+  to?: string;
+  patient_id?: string;
+  number?: string;
+  price_table_id?: string;
+  responsible_id?: string;
+  q?: string;
+  page?: number;
+}
+
+/** An approved plan in the list of accounts to receive; `received_cents` only with a period of payments (T-288). */
+export interface PlanAccountSummary {
+  plan_id: string;
+  number: string;
+  patient: { id: string; name: string | null };
+  responsible: { id: string; name: string | null };
+  price_table: { id: string; name: string | null };
+  approved_on: string;
+  total_cents: number;
+  paid_cents: number;
+  open_cents: number;
+  overdue_cents: number;
+  received_cents: number | null;
+  settled: boolean;
+  overdue: boolean;
+  /** The earliest due date with a balance: of an overdue account, since when it is late. */
+  next_due_date: string | null;
+  installments_count: number;
+  paid_installments: number;
+}
+
+/** GET plan-accounts (TP-3b): `counts` ignores the situation, `totals` follows every filter. */
+export interface PlanAccountPage {
+  data: PlanAccountSummary[];
+  counts: { all: number; open: number; settled: number; overdue: number };
+  totals: { count: number; total_cents: number; paid_cents: number; open_cents: number; overdue_cents: number; received_cents: number | null };
+  meta: { page: number; per_page: number; pages: number };
+}
+
 /** An item to save (T-271): an existing one by id, a new one by procedure_id; omitted values stay. */
 export interface TreatmentPlanItemInput {
   id?: string;
@@ -1458,6 +1503,7 @@ export interface ApiPaths {
     parameters: NoParams;
     post: Send<AnamnesisInput & { token: string }, { 201: Json<{ data: { first_name: string; clinic_name: string } }> }>;
   };
+  '/plan-accounts': { parameters: QueryParams<PlanAccountFilters>; get: Get<{ 200: Json<PlanAccountPage> }, QueryParams<PlanAccountFilters>> };
   '/patients/{patient}/treatment-plans': {
     parameters: PatientPath;
     get: Get<{ 200: Json<{ data: TreatmentPlan[] }> }, PatientPath>;

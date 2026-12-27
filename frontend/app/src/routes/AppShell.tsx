@@ -1,15 +1,18 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { initials, roleLabel, useCurrentUser, useLogout } from '../currentUser';
+import { useMyPermissions } from '../patients';
+import { PLANS_VIEW } from '../plans';
 import { Brand, Icon } from './brand';
 import { GlobalSearch, useSearchShortcut } from './GlobalSearch';
 
 
 /**
- * Items of the sidebar. Only what exists: the other modules (Painel, Planos,
- * Relatórios) enter with their screens.
+ * Items of the sidebar. Only what exists: the other modules (Painel,
+ * Relatórios) enter with their screens. An item with `permission` shows only
+ * for whoever has the key (RN-PLA-005); the server still decides.
  */
-export const NAV_ITEMS = [
+export const NAV_ITEMS: readonly { label: string; to: '/agenda' | '/pacientes' | '/planos' | '/configuracoes/usuarios'; section: string; icon: string; permission?: string }[] = [
   {
     label: 'Agenda',
     to: '/agenda',
@@ -23,18 +26,26 @@ export const NAV_ITEMS = [
     icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M17 11a3 3 0 1 0 0-6M22 21c0-3-1.8-5.4-4.5-6.4',
   },
   {
+    label: 'Planos',
+    to: '/planos',
+    section: '/planos',
+    icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',
+    permission: PLANS_VIEW,
+  },
+  {
     label: 'Configurações',
     to: '/configuracoes/usuarios',
     section: '/configuracoes',
     icon: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4',
   },
-] as const;
+];
 
 /** Sidebar on the gradient; up to 800 px it is a drawer opened from the top bar. */
 const SEARCH_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 
 function Sidebar({ id, open, onClose, onSearch }: { id: string; open: boolean; onClose: () => void; onSearch: () => void }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const keys = useMyPermissions().data ?? [];
 
   return (
     <nav
@@ -71,7 +82,7 @@ function Sidebar({ id, open, onClose, onSearch }: { id: string; open: boolean; o
         </kbd>
       </button>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.filter((item) => item.permission === undefined || keys.includes(item.permission)).map((item) => {
           const current = pathname.startsWith(item.section);
 
           return (

@@ -42,6 +42,14 @@ describe('D-050: application shell', () => {
     }
   });
 
+  it('RN-PLA-005: "Planos" enters the sidebar only for whoever has plans.view', async () => {
+    renderApp('/configuracoes/clinica', { 'GET /me': meResponse(MARIA), 'GET /me/permissions': () => Response.json({ data: ['plans.view'] }) });
+
+    const nav = await screen.findByRole('navigation', { name: 'Menu principal' });
+    expect(await within(nav).findByRole('link', { name: 'Planos' })).toHaveAttribute('href', '/planos');
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Agenda', 'Pacientes', 'Planos', 'Configurações']);
+  });
+
   it('D-050: the settings tabs are Usuários and Dados da clínica, and switch the screen', async () => {
     renderApp('/configuracoes/usuarios', { 'GET /me': meResponse(MARIA) });
 

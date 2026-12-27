@@ -108,4 +108,12 @@ export type {
   WaitlistStatus,
   WorkingHoursGrid,
   WorkingHoursInput,
+  PlanDiscount,
+  PlanFace,
+  PlanRegion,
+  TreatmentPlan,
+  TreatmentPlanInput,
+  TreatmentPlanItem,
+  TreatmentPlanItemInput,
+  TreatmentPlanStatus,
 } from './paths';

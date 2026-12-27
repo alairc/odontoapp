@@ -24,14 +24,15 @@ use OdontoApp\TreatmentPlans\Contracts\PlanItemSearch;
  * The list of plans and accounts to receive, with plans.view (RN-PLA-005,
  * RN-FIN-023, D-052): filters always applied together; the situation cards
  * count what passes the other filters, and the totals what passes all of
- * them; with a period of payments, the total received in it. The text
+ * them; with a period of payments, the total received in it, and with one of
+ * due dates, what is still to pay of the installments due in it. The text
  * searches the patient's name and the plan's procedures, through their
  * modules (rule 1).
  *
  * @phpstan-import-type SituationCounts from AccountsList
  *
- * @phpstan-type AccountItemData array{plan_id: string, number: string, patient: array{id: string, name: string|null}, responsible: array{id: string, name: string|null}, price_table: array{id: string, name: string|null}, approved_on: string, total_cents: int, paid_cents: int, open_cents: int, overdue_cents: int, received_cents: int|null, settled: bool, overdue: bool, next_due_date: string|null, installments_count: int, paid_installments: int}
- * @phpstan-type AccountTotalsData array{count: int, total_cents: int, paid_cents: int, open_cents: int, overdue_cents: int, received_cents: int|null}
+ * @phpstan-type AccountItemData array{plan_id: string, number: string, patient: array{id: string, name: string|null}, responsible: array{id: string, name: string|null}, price_table: array{id: string, name: string|null}, approved_on: string, total_cents: int, paid_cents: int, open_cents: int, overdue_cents: int, overdue_installments: int, due_cents: int|null, received_cents: int|null, settled: bool, settled_on: string|null, overdue: bool, next_due_date: string|null, installments_count: int, paid_installments: int}
+ * @phpstan-type AccountTotalsData array{count: int, total_cents: int, paid_cents: int, open_cents: int, overdue_cents: int, due_cents: int|null, received_cents: int|null}
  * @phpstan-type AccountListData array{data: list<AccountItemData>, counts: SituationCounts, totals: AccountTotalsData, meta: array{page: int, per_page: int, pages: int}}
  */
 #[RequiresPermission(PlansPermissions::PLANS_VIEW)]
@@ -121,6 +122,7 @@ final readonly class ListAccounts
             $tables[$tableId] = $this->tables->table(new Uuid($tableId))['name'] ?? null;
         }
 
+        $duePeriod = $period === 'due';
         $paidPeriod = $period === 'paid';
 
         return [
@@ -135,15 +137,22 @@ final readonly class ListAccounts
                 'paid_cents' => $row['paid_cents'],
                 'open_cents' => $row['open_cents'],
                 'overdue_cents' => $row['overdue_cents'],
+                'overdue_installments' => $row['overdue_installments'],
+                'due_cents' => $duePeriod ? $row['due_cents'] : null,
                 'received_cents' => $paidPeriod ? $row['received_cents'] : null,
                 'settled' => $row['open_cents'] <= 0,
+                'settled_on' => $row['open_cents'] <= 0 ? $row['last_paid_on'] : null,
                 'overdue' => $row['overdue_cents'] > 0,
                 'next_due_date' => $row['next_due_date'],
                 'installments_count' => $row['installments_count'],
                 'paid_installments' => $row['paid_installments'],
             ], $rows),
             'counts' => $found['counts'],
-            'totals' => [...$found['totals'], 'received_cents' => $paidPeriod ? $found['totals']['received_cents'] : null],
+            'totals' => [
+                ...$found['totals'],
+                'due_cents' => $duePeriod ? $found['totals']['due_cents'] : null,
+                'received_cents' => $paidPeriod ? $found['totals']['received_cents'] : null,
+            ],
             'meta' => [
                 'page' => $filters->page,
                 'per_page' => self::PER_PAGE,

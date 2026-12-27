@@ -925,8 +925,12 @@ export interface RemovedProfessionalAppointments {
   appointments: FoundAppointment[];
 }
 
-/** Situation of a treatment plan (RN-PLA-020, 024, 040): discarded plans never come back. */
-export type TreatmentPlanStatus = 'draft' | 'refused';
+/** Situation of a treatment plan (RN-PLA-020, 021, 024, 027, 040): discarded plans never come back. */
+export type TreatmentPlanStatus = 'draft' | 'refused' | 'approved' | 'concluded' | 'cancelled';
+/** Clinical situation of an item (RN-PLA-030): done when every unit is, cancelled by an amendment. */
+export type TreatmentPlanItemStatus = 'pending' | 'done' | 'cancelled';
+/** Payment methods, in the order of the screen (RN-FIN-005). */
+export type PaymentMethod = 'cash' | 'credit_card' | 'debit_card' | 'pix' | 'transfer' | 'boleto' | 'check';
 /** Region of a plan item (RN-PLA-013): arches, sextants or the whole mouth. */
 export type PlanRegion = 'upper_arch' | 'lower_arch' | 'sextant_1' | 'sextant_2' | 'sextant_3' | 'sextant_4' | 'sextant_5' | 'sextant_6' | 'whole_mouth';
 /** Faces of a tooth (RN-PLA-013, T-270): O stands for O/I and L for L/P. */
@@ -948,9 +952,28 @@ export interface TreatmentPlanItem {
   teeth: number[];
   region: PlanRegion | null;
   faces: PlanFace[];
+  status: TreatmentPlanItemStatus;
+  done_units: number;
+  cancellation: { by: string; by_name: string | null; at: string; keeps_value: boolean } | null;
+  executions: PlanItemExecution[];
 }
 
-/** A treatment plan of a patient, while a quote (TP-1, PRD-006 §2). */
+/** A unit done of an item (RN-PLA-030, 031): undoing keeps the record. */
+export interface PlanItemExecution {
+  id: string;
+  performed_on: string;
+  professional_id: string;
+  professional_name: string | null;
+  recorded_by: string;
+  recorded_by_name: string | null;
+  recorded_at: string;
+  undone: boolean;
+  undone_by: string | null;
+  undone_by_name: string | null;
+  undone_at: string | null;
+}
+
+/** A treatment plan of a patient (PRD-006 §2): a quote, then approved, concluded or cancelled. */
 export interface TreatmentPlan {
   id: string;
   number: string;
@@ -971,13 +994,116 @@ export interface TreatmentPlan {
   total_cents: number;
   items: TreatmentPlanItem[];
   refusal: { reason: string | null; by: string; by_name: string | null; at: string } | null;
+  approval: { by: string; by_name: string | null; at: string; payment_method: PaymentMethod; installments_count: number; down_payment: boolean } | null;
+  conclusion: { reason: string | null; by: string; by_name: string | null; at: string } | null;
+  cancellation: {
+    reason: string | null;
+    by: string;
+    by_name: string | null;
+    at: string;
+    refund_cents: number;
+    refunded_on: string | null;
+    refund_method: PaymentMethod | null;
+    retained_cents: number;
+    retention_reason: string | null;
+  } | null;
   created_by: string;
   created_by_name: string | null;
   created_at: string;
   updated_at: string;
   may_edit: boolean;
   may_discard: boolean;
+  may_execute: boolean;
+  may_close: boolean;
+  may_cancel: boolean;
+  may_amend: boolean;
   version: number;
+}
+
+/** An installment proposed or confirmed (RN-FIN-001 to 005). */
+export interface InstallmentTerms {
+  number: number;
+  amount_cents: number;
+  due_date: string;
+  payment_method: PaymentMethod;
+}
+
+/** GET installment-proposal: the even split to start the approval from (RN-FIN-001, 002). */
+export interface InstallmentProposal {
+  total_cents: number;
+  installments: InstallmentTerms[];
+}
+
+/**
+ * POST approval (T-279): the plan's method and either installments_count with
+ * first_due_date, or the installments as typed; the down payment is the first
+ * one, paid on approval (RN-FIN-004).
+ */
+export interface PlanApprovalRequest {
+  version: number;
+  payment_method: PaymentMethod | null;
+  installments_count?: number | null;
+  first_due_date?: string | null;
+  installments?: { amount_cents: number | null; due_date: string | null; payment_method?: PaymentMethod | null }[];
+  down_payment?: boolean;
+}
+
+export type InstallmentStatus = 'open' | 'partially_paid' | 'paid' | 'cancelled';
+
+/** A payment of an installment (RN-FIN-010, 014): a reversal keeps it, marked. */
+export interface InstallmentPayment {
+  id: string;
+  amount_cents: number;
+  paid_on: string;
+  payment_method: PaymentMethod;
+  recorded_by: string;
+  recorded_by_name: string | null;
+  recorded_at: string;
+  reversed: boolean;
+  reversal: { by: string; by_name: string | null; at: string; reason: string } | null;
+}
+
+export interface PlanInstallment {
+  id: string;
+  number: number;
+  amount_cents: number;
+  due_date: string;
+  payment_method: PaymentMethod;
+  paid_cents: number;
+  balance_cents: number;
+  status: InstallmentStatus;
+  overdue: boolean;
+  invoice_issued: boolean;
+  /** Today; by credit card, the due date (RN-FIN-011). */
+  suggested_paid_on: string;
+  payments: InstallmentPayment[];
+}
+
+/** GET treatment-plans/{plan}/installments: the account of an approved plan (TP-2, TP-3). */
+export interface PlanAccount {
+  plan_id: string;
+  patient_id: string;
+  number: string;
+  version: number;
+  total_cents: number;
+  paid_cents: number;
+  open_cents: number;
+  overdue_cents: number;
+  settled: boolean;
+  cancellation: { cancelled_on: string; refund_cents: number; retained_cents: number } | null;
+  approved_on: string;
+  may_manage_payments: boolean;
+  installments: PlanInstallment[];
+}
+
+/** GET patients/{patient}/receivables: what the patient owes, plan by plan (TP-3; overdue as RN-FIN-020). */
+export interface PatientReceivables {
+  patient_id: string;
+  open_cents: number;
+  overdue_cents: number;
+  overdue_installments: number;
+  defaulting: boolean;
+  plans: { plan_id: string; number: string; approved_on: string; total_cents: number; paid_cents: number; open_cents: number; overdue_cents: number; settled: boolean; cancelled: boolean }[];
 }
 
 /** An item to save (T-271): an existing one by id, a new one by procedure_id; omitted values stay. */
@@ -1020,6 +1146,10 @@ type RequestPath = PathParams<{ request: string }>;
 type CertificatePath = PathParams<{ certificate: string }>;
 type PrescriptionPath = PathParams<{ prescription: string }>;
 type PlanPath = PathParams<{ plan: string }>;
+type ProposalQuery = { installments_count?: number; first_due_date?: string; payment_method?: PaymentMethod };
+type ProposalParams = { query?: ProposalQuery; header?: never; path: { plan: string }; cookie?: never };
+type InstallmentPath = PathParams<{ plan: string; installment: string }>;
+type PaymentPath = PathParams<{ plan: string; payment: string }>;
 /** A PDF answer (ADR-0008): read it with parseAs: 'blob'. */
 type Pdf = { headers: Record<string, unknown>; content: { 'application/pdf': Blob } };
 type FilePath = PathParams<{ file: string }>;
@@ -1301,6 +1431,22 @@ export interface ApiPaths {
     delete: Send<{ version: number }, { 204: Empty }, PlanPath>;
   };
   '/treatment-plans/{plan}/refusal': { parameters: PlanPath; post: Send<{ version: number; reason?: string | null }, { 200: Json<{ data: TreatmentPlan }> }, PlanPath> };
+  '/treatment-plans/{plan}/installment-proposal': { parameters: ProposalParams; get: Get<{ 200: Json<{ data: InstallmentProposal }> }, ProposalParams> };
+  '/treatment-plans/{plan}/approval': { parameters: PlanPath; post: Send<PlanApprovalRequest, { 200: Json<{ data: TreatmentPlan }> }, PlanPath> };
+  '/treatment-plans/{plan}/pdf': { parameters: ProposalParams; get: Get<{ 200: Pdf }, ProposalParams> };
+  '/treatment-plans/{plan}/installments': { parameters: PlanPath; get: Get<{ 200: Json<{ data: PlanAccount }> }, PlanPath> };
+  '/treatment-plans/{plan}/installments/{installment}': {
+    parameters: InstallmentPath;
+    patch: Send<{ version: number; due_date?: string; payment_method?: PaymentMethod }, { 200: Json<{ data: PlanAccount }> }, InstallmentPath>;
+  };
+  '/treatment-plans/{plan}/installments/{installment}/invoice': { parameters: InstallmentPath; put: Send<{ invoice_issued: boolean }, { 200: Json<{ data: PlanAccount }> }, InstallmentPath> };
+  '/treatment-plans/{plan}/installments/{installment}/payments': {
+    parameters: InstallmentPath;
+    post: Send<{ paid_on: string | null; payment_method: PaymentMethod | null; amount_cents: number | null }, { 201: Json<{ data: PlanAccount }> }, InstallmentPath>;
+  };
+  '/treatment-plans/{plan}/payments/{payment}/reversal': { parameters: PaymentPath; post: Send<{ reason: string | null }, { 200: Json<{ data: PlanAccount }> }, PaymentPath> };
+  '/treatment-plans/{plan}/payments/{payment}/receipt': { parameters: PaymentPath; get: Get<{ 200: Pdf }, PaymentPath> };
+  '/patients/{patient}/receivables': { parameters: PatientPath; get: Get<{ 200: Json<{ data: PatientReceivables }> }, PatientPath> };
 }
 
 /** Helpers kept for the next routes (requests with body and path parameters). */

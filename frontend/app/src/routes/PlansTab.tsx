@@ -1,5 +1,5 @@
-import { isApiError, type Patient, type TreatmentPlan } from '@odontoapp/api-client';
-import { Button, ErrorBox, Modal, Tag, type Tone } from '@odontoapp/ui';
+import { isApiError, type Patient, type PatientReceivables, type TreatmentPlan } from '@odontoapp/api-client';
+import { Button, ErrorBox, Modal, Tag } from '@odontoapp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -8,17 +8,10 @@ import { useApi } from '../api';
 import { brl, usePriceTables } from '../catalog';
 import { fieldErrors } from '../forms';
 import { useProfessionals } from '../patients';
-import { patientPlansKey, usePatientPlans } from '../plans';
+import { patientPlansKey, usePatientPlans, usePatientReceivables } from '../plans';
 import { errorText } from './PatientsPage';
+import { isApproved, planTag, planTitle } from './planParts';
 import { SelectField } from './userParts';
-
-/** The situation of a plan in the list (RN-PLA-020, 024, 026): a draft past its validity is "Vencido". */
-export function planTag(plan: TreatmentPlan): { label: string; tone: Tone } {
-  if (plan.status === 'refused') return { label: 'Recusado', tone: 'neutral' };
-  if (plan.expired) return { label: 'Vencido', tone: 'warning' };
-
-  return { label: 'Orçamento', tone: 'neutral' };
-}
 
 /**
  * Creates a quote (RN-PLA-002, 003): the responsible is the user when a
@@ -95,31 +88,59 @@ function NewPlanDialog({ patient, me, canChooseResponsible, onClose }: { patient
   );
 }
 
-function PlanCard({ plan, patientId }: { plan: TreatmentPlan; patientId: string }) {
+type Balance = PatientReceivables['plans'][number];
+
+/** The money of an approved plan in the list (prototype FichaPaciente, aba Planos): paid of total, what is left, overdue. */
+function BalanceLine({ balance }: { balance: Balance | undefined }) {
+  if (balance === undefined) return <span className="text-[13px] text-text-muted">Preparando as parcelas…</span>;
+  const share = balance.total_cents === 0 ? 100 : Math.round((balance.paid_cents / balance.total_cents) * 100);
+  const late = balance.overdue_cents > 0;
+
+  return (
+    <span className="flex flex-col gap-1">
+      <span className="text-[13px] text-text-muted">
+        Pago {brl(balance.paid_cents)} de {brl(balance.total_cents)}
+        {late ? <span className="font-medium text-danger"> · {brl(balance.overdue_cents)} em atraso</span> : balance.settled ? ' · quitado' : ' · em dia'}
+      </span>
+      <span aria-hidden="true" className="h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-[#E3EAEE]">
+        <span className={`block h-full rounded-full ${late ? 'bg-danger' : 'bg-[#1D6B3A]'}`} style={{ width: `${share}%` }} />
+      </span>
+    </span>
+  );
+}
+
+function PlanCard({ plan, patientId, balance }: { plan: TreatmentPlan; patientId: string; balance: Balance | undefined }) {
   const tag = planTag(plan);
+  const approved = isApproved(plan);
   const headingId = `plano-${plan.id}`;
-  const meta = [`Criado em ${shortDate(plan.created_at.slice(0, 10))}`, plan.responsible_name ?? 'Profissional que não atende mais', plan.price_table?.name].filter(Boolean).join(' · ');
+  const start = approved && plan.approval ? `Aprovado em ${shortDate(plan.approval.at.slice(0, 10))}` : `Criado em ${shortDate(plan.created_at.slice(0, 10))}`;
+  const meta = [start, plan.responsible_name ?? 'Profissional que não atende mais', plan.price_table?.name].filter(Boolean).join(' · ');
+  const showsBalance = approved && balance?.cancelled !== true;
 
   return (
     <li aria-labelledby={headingId} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#EEF2F5] px-5 py-4 last:border-b-0">
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1">
         <span className="flex flex-wrap items-center gap-2">
           <h3 id={headingId} className="m-0 text-base font-semibold">
-            Orçamento #{plan.number}
+            {planTitle(plan)}
           </h3>
           <Tag tone={tag.tone}>{tag.label}</Tag>
         </span>
         <span className="text-[13px] text-text-muted">{meta}</span>
-        <span className="text-[13px] text-text-muted">{plan.status === 'refused' ? 'Recusado pelo paciente · sem parcelas' : 'Orçamento · sem parcelas'}</span>
+        {showsBalance ? (
+          <BalanceLine balance={balance} />
+        ) : (
+          <span className="text-[13px] text-text-muted">{plan.status === 'cancelled' ? 'Plano cancelado' : plan.status === 'refused' ? 'Recusado pelo paciente · sem parcelas' : 'Orçamento · sem parcelas'}</span>
+        )}
       </div>
       <div className="flex flex-col items-end gap-0.5">
-        <span className="text-xs text-text-muted">Valor</span>
-        <span className="text-base font-semibold">{brl(plan.total_cents)}</span>
+        <span className="text-xs text-text-muted">{showsBalance ? 'Falta pagar' : 'Valor'}</span>
+        <span className={`text-base font-semibold ${showsBalance && (balance?.overdue_cents ?? 0) > 0 ? 'text-danger' : ''}`}>{brl(showsBalance && balance ? balance.open_cents : plan.total_cents)}</span>
       </div>
       <Link
         to="/pacientes/$patientId/planos/$planId"
         params={{ patientId, planId: plan.id }}
-        aria-label={`Abrir o orçamento #${plan.number}`}
+        aria-label={`Abrir o ${approved ? 'plano' : 'orçamento'} #${plan.number}`}
         className="inline-flex h-9 items-center rounded-control border border-border bg-surface px-3.5 text-sm font-medium text-text no-underline hover:bg-background"
       >
         Abrir
@@ -130,12 +151,12 @@ function PlanCard({ plan, patientId }: { plan: TreatmentPlan; patientId: string 
 
 /**
  * The plans tab of the record (prototype FichaPaciente, aba Planos; TP-6a):
- * the quotes of the patient with value and situation, and "+ Novo plano" for
- * whoever may create one. Approval, installments and payments come with the
- * TP-6b.
+ * the quotes and the approved plans of the patient with value, what was paid
+ * and what is left, and "+ Novo plano" for whoever may create one.
  */
 export function PlansTab({ patient, canCreate, canChooseResponsible, me }: { patient: Patient; canCreate: boolean; canChooseResponsible: boolean; me: { id: string; professional: boolean } }) {
   const plans = usePatientPlans(patient.patient_id);
+  const receivables = usePatientReceivables(patient.patient_id, (plans.data ?? []).some(isApproved));
   const [creating, setCreating] = useState(false);
 
   return (
@@ -157,7 +178,7 @@ export function PlansTab({ patient, canCreate, canChooseResponsible, me }: { pat
       ) : (
         <ul aria-label="Planos do paciente" className="m-0 list-none p-0">
           {plans.data.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} patientId={patient.patient_id} />
+            <PlanCard key={plan.id} plan={plan} patientId={patient.patient_id} balance={receivables.data?.plans.find((balance) => balance.plan_id === plan.id)} />
           ))}
         </ul>
       )}

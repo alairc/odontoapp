@@ -16,8 +16,8 @@ use Tests\Support\Tenancy\InTenant;
 
 /**
  * The account of an approved plan stored straight through the repository:
- * R$ 300,00 in 3 installments by PIX, approved today, the first one paid with
- * a down payment.
+ * R$ 300,00 in 3 installments by PIX, approved today; with a down payment,
+ * the first one is paid.
  */
 final class StoredAccount
 {
@@ -34,6 +34,7 @@ final class StoredAccount
                 $patient,
                 $clock->now()->format('Y').'-001',
                 $approvedBy,
+                Uuid::generate($clock),
                 $total,
                 $clock->today(),
                 $approvedBy,

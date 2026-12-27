@@ -191,6 +191,7 @@ final class PermissionRouteFixtures
             'POST api/v1/treatment-plans/{plan}/installments/{installment}/payments' => PaymentFixture::class,
             'POST api/v1/treatment-plans/{plan}/payments/{payment}/reversal' => ReversalFixture::class,
             'GET api/v1/patients/{patient}/receivables' => PatientReceivablesFixture::class,
+            'GET api/v1/plan-accounts' => EmptyCallFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,

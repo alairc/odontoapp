@@ -1,9 +1,9 @@
 import { isApiError, type PlanDiscount, type TreatmentPlan, type TreatmentPlanItemInput } from '@odontoapp/api-client';
-import { Button, Card, ErrorBox, Field, Modal, Notice, SaveBar, Tag, type SaveState } from '@odontoapp/ui';
+import { Button, Card, ErrorBox, Field, Notice, SaveBar, Tag, type SaveState } from '@odontoapp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
-import { instantText, shortDate } from '../agenda';
+import { useState } from 'react';
+import { clinicNow, instantText, shortDate, useNow } from '../agenda';
 import { useApi } from '../api';
 import { brl, moneyInput, parseMoney, usePriceTables, useProcedures } from '../catalog';
 import { initials, useCurrentUser } from '../currentUser';
@@ -21,17 +21,18 @@ import {
   placeMark,
   placeText,
   planKey,
+  PAYMENTS_MANAGE,
   PLANS_CHANGE_RESPONSIBLE,
   usePlan,
 } from '../plans';
 import { TextAreaField } from './documentParts';
 import { usePatient } from './PatientFormPage';
 import { errorText } from './PatientsPage';
+import { PlanAccountView } from './PlanAccountView';
+import { PlanApproval } from './PlanApproval';
 import { PlanItemDialog, type PlanItemDraft } from './PlanItemDialog';
+import { ActionDialog, dangerSmall, isApproved, Line, PlanHeading, PrintPlanButton, QuotePdfDialog, small, Steps } from './planParts';
 import { SelectField } from './userParts';
-
-const small = 'h-8 px-2.5 text-[13px] wide:h-8';
-const dangerSmall = `${small} border-[#E9B9B4] text-danger hover:bg-danger-soft`;
 
 let lastKey = 0;
 const keyed = (item: TreatmentPlan['items'][number]): PlanItemDraft => ({
@@ -50,83 +51,31 @@ type DiscountKind = 'none' | 'amount' | 'percent';
 
 const discountText = (discount: PlanDiscount | null) => (discount === null ? '' : discount.kind === 'amount' ? moneyInput(discount.value) : percentText(discount.value).replace('%', ''));
 
-/** The three stages of the prototype; only the quote exists before the TP-2 (RN-PLA-020, 024). */
-function Steps({ refused }: { refused: boolean }) {
-  const steps = [
-    [refused ? 'Orçamento recusado' : 'Orçamento', refused ? 'Não gera parcelas' : 'Itens e valores'],
-    ['Aprovação', 'Parcelas combinadas'],
-    ['Tratamento e pagamentos', 'Receber e marcar realizado'],
-  ] as const;
-
-  return (
-    <ol aria-label="Etapas do plano" className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-3">
-      {steps.map(([label, sub], index) => {
-        const current = index === 0;
-
-        return (
-          <li key={label} aria-current={current ? 'step' : undefined} className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 ${current ? (refused ? 'bg-[#F4F5F6]' : 'bg-[#E6F2F4]') : ''}`}>
-            <span
-              aria-hidden="true"
-              className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${current ? (refused ? 'bg-[#555555] text-surface' : 'bg-primary text-surface') : 'bg-[#E3EAEE] text-[#4A5B68]'}`}
-            >
-              {current && refused ? '✕' : index + 1}
-            </span>
-            <span className="flex flex-col">
-              <span className={`text-sm font-semibold ${current ? 'text-text' : 'text-[#4A5B68]'}`}>{label}</span>
-              <span className="text-xs text-text-muted">{sub}</span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function Line({ term, children, strong = false }: { term: string; children: ReactNode; strong?: boolean }) {
-  return (
-    <div className={`flex items-baseline justify-between gap-3 ${strong ? 'border-t border-[#EEF2F5] pt-3 text-base font-semibold' : 'text-sm'}`}>
-      <dt className={strong ? '' : 'text-text-muted'}>{term}</dt>
-      <dd className="m-0 tabular-nums">{children}</dd>
-    </div>
-  );
-}
-
-/** A confirmation with an action on the server; a refusal shows inside it. */
-function ActionDialog({ title, text, action, danger = false, run, onClose, children }: { title: string; text: string; action: string; danger?: boolean; run: () => Promise<void>; onClose: () => void; children?: ReactNode }) {
-  const mutation = useMutation({ mutationFn: run });
-
-  return (
-    <Modal
-      alert={danger}
-      title={title}
-      onClose={onClose}
-      actions={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Voltar
-          </Button>
-          <Button variant={danger ? 'danger' : 'primary'} busy={mutation.isPending} onClick={() => mutation.mutate()}>
-            {action}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <p className="m-0 text-sm leading-normal">{text}</p>
-        {children}
-        {mutation.isError ? <ErrorBox title={errorText(mutation.error)} /> : null}
-      </div>
-    </Modal>
-  );
-}
-
 /**
  * The quote, editable while a draft that the user may edit (RN-PLA-010 to
  * 015, 020; prototype PlanoTratamento, stage "Orçamento"). Everything is kept
  * on the page and saved at once (T-271); the summary follows the items as
  * the server computes it (RN-PLA-012).
  */
-function PlanEditor({ plan, patientName, timeZone, canChooseResponsible, justSaved, onSaved }: { plan: TreatmentPlan; patientName: string; timeZone: string; canChooseResponsible: boolean; justSaved: boolean; onSaved: (plan: TreatmentPlan) => void }) {
+function PlanEditor({
+  plan,
+  patientName,
+  timeZone,
+  today,
+  canChooseResponsible,
+  justSaved,
+  onSaved,
+  onApprove,
+}: {
+  plan: TreatmentPlan;
+  patientName: string;
+  timeZone: string;
+  today: string;
+  canChooseResponsible: boolean;
+  justSaved: boolean;
+  onSaved: (plan: TreatmentPlan) => void;
+  onApprove: () => void;
+}) {
   const api = useApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -143,7 +92,7 @@ function PlanEditor({ plan, patientName, timeZone, canChooseResponsible, justSav
   const [discount, setDiscount] = useState(discountText(plan.discount));
   const [dirty, setDirty] = useState(false);
   const [editing, setEditing] = useState<PlanItemDraft | 'new' | null>(null);
-  const [dialog, setDialog] = useState<'refuse' | 'discard' | null>(null);
+  const [dialog, setDialog] = useState<'refuse' | 'discard' | 'print' | null>(null);
   const [reason, setReason] = useState('');
   const newPrices = useProcedures(tableId !== plan.price_table_id ? tableId : undefined);
   const change = <T,>(set: (value: T) => void) => (value: T) => {
@@ -262,7 +211,7 @@ function PlanEditor({ plan, patientName, timeZone, canChooseResponsible, justSav
             </div>
           )}
         </div>
-        <Steps refused={refused} />
+        <Steps current={0} refused={refused} />
       </Card>
 
       {refused && plan.refusal ? (
@@ -444,21 +393,28 @@ function PlanEditor({ plan, patientName, timeZone, canChooseResponsible, justSav
             </Line>
           </dl>
           {off > subtotal ? <span className="text-[12.5px] text-danger">O desconto não pode ser maior que a soma dos itens.</span> : null}
-          {editable || plan.may_discard ? (
-            <div className="flex flex-col gap-2 border-t border-[#EEF2F5] pt-3">
-              {editable ? (
-                <Button variant="secondary" disabled={dirty} onClick={() => setDialog('refuse')}>
-                  Paciente recusou
-                </Button>
-              ) : null}
-              {plan.may_discard ? (
-                <Button variant="secondary" className="border-[#E9B9B4] text-danger hover:bg-danger-soft" disabled={dirty} onClick={() => setDialog('discard')}>
-                  Excluir orçamento
-                </Button>
-              ) : null}
-              {dirty ? <span className="text-[12.5px] text-text-muted">Salve ou descarte as alterações antes de recusar ou excluir.</span> : null}
-            </div>
-          ) : null}
+          <div className="flex flex-col gap-2 border-t border-[#EEF2F5] pt-3">
+            {editable ? (
+              <Button disabled={dirty || plan.items.length === 0} onClick={onApprove}>
+                Aprovar plano
+              </Button>
+            ) : null}
+            {editable && plan.items.length === 0 && !dirty ? <span className="text-[12.5px] text-text-muted">Inclua ao menos um procedimento para aprovar.</span> : null}
+            <Button variant="secondary" disabled={dirty} onClick={() => setDialog('print')}>
+              Imprimir orçamento (PDF)
+            </Button>
+            {editable ? (
+              <Button variant="secondary" disabled={dirty} onClick={() => setDialog('refuse')}>
+                Paciente recusou
+              </Button>
+            ) : null}
+            {plan.may_discard ? (
+              <Button variant="secondary" className="border-[#E9B9B4] text-danger hover:bg-danger-soft" disabled={dirty} onClick={() => setDialog('discard')}>
+                Excluir orçamento
+              </Button>
+            ) : null}
+            {dirty ? <span className="text-[12.5px] text-text-muted">Salve ou descarte as alterações antes de aprovar, imprimir, recusar ou excluir.</span> : null}
+          </div>
         </Card>
       </div>
 
@@ -510,6 +466,8 @@ function PlanEditor({ plan, patientName, timeZone, canChooseResponsible, justSav
         >
           <Field label="Motivo da recusa (opcional)" value={reason} maxLength={5000} onChange={(event) => setReason(event.target.value)} />
         </ActionDialog>
+      ) : dialog === 'print' ? (
+        <QuotePdfDialog plan={plan} today={today} onClose={() => setDialog(null)} />
       ) : dialog === 'discard' ? (
         <ActionDialog
           danger
@@ -524,15 +482,32 @@ function PlanEditor({ plan, patientName, timeZone, canChooseResponsible, justSav
   );
 }
 
-/** The page of a plan (route /pacientes/$patientId/planos/$planId; TP-6a). */
+/** "Mariana Lopes · tabela Particular · aprovado em 01/11/2026 por Dra. Maria Teles" */
+function approvedMeta(plan: TreatmentPlan, patientName: string): string {
+  const approval = plan.approval;
+  const when = approval === null ? '' : ` · aprovado em ${shortDate(approval.at.slice(0, 10))}${approval.by_name ? ` por ${approval.by_name}` : ''}`;
+
+  return `${patientName} · tabela ${plan.price_table?.name ?? '—'}${when}`;
+}
+
+/**
+ * The page of a plan (route /pacientes/$patientId/planos/$planId): the quote
+ * in the editor (TP-6a), its approval with the installments, and the approved
+ * plan with installments and payments (TP-6b).
+ */
 export function PlanPage() {
   const { patientId, planId } = useParams({ strict: false }) as { patientId: string; planId: string };
   const plan = usePlan(planId);
   const patient = usePatient(patientId);
   const permissions = useMyPermissions();
   const me = useCurrentUser();
+  const now = useNow();
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
+  const [approving, setApproving] = useState(false);
   const patientName = patient.data?.name ?? 'Paciente';
+  const timeZone = me.data?.timeZone ?? 'America/Sao_Paulo';
+  const today = clinicNow(timeZone, now).date;
+  const keys = permissions.data ?? [];
   const back = (
     <nav aria-label="Caminho" className="flex items-center gap-1.5 text-[13.5px]">
       <Link to="/pacientes/$patientId" params={{ patientId }} search={{ aba: 'planos' }} className="font-medium no-underline">
@@ -565,17 +540,47 @@ export function PlanPage() {
     );
   }
 
+  const current = plan.data;
+
+  if (isApproved(current)) {
+    return (
+      <>
+        {back}
+        <Card aria-label="Plano">
+          <PlanHeading plan={current} patientName={patientName} current={2} meta={approvedMeta(current, patientName)}>
+            <PrintPlanButton plan={current} />
+          </PlanHeading>
+        </Card>
+        <PlanAccountView plan={current} patientName={patientName} today={today} timeZone={timeZone} />
+      </>
+    );
+  }
+
+  if (approving && current.may_edit) {
+    return (
+      <>
+        {back}
+        <Card aria-label="Plano">
+          <PlanHeading plan={current} patientName={patientName} current={1} meta={`${patientName} · tabela ${current.price_table?.name ?? '—'} · ${current.items.length === 1 ? '1 item' : `${current.items.length} itens`}`} />
+        </Card>
+        <PlanApproval plan={current} today={today} canRecordPayments={keys.includes(PAYMENTS_MANAGE)} onBack={() => setApproving(false)} />
+      </>
+    );
+  }
+
   return (
     <>
       {back}
       <PlanEditor
-        key={plan.data.version}
-        plan={plan.data}
+        key={current.version}
+        plan={current}
         patientName={patientName}
-        timeZone={me.data?.timeZone ?? 'America/Sao_Paulo'}
-        canChooseResponsible={(permissions.data ?? []).includes(PLANS_CHANGE_RESPONSIBLE)}
-        justSaved={savedVersion === plan.data.version}
+        timeZone={timeZone}
+        today={today}
+        canChooseResponsible={keys.includes(PLANS_CHANGE_RESPONSIBLE)}
+        justSaved={savedVersion === current.version}
         onSaved={(saved) => setSavedVersion(saved.version)}
+        onApprove={() => setApproving(true)}
       />
     </>
   );

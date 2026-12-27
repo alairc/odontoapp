@@ -103,7 +103,7 @@ export function PlanApproval({ plan, today, canRecordPayments, onBack }: { plan:
   return (
     <Card aria-labelledby="pl-aprovacao" className="flex flex-col gap-4 px-6 py-5">
       <h2 id="pl-aprovacao" className="m-0 text-lg font-semibold">
-        Como a paciente vai pagar?
+        Como será o pagamento?
       </h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-1">

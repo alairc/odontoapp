@@ -21,8 +21,11 @@ const LATE: PlanAccountSummary = {
   paid_cents: 41152,
   open_cents: 82304,
   overdue_cents: 41152,
+  overdue_installments: 1,
+  due_cents: null,
   received_cents: null,
   settled: false,
+  settled_on: null,
   overdue: true,
   next_due_date: '2026-12-01',
   installments_count: 3,
@@ -38,6 +41,7 @@ const ON_TIME: PlanAccountSummary = {
   paid_cents: 30000,
   open_cents: 60000,
   overdue_cents: 0,
+  overdue_installments: 0,
   overdue: false,
   next_due_date: '2026-12-20',
 };
@@ -50,6 +54,7 @@ const SETTLED: PlanAccountSummary = {
   paid_cents: 35000,
   open_cents: 0,
   settled: true,
+  settled_on: '2026-08-12',
   next_due_date: null,
   installments_count: 1,
   paid_installments: 1,
@@ -61,13 +66,14 @@ function answer(request: Request, pages?: number): PlanAccountPage {
   const query = new URL(request.url).searchParams;
   const status = query.get('status');
   const paid = query.get('period') === 'paid';
+  const due = query.get('period') === 'due';
   const passes = ALL.filter((account) => status === null || (status === 'open' ? !account.settled : status === 'overdue' ? account.overdue : account.settled));
   const sum = (field: 'total_cents' | 'paid_cents' | 'open_cents' | 'overdue_cents') => passes.reduce((total, account) => total + account[field], 0);
 
   return {
-    data: passes.map((account) => ({ ...account, received_cents: paid ? 15000 : null })),
+    data: passes.map((account) => ({ ...account, due_cents: due ? 20000 : null, received_cents: paid ? 15000 : null })),
     counts: { all: 3, open: 2, settled: 1, overdue: 1 },
-    totals: { count: passes.length, total_cents: sum('total_cents'), paid_cents: sum('paid_cents'), open_cents: sum('open_cents'), overdue_cents: sum('overdue_cents'), received_cents: paid ? 15000 * passes.length : null },
+    totals: { count: passes.length, total_cents: sum('total_cents'), paid_cents: sum('paid_cents'), open_cents: sum('open_cents'), overdue_cents: sum('overdue_cents'), due_cents: due ? 20000 * passes.length : null, received_cents: paid ? 15000 * passes.length : null },
     meta: { page: Number(query.get('page') ?? '1'), per_page: 25, pages: pages ?? 1 },
   };
 }
@@ -109,7 +115,7 @@ describe('RN-FIN-023: list of plans and accounts to receive', () => {
     expect(late.getByText('Mariana Lopes')).toBeInTheDocument();
     expect(late.getByText('Pago R$ 411,52 de R$ 1.234,56')).toBeInTheDocument();
     expect(late.getByText('R$ 823,04')).toBeInTheDocument();
-    expect(late.getByText('Em atraso')).toBeInTheDocument();
+    expect(late.getByText('1 em atraso')).toBeInTheDocument();
     expect(late.getByText('Atrasada desde 01/12/2026')).toBeInTheDocument();
     const onTime = await row('2026-019');
     expect(onTime.getByText('Próx. vencimento 20/12/2026')).toBeInTheDocument();
@@ -137,7 +143,7 @@ describe('RN-FIN-023: list of plans and accounts to receive', () => {
     await userEvent.click(card('Quitados'));
     expect(await screen.findByText('1 plano · recebido')).toBeInTheDocument();
     const settled = await row('2026-003');
-    expect(settled.getByText('Parcela única paga')).toBeInTheDocument();
+    expect(settled.getByText('Quitado em 12/08/2026')).toBeInTheDocument();
     expect(settled.getByRole('link', { name: 'Abrir plano #2026-003' })).toBeInTheDocument();
 
     await userEvent.click(card('Todos'));
@@ -208,6 +214,28 @@ describe('RN-FIN-023: list of plans and accounts to receive', () => {
     expect((await row('2026-014')).getByText('Recebido no período')).toBeInTheDocument();
   });
 
+  it('RN-FIN-023: with a period of due dates, the value and the total are what is still to pay in it', async () => {
+    renderPlans();
+    await row('2026-014');
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Período' }), 'Novembro de 2026');
+
+    expect(await screen.findByText('2 planos · vence · Novembro de 2026')).toBeInTheDocument();
+    expect(screen.getByText('R$ 400,00')).toBeInTheDocument();
+    const late = await row('2026-014');
+    expect(late.getByText('Vence no período')).toBeInTheDocument();
+    expect(late.getByText('R$ 200,00')).toBeInTheDocument();
+
+    await userEvent.click(card('Em atraso'));
+    expect(await screen.findByText('1 plano · vence · Novembro de 2026')).toBeInTheDocument();
+  });
+
+  it('RN-FIN-021: a settled plan without payments has no day to show', async () => {
+    renderPlans({ handlers: { 'GET /plan-accounts': (request) => Response.json({ ...answer(request), data: [{ ...SETTLED, settled_on: null }] }) } });
+
+    expect((await row('2026-003')).getByText('Tudo pago')).toBeInTheDocument();
+  });
+
   it('RN-FIN-023: a custom period refused by the server shows the message on its field', async () => {
     const { queries } = renderPlans({
       handlers: {
@@ -245,7 +273,7 @@ describe('RN-FIN-023: list of plans and accounts to receive', () => {
   });
 
   it('RN-FIN-023: says when nothing passes the filters', async () => {
-    const empty: PlanAccountPage = { data: [], counts: { all: 0, open: 0, settled: 0, overdue: 0 }, totals: { count: 0, total_cents: 0, paid_cents: 0, open_cents: 0, overdue_cents: 0, received_cents: null }, meta: { page: 1, per_page: 25, pages: 0 } };
+    const empty: PlanAccountPage = { data: [], counts: { all: 0, open: 0, settled: 0, overdue: 0 }, totals: { count: 0, total_cents: 0, paid_cents: 0, open_cents: 0, overdue_cents: 0, due_cents: null, received_cents: null }, meta: { page: 1, per_page: 25, pages: 0 } };
     renderPlans({ handlers: { 'GET /plan-accounts': () => Response.json(empty) } });
 
     expect(await screen.findByText('Nenhum plano nesta situação')).toBeInTheDocument();

@@ -107,7 +107,7 @@ describe('RN-FIN-010: the installments and payments of an approved plan', () => 
 
     await userEvent.click(await screen.findByRole('tab', { name: 'Tratamento · 1 de 3 realizados' }));
     const items = within(screen.getByRole('list', { name: 'Itens do tratamento' }));
-    expect(within(items.getByRole('listitem', { name: 'Restauração em resina composta' })).getByText('Realizado em 05/11/2026 · Dra. Maria Teles')).toBeInTheDocument();
+    expect(within(items.getByRole('listitem', { name: 'Restauração em resina composta' })).getAllByText('Realizado em 05/11/2026 · Dra. Maria Teles')).toHaveLength(2);
     expect(within(items.getByRole('listitem', { name: 'Profilaxia e aplicação de flúor' })).getByText('Dente / região: Boca toda')).toBeInTheDocument();
     expect(within(items.getByRole('listitem', { name: 'Tratamento endodôntico (molar)' })).getByText('Pendente')).toBeInTheDocument();
   });

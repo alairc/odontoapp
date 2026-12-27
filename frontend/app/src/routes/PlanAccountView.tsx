@@ -7,8 +7,10 @@ import { useApi } from '../api';
 import { brl, parseMoney } from '../catalog';
 import { openPdf } from '../documents';
 import { fieldErrors } from '../forms';
-import { accountKey, daysBetween, isPaymentMethod, PAYMENT_METHOD_LABELS, patientReceivablesKey, placeText, usePlanAccount } from '../plans';
+import { accountFollows, accountKey, daysBetween, isPaymentMethod, PAYMENT_METHOD_LABELS, patientReceivablesKey, usePlanAccount } from '../plans';
 import { errorText } from './PatientsPage';
+import { AmendmentDialog, CancellationDialog } from './PlanChanges';
+import { PlanTreatment } from './PlanTreatment';
 import { ActionDialog, isIsoDate, MethodOptions, small } from './planParts';
 import { SelectField } from './userParts';
 
@@ -375,38 +377,6 @@ function NextAction({ account, today, onPay }: { account: PlanAccount; today: st
   );
 }
 
-/** The items of an approved plan, as they stand (RN-PLA-030); marking them done comes with the TP-6c. */
-function TreatmentList({ plan }: { plan: TreatmentPlan }) {
-  return (
-    <ul aria-label="Itens do tratamento" className="m-0 list-none p-0">
-      {plan.items.map((item) => {
-        const active = item.executions.filter((execution) => !execution.undone);
-        const last = active.at(-1);
-        const where = placeText(item);
-        const label =
-          item.status === 'cancelled'
-            ? 'Cancelado no aditivo'
-            : item.status === 'done' && last !== undefined
-              ? `Realizado em ${shortDate(last.performed_on)}${last.professional_name ? ` · ${last.professional_name}` : ''}`
-              : item.done_units > 0
-                ? `${item.done_units} de ${item.quantity} realizados`
-                : 'Pendente';
-        const tone: Tone = item.status === 'done' ? 'success' : 'neutral';
-
-        return (
-          <li key={item.id} aria-label={item.description} className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-[#EEF2F5] px-5 py-3.5 last:border-b-0">
-            <span className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5">
-              <span className={`text-sm font-semibold ${item.status === 'cancelled' ? 'text-text-muted line-through' : ''}`}>{item.description}</span>
-              <span className="text-[13px] text-text-muted">Dente / região: {where ?? '—'}</span>
-            </span>
-            <Tag tone={tone}>{label}</Tag>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 /**
  * An approved plan (RN-FIN-007 to 016; prototype PlanoTratamento, stage
  * "Tratamento e pagamentos"): what was paid and what is left, the next
@@ -416,7 +386,9 @@ function TreatmentList({ plan }: { plan: TreatmentPlan }) {
  */
 export function PlanAccountView({ plan, patientName, today, timeZone }: { plan: TreatmentPlan; patientName: string; today: string; timeZone: string }) {
   const api = useApi();
-  const account = usePlanAccount(plan.id, true);
+  const expected = { total_cents: plan.total_cents, cancelled: plan.status === 'cancelled' };
+  const account = usePlanAccount(plan.id, true, expected);
+  const [change, setChange] = useState<'amend' | 'cancel' | null>(null);
   const [tab, setTab] = useState<'installments' | 'treatment'>('installments');
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const receipt = useMutation({
@@ -428,6 +400,7 @@ export function PlanAccountView({ plan, patientName, today, timeZone }: { plan: 
       }),
   });
   const data = account.data ?? null;
+  const updating = data !== null && !accountFollows(data, expected);
   const { money, clinic } = situation(plan, data);
   const counted = plan.items.filter((item) => item.status !== 'cancelled');
   const done = counted.filter((item) => item.status === 'done').length;
@@ -449,6 +422,11 @@ export function PlanAccountView({ plan, patientName, today, timeZone }: { plan: 
         </Notice>
       ) : null}
       {receipt.isError ? <ErrorBox title={errorText(receipt.error)} /> : null}
+      {updating ? (
+        <p role="status" className="m-0 rounded-xl bg-primary-soft px-4 py-2.5 text-sm text-primary-strong">
+          Atualizando as parcelas com a última mudança do plano…
+        </p>
+      ) : null}
 
       <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card aria-labelledby="pl-valores" className="flex flex-col gap-3 px-5 py-[18px]">
@@ -507,7 +485,7 @@ export function PlanAccountView({ plan, patientName, today, timeZone }: { plan: 
         </div>
         {tab === 'treatment' ? (
           <div role="tabpanel" aria-label="Tratamento">
-            <TreatmentList plan={plan} />
+            <PlanTreatment plan={plan} today={today} />
           </div>
         ) : (
           <div role="tabpanel" aria-label="Parcelas">
@@ -525,6 +503,29 @@ export function PlanAccountView({ plan, patientName, today, timeZone }: { plan: 
           </div>
         )}
       </Card>
+
+      {plan.may_amend || plan.may_cancel ? (
+        <Card aria-label="Mudanças no plano" className="flex flex-wrap items-center gap-3 px-5 py-4">
+          <span className="flex-[1_1_320px] text-[13px] text-text-muted">
+            {data === null || updating ? 'Espere as parcelas ficarem prontas para mudar o plano.' : 'Mudar itens de plano aprovado gera um aditivo: só as parcelas não pagas são recalculadas.'}
+          </span>
+          {plan.may_amend ? (
+            <Button variant="secondary" disabled={data === null || updating} onClick={() => setChange('amend')}>
+              Alterar itens (aditivo)
+            </Button>
+          ) : null}
+          {plan.may_cancel ? (
+            <Button variant="secondary" className="border-[#E9B9B4] text-danger hover:bg-danger-soft" disabled={data === null || updating} onClick={() => setChange('cancel')}>
+              Cancelar plano
+            </Button>
+          ) : null}
+        </Card>
+      ) : null}
+      {change === null || data === null ? null : change === 'amend' ? (
+        <AmendmentDialog plan={plan} account={data} today={today} onClose={() => setChange(null)} />
+      ) : (
+        <CancellationDialog plan={plan} account={data} today={today} onClose={() => setChange(null)} />
+      )}
 
       {dialog === null || data === null ? null : dialog.kind === 'reverse' ? (
         <ReversalDialog account={data} installment={dialog.installment} payment={dialog.payment} onClose={() => setDialog(null)} />

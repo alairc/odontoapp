@@ -8,6 +8,9 @@ namespace OdontoApp\Reporting\Application\Export;
 enum ColumnKind
 {
     case Text;
+
+    /** A text read as one piece, never broken in two lines: a CPF, a phone, the number of a plan. */
+    case Code;
     /** "Y-m-d" */
     case Date;
     /** Cents. */

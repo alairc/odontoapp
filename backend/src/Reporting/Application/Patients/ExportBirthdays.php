@@ -56,7 +56,7 @@ final readonly class ExportBirthdays
                 new ReportColumn('Aniversário', ColumnKind::Date),
                 new ReportColumn('Paciente'),
                 new ReportColumn('Completa', ColumnKind::Number),
-                new ReportColumn('Celular'),
+                new ReportColumn('Celular', ColumnKind::Code),
                 new ReportColumn('Convênio'),
                 new ReportColumn('Dentista de referência'),
                 new ReportColumn('Responsável legal'),

@@ -49,7 +49,7 @@ final class ReportCsv
         }
 
         return match ($kind) {
-            ColumnKind::Text => self::text((string) $value),
+            ColumnKind::Text, ColumnKind::Code => self::text((string) $value),
             ColumnKind::Date => DocumentText::date((string) $value),
             ColumnKind::Money => self::money((int) $value),
             ColumnKind::Number => (string) $value,

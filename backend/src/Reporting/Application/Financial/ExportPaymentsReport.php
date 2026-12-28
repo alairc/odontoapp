@@ -74,7 +74,7 @@ final readonly class ExportPaymentsReport
             [
                 new ReportColumn('Data', ColumnKind::Date),
                 new ReportColumn('Paciente'),
-                new ReportColumn('Plano'),
+                new ReportColumn('Plano', ColumnKind::Code),
                 new ReportColumn('Parcela', ColumnKind::Number),
                 new ReportColumn('Forma'),
                 new ReportColumn('Responsável'),

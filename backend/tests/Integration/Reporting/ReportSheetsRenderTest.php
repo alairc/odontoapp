@@ -21,7 +21,7 @@ $sheet = static fn (int $lines, string $name = 'Mariana Lopes'): ReportSheet => 
     'Maria Teles',
     '28/12/2026 às 10:00',
     ['Responsável' => 'Clínica inteira', 'Tabela' => 'Todas'],
-    array_map(static fn (string $label): array => ['label' => $label, 'numeric' => $label === 'Vencido'], ['Paciente', 'CPF', 'Celular', 'Plano', 'Responsável', 'Tabela', 'Vencido']),
+    array_map(static fn (string $label): array => ['label' => $label, 'numeric' => $label === 'Vencido', 'whole' => in_array($label, ['CPF', 'Celular', 'Plano'], true)], ['Paciente', 'CPF', 'Celular', 'Plano', 'Responsável', 'Tabela', 'Vencido']),
     array_map(static fn (int $n): array => [
         'cells' => [$name, '***.982.247-**', '(11) 98765-4321', "2026-{$n}", 'Maria Teles', 'Convênio Sorriso', 'R$ 1.234,56'],
         'detail' => 'Parcela 1, venceu em 27/11/2026 (30 dias): R$ 1.234,56, PIX',

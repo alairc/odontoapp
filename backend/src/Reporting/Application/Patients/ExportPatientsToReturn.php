@@ -54,7 +54,7 @@ final readonly class ExportPatientsToReturn
             ],
             [
                 new ReportColumn('Paciente'),
-                new ReportColumn('Celular'),
+                new ReportColumn('Celular', ColumnKind::Code),
                 new ReportColumn('Profissional'),
                 new ReportColumn('Último atendimento', ColumnKind::Date),
             ],

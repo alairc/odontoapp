@@ -70,9 +70,9 @@ final readonly class ExportOverdueReport
             ],
             [
                 new ReportColumn('Paciente'),
-                new ReportColumn('CPF'),
-                new ReportColumn('Celular'),
-                new ReportColumn('Plano'),
+                new ReportColumn('CPF', ColumnKind::Code),
+                new ReportColumn('Celular', ColumnKind::Code),
+                new ReportColumn('Plano', ColumnKind::Code),
                 new ReportColumn('Responsável'),
                 new ReportColumn('Tabela'),
                 new ReportColumn('Dias de atraso', ColumnKind::Number),

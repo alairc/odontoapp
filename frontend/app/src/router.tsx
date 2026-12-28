@@ -23,6 +23,9 @@ import { PatientRecordPage, type PatientRecordSearch } from './routes/PatientRec
 import { PlanPage } from './routes/PlanPage';
 import { PlansPage } from './routes/PlansPage';
 import { PLANS_PATH, plansSearch } from './planAccounts';
+import { OVERDUE_REPORT_PATH, overdueSearch, REPORTS_PATH, reportsSearch } from './reports';
+import { OverdueReportPage } from './routes/OverdueReportPage';
+import { ReportsPage } from './routes/ReportsPage';
 import { PLAN_PATH } from './plans';
 import { PatientsPage } from './routes/PatientsPage';
 import { EDIT_PATIENT_PATH, NEW_PATIENT_PATH, PATIENT_PATH, PATIENTS_PATH } from './patients';
@@ -66,8 +69,10 @@ const myAccountRoute = createRoute({
 /* Agenda (PRD-003). */
 const agendaRoute = createRoute({ getParentRoute: () => appRoute, path: AGENDA_PATH, validateSearch: agendaLink, component: AgendaPage });
 
-/* Dashboard (PRD-007). */
+/* Dashboard and reports (PRD-007). */
 const dashboardRoute = createRoute({ getParentRoute: () => appRoute, path: DASHBOARD_PATH, component: DashboardPage });
+const reportsRoute = createRoute({ getParentRoute: () => appRoute, path: REPORTS_PATH, validateSearch: reportsSearch, component: ReportsPage });
+const overdueReportRoute = createRoute({ getParentRoute: () => appRoute, path: OVERDUE_REPORT_PATH, validateSearch: overdueSearch, component: OverdueReportPage });
 
 /* Patients (PRD-002). */
 const patientsRoute = createRoute({ getParentRoute: () => appRoute, path: PATIENTS_PATH, component: PatientsPage });
@@ -116,7 +121,7 @@ const routeTree = rootRoute.addChildren([
   recoverRoute,
   resetRoute,
   suspendedRoute,
-  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, dashboardRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, planRoute, plansRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, proceduresRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute])]),
+  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, dashboardRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, planRoute, plansRoute, reportsRoute, overdueReportRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, proceduresRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

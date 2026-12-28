@@ -65,6 +65,7 @@ final readonly class ReportExporter
             array_map(static fn (ReportColumn $column): array => [
                 'label' => $column->label,
                 'numeric' => $column->kind === ColumnKind::Money || $column->kind === ColumnKind::Number,
+                'whole' => $column->kind === ColumnKind::Code || $column->kind === ColumnKind::Date,
             ], $table->columns),
             array_map(static fn (ReportLine $line): array => [
                 'cells' => array_map(

@@ -11,7 +11,7 @@ final readonly class ReportSheet
 {
     /**
      * @param  array<string, string>  $filters
-     * @param  list<array{label: string, numeric: bool}>  $columns
+     * @param  list<array{label: string, numeric: bool, whole: bool}>  $columns
      * @param  list<array{cells: list<string>, detail: string|null, subtotal: string|null}>  $lines
      * @param  array<string, string>  $totals
      * @param  array<string, list<array{label: string, value: string}>>  $summaries

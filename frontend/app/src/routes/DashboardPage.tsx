@@ -9,6 +9,7 @@ import { useCurrentUser } from '../currentUser';
 import { comparisonText, countText, dayMonth, monthName, share, useDashboard, WHOLE_CLINIC } from '../dashboard';
 import { useMyPermissions, useProfessionals } from '../patients';
 import { PLANS_VIEW } from '../plans';
+import { REPORTS_VIEW } from '../reports';
 import { Icon } from './brand';
 import { errorText } from './PatientsPage';
 
@@ -61,7 +62,7 @@ function Bar({ percent, muted = false }: { percent: number; muted?: boolean }) {
 }
 
 /** The numbers of the agenda of the day, open to everyone (RN-REL-002, RN-REL-003). */
-function AgendaSection({ data, viewer }: { data: Dashboard; viewer: Viewer }) {
+function AgendaSection({ data, viewer, canReport }: { data: Dashboard; viewer: Viewer; canReport: boolean }) {
   const { agenda, professional_id: professional } = data;
   const scope = professional === null ? 'Clínica inteira' : professional === viewer.id ? 'Só os meus' : viewer.nameOf(professional);
 
@@ -75,7 +76,13 @@ function AgendaSection({ data, viewer }: { data: Dashboard; viewer: Viewer }) {
           </Link>
         </Tile>
         <Tile label="Faltas hoje" value={agenda.missed} note={agenda.missed === 0 ? 'Nenhuma falta até agora' : `De ${countText(agenda.appointments, 'atendimento', 'atendimentos')} do dia`} />
-        <Tile label="Pacientes para retorno" value={agenda.patients_to_return} note={`Último atendimento há ${countText(agenda.return_months, 'mês', 'meses')} ou mais e nada marcado`} />
+        <Tile label="Pacientes para retorno" value={agenda.patients_to_return} note={`Último atendimento há ${countText(agenda.return_months, 'mês', 'meses')} ou mais e nada marcado`}>
+          {canReport && agenda.patients_to_return > 0 ? (
+            <Link to="/relatorios" search={professional === null ? { relatorio: 'retorno' } : { relatorio: 'retorno', profissional: professional }} aria-label="Ver lista de pacientes para retorno" className={LINK}>
+              Ver lista
+            </Link>
+          ) : null}
+        </Tile>
       </div>
     </section>
   );
@@ -269,7 +276,7 @@ export function DashboardPage() {
 
       {data === undefined ? null : (
         <div aria-busy={dashboard.isPlaceholderData} className={`flex flex-col gap-6 ${dashboard.isPlaceholderData ? 'opacity-60' : ''}`}>
-          <AgendaSection data={data} viewer={viewer} />
+          <AgendaSection data={data} viewer={viewer} canReport={keys.includes(REPORTS_VIEW)} />
           {data.professional_id === null ? <ByProfessional rows={data.agenda.by_professional} /> : null}
           {data.financial === null ? (
             <Notice>

@@ -33,13 +33,11 @@ describe('D-050: application shell', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Menu principal' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Agenda', 'Painel', 'Pacientes', 'Configurações']);
-    expect(links[3]).toHaveAttribute('aria-current', 'page');
+    expect(links.map((link) => link.textContent)).toEqual(['Agenda', 'Painel', 'Pacientes', 'Relatórios', 'Configurações']);
+    expect(links[4]).toHaveAttribute('aria-current', 'page');
     expect(links[0]).not.toHaveAttribute('aria-current');
     expect(within(nav).getByRole('button', { name: /Buscar paciente/ })).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
-    for (const hidden of ['Planos', 'Relatórios']) {
-      expect(screen.queryByText(hidden)).not.toBeInTheDocument();
-    }
+    expect(screen.queryByText('Planos')).not.toBeInTheDocument();
   });
 
   it('RN-PLA-005: "Planos" enters the sidebar only for whoever has plans.view', async () => {
@@ -47,7 +45,14 @@ describe('D-050: application shell', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Menu principal' });
     expect(await within(nav).findByRole('link', { name: 'Planos' })).toHaveAttribute('href', '/planos');
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Agenda', 'Painel', 'Pacientes', 'Planos', 'Configurações']);
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Agenda', 'Painel', 'Pacientes', 'Planos', 'Relatórios', 'Configurações']);
+  });
+
+  it('RN-REL-002: "Relatórios" enters for whoever has a key of the reports, and for any professional', async () => {
+    renderApp('/configuracoes/clinica', { 'GET /me': meResponse(JULIANA), 'GET /me/permissions': () => Response.json({ data: ['reports.view'] }) });
+
+    const nav = await screen.findByRole('navigation', { name: 'Menu principal' });
+    expect(await within(nav).findByRole('link', { name: 'Relatórios' })).toHaveAttribute('href', '/relatorios');
   });
 
   it('D-050: the settings tabs are Usuários and Dados da clínica, and switch the screen', async () => {

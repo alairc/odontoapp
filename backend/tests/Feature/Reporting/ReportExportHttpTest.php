@@ -122,7 +122,7 @@ test('RN-REL-010: the PDF is A4 with the clinic, the title, who generated it, wh
         ->and($this->renderer->rendered[0]['orientation'])->toBe(PageOrientation::Portrait)
         ->and($html)->toContain('Clínica Sorriso')
         ->toContain('<h1>Inadimplentes</h1>')
-        ->toContain('Gerado por Maria Teles em 27/12/2026 às 10:00')
+        ->toContain('<b>Gerado por:</b> Maria Teles')->toContain('<b>Data e hora:</b> 27/12/2026 às 10:00')
         ->toContain('<b>Responsável:</b> Clínica inteira')
         ->toContain('<b>Tabela:</b> Particular')
         ->toContain('<b>Vencimento:</b> desde 01/11/2026')
@@ -132,6 +132,7 @@ test('RN-REL-010: the PDF is A4 with the clinic, the title, who generated it, wh
         ->toContain('<span class="muted">Pacientes</span><b>1</b>')
         ->toContain('Parcela 1, venceu em 20/12/2026 (7 dias): R$ 150,00, PIX')
         ->toContain('<th class="num">Vencido</th>')
+        ->toContain('<td class="whole">(11) 98765-4321</td>')
         ->not->toContain('52998224725')->not->toContain('529.982.247-25')
         ->and(substr_count($html, 'Total de Mariana Lopes: R$ 190,00'))->toBe(1);
 });

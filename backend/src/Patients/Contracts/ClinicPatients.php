@@ -51,6 +51,16 @@ interface ClinicPatients
     public function activeContacts(array $patientIds): array;
 
     /**
+     * The name, masked CPF and mobile (digits only) of the given patients that
+     * belong to the current clinic and were not removed, for the lines of the
+     * overdue report (RN-REL-011, ADR-0018); the others are left out.
+     *
+     * @param  list<Uuid>  $patientIds
+     * @return array<string, array{name: string, masked_cpf: string|null, mobile: string|null}> patient id => contact
+     */
+    public function activeReportContacts(array $patientIds): array;
+
+    /**
      * The name and e-mail of an active patient of the current clinic, or null
      * for a removed one or another clinic's (RN-PRO-018).
      *

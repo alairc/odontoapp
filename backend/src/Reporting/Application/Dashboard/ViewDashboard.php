@@ -11,11 +11,11 @@ use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\Receivables\Contracts\FinancialNumbers;
 use OdontoApp\Reporting\Application\Authorization\FinancialAccess;
 use OdontoApp\Reporting\Application\Authorization\FinancialScope;
+use OdontoApp\Reporting\Application\Reports\ReportInput;
 use OdontoApp\Reporting\Domain\DashboardDates;
 use OdontoApp\Scheduling\Contracts\AgendaNumbers;
 use OdontoApp\Shared\Application\Authorization\NoPermissionRequired;
 use OdontoApp\Shared\Domain\Error\DomainException;
-use OdontoApp\Shared\Domain\Error\Violations;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\TreatmentPlans\Contracts\PlanRefunds;
@@ -34,9 +34,6 @@ use OdontoApp\TreatmentPlans\Contracts\PlanRefunds;
 #[NoPermissionRequired(reason: 'Every user sees the agenda numbers (RN-REL-002); FinancialAccess asks the Authorizer for the financial ones (RN-REL-003).')]
 final readonly class ViewDashboard
 {
-    /** The filter that asks for the whole clinic. */
-    public const string WHOLE_CLINIC = 'all';
-
     public function __construct(
         private FinancialAccess $access,
         private AgendaNumbers $agenda,
@@ -54,7 +51,9 @@ final readonly class ViewDashboard
      */
     public function handle(Actor $actor, ?string $professional): array
     {
-        $professionalId = $this->professional($actor, $professional);
+        $input = new ReportInput;
+        $professionalId = $input->professional($actor, $professional, 'professional');
+        $input->throwIfAny();
         $now = $this->clock->now();
         $dates = new DashboardDates($this->clock->today());
         $scope = $this->access->scopeFor($actor, $professionalId);
@@ -66,23 +65,6 @@ final readonly class ViewDashboard
             'agenda' => $this->agendaNumbers($dates, $now, $professionalId),
             'financial' => $scope === null ? null : $this->financialNumbers($dates, $scope),
         ];
-    }
-
-    private function professional(Actor $actor, ?string $asked): ?Uuid
-    {
-        if ($asked === null) {
-            return $actor->professional ? $actor->userId : null;
-        }
-
-        if ($asked === self::WHOLE_CLINIC) {
-            return null;
-        }
-
-        $violations = new Violations;
-        $id = $violations->collect('professional', static fn (): Uuid => new Uuid($asked));
-        $violations->throwIfAny();
-
-        return $id;
     }
 
     /**

@@ -9,7 +9,7 @@ use OdontoApp\Reporting\Application\Patients\PatientReportFilters;
 
 /**
  * Shape only of the filters of the reports of patients, from the query string
- * (from, to, professional_id, insurance, months, page): their rules are
+ * (from, to, professional_id, insurance, months, page, generation): their rules are
  * checked by the use case.
  */
 final class PatientReportRequest extends FormRequest
@@ -26,6 +26,7 @@ final class PatientReportRequest extends FormRequest
             'insurance' => ['nullable', 'string', 'max:100'],
             'months' => ['nullable', 'integer'],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'generation' => ['nullable', 'string', 'max:100'],
         ];
     }
 
@@ -40,6 +41,7 @@ final class PatientReportRequest extends FormRequest
             $text('insurance'),
             $this->query('months') === null ? null : $this->integer('months'),
             $this->query('page') === null ? 1 : $this->integer('page'),
+            $text('generation'),
         );
     }
 }

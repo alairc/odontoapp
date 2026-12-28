@@ -10,11 +10,14 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Permission;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\Patients\Contracts\ReportPatients;
+use OdontoApp\Reporting\Application\Reports\ReportInput;
+use OdontoApp\Reporting\Application\Reports\ReportKey;
+use OdontoApp\Reporting\Application\Reports\ReportLog;
+use OdontoApp\Reporting\Application\Reports\ReportPage;
 use OdontoApp\Reporting\Contracts\Permissions;
-use OdontoApp\Reporting\Domain\ReportPeriod;
+use OdontoApp\Reporting\Domain\CalendarMonths;
 use OdontoApp\Shared\Application\Authorization\RequiresPermission;
 use OdontoApp\Shared\Domain\Error\DomainException;
-use OdontoApp\Shared\Domain\Error\Violations;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
@@ -33,11 +36,15 @@ final readonly class ReportBirthdays
     /** The filter for the patients without insurance (RN-PAC-008). */
     public const string PARTICULAR = 'particular';
 
+    /** The period goes up to a year, so that each birthday comes once. */
+    public const int MAX_MONTHS = 12;
+
     public function __construct(
         private Authorizer $authorizer,
         private ReportPatients $patients,
         private ClinicProfessionals $professionals,
         private PriceTables $tables,
+        private ReportLog $log,
         private Clock $clock,
     ) {}
 
@@ -50,24 +57,28 @@ final readonly class ReportBirthdays
     {
         $this->authorizer->check($actor, new Permission(Permissions::REPORTS_VIEW));
 
-        $violations = new Violations;
-        $period = $violations->collectAll(fn (): ReportPeriod => ReportPeriod::fromInput($filters->from ?? '', $filters->to ?? '', $this->clock->timeZone()));
-        $dentist = $violations->collect('professional_id', static fn (): ?Uuid => $filters->professionalId === null ? null : new Uuid($filters->professionalId));
-        $particular = $filters->insurance === self::PARTICULAR;
-        $table = $violations->collect('insurance', static fn (): ?Uuid => $filters->insurance === null || $particular ? null : new Uuid($filters->insurance));
-        $page = $violations->collect('page', static fn (): ReportPage => new ReportPage($filters->page));
-        $violations->throwIfAny();
+        $input = new ReportInput;
+        $period = $input->period($filters->from, $filters->to, true);
 
-        /** @var ReportPeriod $period */
-        /** @var ReportPage $page */
-        $found = $this->patients->birthdays($period->firstDay(), $period->lastDay(), $this->clock->today(), $dentist, $table, $particular, ReportPage::SIZE, $page->offset);
-        $dentists = $this->professionals->names(self::ids(array_column($found['rows'], 'reference_dentist_id')));
-        $tables = [];
-
-        foreach (self::ids(array_column($found['rows'], 'price_table_id')) as $id) {
-            $tables[$id->value] = $this->tables->table($id)['name'] ?? null;
+        if ($period['from'] !== null && $period['to'] !== null && ! CalendarMonths::hold($period['from'], $period['to'], self::MAX_MONTHS)) {
+            $input->add('PERIOD_TOO_LONG', 'O período pode ter no máximo 12 meses.', 'to');
         }
 
+        $dentist = $input->id($filters->professionalId, 'professional_id');
+        $particular = $filters->insurance === self::PARTICULAR;
+        $table = $particular ? null : $input->id($filters->insurance, 'insurance');
+        $page = $input->page($filters->page, $filters->generation);
+        $input->throwIfAny();
+
+        /** @var array{from: string, to: string} $period */
+        $found = $this->patients->birthdays($period['from'], $period['to'], $this->clock->today(), $dentist, $table, $particular, ReportPage::PER_PAGE, $page->offset());
+        $generation = $this->log->screen($actor, ReportKey::Birthdays, [
+            ...$period,
+            'professional_id' => $dentist?->value,
+            'insurance' => $particular ? self::PARTICULAR : $table?->value,
+        ], $found['total'], $page->generation);
+        $dentists = $this->professionals->names(self::ids(array_column($found['rows'], 'reference_dentist_id')));
+        $tables = $this->tables->names(self::ids(array_column($found['rows'], 'price_table_id')));
         $named = static fn (?string $id, array $names): ?array => $id === null ? null : ['id' => $id, 'name' => $names[$id] ?? null];
 
         return [
@@ -82,7 +93,7 @@ final readonly class ReportBirthdays
                 'guardian_name' => $row['guardian_name'],
             ], $found['rows']),
             'totals' => ['patients' => $found['total']],
-            'meta' => $page->meta($found['total']),
+            'meta' => $page->meta($found['total'], $generation),
         ];
     }
 

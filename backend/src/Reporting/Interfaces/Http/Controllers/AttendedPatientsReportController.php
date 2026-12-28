@@ -6,14 +6,14 @@ namespace OdontoApp\Reporting\Interfaces\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use OdontoApp\IdentityAccess\Contracts\Authorization\CurrentActor;
-use OdontoApp\Reporting\Application\Patients\ReportPatientsSeen;
+use OdontoApp\Reporting\Application\Patients\ReportAttendedPatients;
 use OdontoApp\Reporting\Interfaces\Http\Requests\PatientReportRequest;
 
-/** GET /api/v1/reports/patients-seen: the patients attended in the period (RN-REL-023). */
-final readonly class PatientsSeenReportController
+/** GET /api/v1/reports/attended-patients: the patients attended in the period (RN-REL-023). */
+final readonly class AttendedPatientsReportController
 {
     public function __construct(
-        private ReportPatientsSeen $report,
+        private ReportAttendedPatients $report,
         private CurrentActor $actor,
     ) {}
 

@@ -139,7 +139,7 @@ test('S-08: the probe finds the routes and the key each one requires', function 
         'GET api/v1/treatment-plans/{plan}/payments/{payment}/receipt plans.view',
         'GET api/v1/reports/birthdays reports.view',
         'GET api/v1/reports/patients-to-return reports.view',
-        'GET api/v1/reports/patients-seen reports.view',
+        'GET api/v1/reports/attended-patients reports.view',
     ]);
 });
 

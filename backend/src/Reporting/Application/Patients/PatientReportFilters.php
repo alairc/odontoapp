@@ -17,5 +17,6 @@ final readonly class PatientReportFilters
         public ?string $insurance = null,
         public ?int $months = null,
         public int $page = 1,
+        public ?string $generation = null,
     ) {}
 }

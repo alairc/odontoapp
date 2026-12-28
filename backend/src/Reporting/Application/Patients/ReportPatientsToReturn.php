@@ -9,14 +9,16 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Permission;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\Patients\Contracts\ReportPatients;
+use OdontoApp\Reporting\Application\Reports\ReportInput;
+use OdontoApp\Reporting\Application\Reports\ReportKey;
+use OdontoApp\Reporting\Application\Reports\ReportLog;
+use OdontoApp\Reporting\Application\Reports\ReportPage;
 use OdontoApp\Reporting\Contracts\Permissions;
 use OdontoApp\Reporting\Domain\CalendarMonths;
 use OdontoApp\Reporting\Domain\DashboardDates;
 use OdontoApp\Scheduling\Contracts\PatientVisits;
 use OdontoApp\Shared\Application\Authorization\RequiresPermission;
 use OdontoApp\Shared\Domain\Error\DomainException;
-use OdontoApp\Shared\Domain\Error\Violation;
-use OdontoApp\Shared\Domain\Error\Violations;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
@@ -39,6 +41,7 @@ final readonly class ReportPatientsToReturn
         private PatientVisits $visits,
         private ReportPatients $patients,
         private ClinicProfessionals $professionals,
+        private ReportLog $log,
         private Clock $clock,
     ) {}
 
@@ -51,20 +54,20 @@ final readonly class ReportPatientsToReturn
     {
         $this->authorizer->check($actor, new Permission(Permissions::REPORTS_VIEW));
 
-        $violations = new Violations;
+        $input = new ReportInput;
         $months = $filters->months ?? DashboardDates::RETURN_MONTHS;
 
         if ($months < 1 || $months > self::MAX_MONTHS) {
-            $violations->add(new Violation('RETURN_MONTHS_INVALID', 'Escolha de 1 a 24 meses.', 'months'));
+            $input->add('RETURN_MONTHS_INVALID', 'Escolha de 1 a 24 meses.', 'months');
         }
 
-        $professional = $violations->collect('professional_id', static fn (): ?Uuid => $filters->professionalId === null ? null : new Uuid($filters->professionalId));
-        $page = $violations->collect('page', static fn (): ReportPage => new ReportPage($filters->page));
-        $violations->throwIfAny();
+        $professional = $input->id($filters->professionalId, 'professional_id');
+        $page = $input->page($filters->page, $filters->generation);
+        $input->throwIfAny();
 
-        /** @var ReportPage $page */
         $lines = $this->visits->toReturn(CalendarMonths::shift($this->clock->today(), -$months), $this->clock->now(), $professional);
-        $shown = $page->of($lines);
+        $generation = $this->log->screen($actor, ReportKey::PatientsToReturn, ['months' => $months, 'professional_id' => $professional?->value], count($lines), $page->generation);
+        $shown = array_slice($lines, $page->offset(), ReportPage::PER_PAGE);
         $contacts = $this->patients->contacts(array_map(static fn (array $line): Uuid => new Uuid($line['patient_id']), $shown));
         $names = $this->professionals->names(array_map(static fn (array $line): Uuid => new Uuid($line['professional_id']), $shown));
         $timeZone = $this->clock->timeZone();
@@ -77,7 +80,7 @@ final readonly class ReportPatientsToReturn
                 'last_attended_on' => $line['last_attended_at']->setTimezone($timeZone)->format('Y-m-d'),
             ], $shown),
             'totals' => ['patients' => count($lines)],
-            'meta' => $page->meta(count($lines)),
+            'meta' => $page->meta(count($lines), $generation),
         ];
     }
 }

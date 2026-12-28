@@ -16,11 +16,11 @@ use OdontoApp\Shared\Domain\Time\FrozenClock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\Shared\Infrastructure\Messaging\OutboxRelay;
 use OdontoApp\TreatmentPlans\Infrastructure\Persistence\PostgresPlanRefunds;
-use Tests\Support\Catalog\CatalogInput;
 use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\Isolation\CrossTenantProbe;
 use Tests\Support\Receivables\StoredAccount;
+use Tests\Support\Reporting\FinancialScenario;
 use Tests\Support\Scheduling\AppointmentInput;
 use Tests\Support\Tenancy\InTenant;
 
@@ -73,53 +73,7 @@ beforeEach(function (): void {
         return $id;
     };
 
-    /*
-     * Five plans approved on 2026-11-25. Maria's: A, Mariana, R$ 300,00 on
-     * 11-27, 12-27 and 01-27; C, Mariana, R$ 300,00 on 12-20 and 01-20; E,
-     * Juliana, R$ 300,00 on 12-15. Rui's, of Juliana: B, R$ 150,00 as a down
-     * payment; D, R$ 150,00 on 01-03 and 02-03.
-     */
-    $this->finance = function (): void {
-        $this->clock->setTo('2026-11-25 09:00:00');
-        $group = CatalogInput::group($this->clinic, 'Dentística');
-        $particular = CatalogInput::particular($this->clinic);
-        $procedures = [];
-
-        foreach (['Clareamento' => 30000, 'Restauração em resina' => 15000] as $name => $cents) {
-            $procedures[$cents] = CatalogInput::procedure($this->clinic, $group, $name);
-            CatalogInput::price($this->clinic, $particular, $procedures[$cents], $cents);
-        }
-
-        $approve = function (Uuid $patient, Uuid $responsible, int $cents, array $approval) use ($procedures): array {
-            $plan = $this->postJson("/api/v1/patients/{$patient->value}/treatment-plans", ['items' => [['procedure_id' => $procedures[$cents]->value]], 'responsible_id' => $responsible->value])->assertCreated()->json('data');
-
-            return $this->postJson("/api/v1/treatment-plans/{$plan['id']}/approval", ['version' => $plan['version'], 'payment_method' => 'pix', ...$approval])->assertOk()->json('data');
-        };
-        $a = $approve($this->mariana, $this->maria, 30000, ['installments_count' => 3, 'first_due_date' => '2026-11-27']);
-        $approve($this->juliana, $this->rui, 15000, ['installments_count' => 1, 'down_payment' => true]);
-        $c = $approve($this->mariana, $this->maria, 30000, ['installments_count' => 2, 'first_due_date' => '2026-12-20']);
-        $d = $approve($this->juliana, $this->rui, 15000, ['installments_count' => 2, 'first_due_date' => '2027-01-03']);
-        $e = $approve($this->juliana, $this->maria, 30000, ['installments_count' => 1, 'first_due_date' => '2026-12-15']);
-        app(OutboxRelay::class)->relay(100);
-        $this->clock->setTo('2026-12-27 10:00:00');
-
-        $installments = fn (array $plan): array => $this->getJson("/api/v1/treatment-plans/{$plan['id']}/installments")->assertOk()->json('data.installments');
-        $pay = fn (array $plan, int $number, int $cents, string $on) => $this->postJson(
-            "/api/v1/treatment-plans/{$plan['id']}/installments/{$installments($plan)[$number - 1]['id']}/payments",
-            ['paid_on' => $on, 'payment_method' => 'pix', 'amount_cents' => $cents],
-        )->assertCreated();
-        $pay($a, 1, 4000, '2026-11-28');
-        $pay($a, 1, 2000, '2026-12-01');
-        $pay($c, 1, 5000, '2026-12-21');
-        $this->postJson("/api/v1/treatment-plans/{$c['id']}/payments/{$installments($c)[0]['payments'][0]['id']}/reversal", ['reason' => 'Pix devolvido.'])->assertOk();
-        $pay($d, 2, 1000, '2026-12-27');
-        $pay($e, 1, 30000, '2026-12-15');
-        $this->postJson("/api/v1/treatment-plans/{$e['id']}/cancellation", [
-            'version' => $e['version'], 'reason' => 'Paciente desistiu.', 'refund_cents' => 10000, 'refunded_on' => '2026-12-26',
-            'refund_method' => 'pix', 'retained_cents' => 20000, 'retention_reason' => 'Material já comprado.',
-        ])->assertOk();
-        app(OutboxRelay::class)->relay(100);
-    };
+    $this->finance = fn (): array => FinancialScenario::run($this, $this->clock, $this->clinic, $this->maria, $this->rui, $this->mariana, $this->juliana);
 });
 
 test('RN-REL-001: today\'s appointments and missed ones, in the clinic\'s time zone, by professional; cancelled ones and commitments do not count (CA-REL-002)', function (): void {

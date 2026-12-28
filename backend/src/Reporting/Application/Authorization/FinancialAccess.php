@@ -36,23 +36,6 @@ final readonly class FinancialAccess
         return $responsibleId === null && $this->allows($actor, $own) ? $own : null;
     }
 
-    /**
-     * The same, for a report that has nothing else to show.
-     *
-     * @throws DomainException FORBIDDEN
-     */
-    public function requireScope(Actor $actor, ?Uuid $responsibleId): FinancialScope
-    {
-        $scope = $this->scopeFor($actor, $responsibleId);
-
-        if ($scope === null) {
-            $scope = new FinancialScope($responsibleId);
-            $this->authorizer->check($actor, new Permission(Permissions::REPORTS_FINANCIAL), $scope);
-        }
-
-        return $scope;
-    }
-
     private function allows(Actor $actor, FinancialScope $scope): bool
     {
         try {

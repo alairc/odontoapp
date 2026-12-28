@@ -14,10 +14,10 @@ use OdontoApp\Receivables\Contracts\OverdueAccounts;
 use OdontoApp\Reporting\Application\Authorization\FinancialAccess;
 use OdontoApp\Reporting\Application\Authorization\FinancialScope;
 use OdontoApp\Reporting\Application\Reports\ReportInput;
-use OdontoApp\Reporting\Application\Reports\ReportKey;
 use OdontoApp\Reporting\Application\Reports\ReportLog;
 use OdontoApp\Reporting\Application\Reports\ReportPage;
 use OdontoApp\Reporting\Contracts\Permissions;
+use OdontoApp\Reporting\Domain\ReportKey;
 use OdontoApp\Shared\Application\Authorization\RequiresPermission;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
@@ -62,7 +62,7 @@ final readonly class ViewOverdueReport
         $responsible = $input->professional($actor, $filters->responsible, 'responsible');
         $table = $input->id($filters->priceTableId, 'price_table_id');
         $period = $input->period($filters->from, $filters->to, false);
-        $page = $input->page($filters->page, $filters->generation);
+        $page = $input->page($filters->page, $filters->generation, $filters->format);
         $input->throwIfAny();
 
         $scope = $this->access->scopeFor($actor, $responsible) ?? new FinancialScope($responsible);
@@ -74,19 +74,20 @@ final readonly class ViewOverdueReport
             $period['to'],
             $responsible,
             $table,
-            ReportPage::PER_PAGE,
+            $page->limit(),
             $page->offset(),
         );
+        $page->assertFits($found['totals']['plans']);
         $rows = $found['rows'];
         $patients = $this->patients->activeReportContacts(self::ids(array_column($rows, 'patient_id')));
         $professionals = $this->professionals->names(self::ids(array_column($rows, 'responsible_id')));
         $tables = $this->tables->names(self::ids(array_column($rows, 'price_table_id')));
-        $generation = $this->log->screen($actor, ReportKey::Overdue, [
+        $generation = $this->log->generated($actor, ReportKey::Overdue, [
             'responsible_id' => $responsible?->value,
             'price_table_id' => $table?->value,
             'from' => $period['from'],
             'to' => $period['to'],
-        ], $found['totals']['plans'], $page->generation);
+        ], $found['totals']['plans'], $page);
 
         return [
             'data' => array_map(static fn (array $row): array => [

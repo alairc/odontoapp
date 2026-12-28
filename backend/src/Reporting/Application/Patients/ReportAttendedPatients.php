@@ -11,11 +11,10 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\Permission;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\Patients\Contracts\ReportPatients;
 use OdontoApp\Reporting\Application\Reports\ReportInput;
-use OdontoApp\Reporting\Application\Reports\ReportKey;
 use OdontoApp\Reporting\Application\Reports\ReportLog;
 use OdontoApp\Reporting\Application\Reports\ReportPage;
 use OdontoApp\Reporting\Contracts\Permissions;
-use OdontoApp\Reporting\Domain\CalendarMonths;
+use OdontoApp\Reporting\Domain\ReportKey;
 use OdontoApp\Scheduling\Contracts\PatientVisits;
 use OdontoApp\Shared\Application\Authorization\RequiresPermission;
 use OdontoApp\Shared\Domain\Error\DomainException;
@@ -39,8 +38,6 @@ use OdontoApp\TreatmentPlans\Contracts\Permissions as PlansPermissions;
 #[RequiresPermission(Permissions::REPORTS_VIEW)]
 final readonly class ReportAttendedPatients
 {
-    public const int MAX_MONTHS = 12;
-
     public function __construct(
         private Authorizer $authorizer,
         private PatientVisits $visits,
@@ -61,21 +58,17 @@ final readonly class ReportAttendedPatients
         $this->authorizer->check($actor, new Permission(Permissions::REPORTS_VIEW));
 
         $input = new ReportInput;
-        $period = $input->period($filters->from, $filters->to, true);
-
-        if ($period['from'] !== null && $period['to'] !== null && ! CalendarMonths::hold($period['from'], $period['to'], self::MAX_MONTHS)) {
-            $input->add('PERIOD_TOO_LONG', 'O período pode ter no máximo 12 meses.', 'to');
-        }
-
+        $period = $input->yearPeriod($filters->from, $filters->to);
         $professional = $input->id($filters->professionalId, 'professional_id');
-        $page = $input->page($filters->page, $filters->generation);
+        $page = $input->page($filters->page, $filters->generation, $filters->format);
         $input->throwIfAny();
 
         /** @var array{from: string, to: string} $period */
         $timeZone = $this->clock->timeZone();
         $lines = $this->visits->attended(new DateTimeImmutable($period['from'], $timeZone), new DateTimeImmutable($period['to'], $timeZone), $professional);
-        $generation = $this->log->screen($actor, ReportKey::AttendedPatients, [...$period, 'professional_id' => $professional?->value], count($lines), $page->generation);
-        $shown = array_slice($lines, $page->offset(), ReportPage::PER_PAGE);
+        $page->assertFits(count($lines));
+        $generation = $this->log->generated($actor, ReportKey::AttendedPatients, [...$period, 'professional_id' => $professional?->value], count($lines), $page);
+        $shown = array_slice($lines, $page->offset(), $page->limit());
         $patientIds = array_map(static fn (array $line): Uuid => new Uuid($line['patient_id']), $shown);
         $contacts = $this->patients->contacts($patientIds);
         $names = $this->professionals->names(array_map(static fn (array $line): Uuid => new Uuid($line['professional_id']), $shown));

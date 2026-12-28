@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use OdontoApp\Reporting\Application\Financial\PaymentsFilters;
 
 /** Shape only of the filters of the report, from the query string; the use case checks their rules. */
-final class PaymentsReportRequest extends FormRequest
+class PaymentsReportRequest extends FormRequest
 {
     /**
      * @return array<string, list<string>>

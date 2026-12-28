@@ -9,15 +9,14 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Permission;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\Patients\Contracts\ClinicPatients;
-use OdontoApp\Receivables\Contracts\InstallmentSchedules;
 use OdontoApp\Receivables\Contracts\ReceivedPayments;
 use OdontoApp\Reporting\Application\Authorization\FinancialAccess;
 use OdontoApp\Reporting\Application\Authorization\FinancialScope;
 use OdontoApp\Reporting\Application\Reports\ReportInput;
-use OdontoApp\Reporting\Application\Reports\ReportKey;
 use OdontoApp\Reporting\Application\Reports\ReportLog;
 use OdontoApp\Reporting\Application\Reports\ReportPage;
 use OdontoApp\Reporting\Contracts\Permissions;
+use OdontoApp\Reporting\Domain\ReportKey;
 use OdontoApp\Shared\Application\Authorization\RequiresPermission;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
@@ -59,14 +58,9 @@ final readonly class ViewPaymentsReport
     {
         $input = new ReportInput;
         $period = $input->period($filters->from, $filters->to, true);
-        $method = $filters->paymentMethod;
-
-        if ($method !== null && ! array_key_exists($method, InstallmentSchedules::PAYMENT_METHOD_LABELS)) {
-            $input->add('PAYMENT_METHOD_INVALID', 'Escolha uma forma de pagamento da lista.', 'payment_method');
-        }
-
+        $method = $input->paymentMethod($filters->paymentMethod);
         $responsible = $input->professional($actor, $filters->responsible, 'responsible');
-        $page = $input->page($filters->page, $filters->generation);
+        $page = $input->page($filters->page, $filters->generation, $filters->format);
         $input->throwIfAny();
 
         $scope = $this->access->scopeFor($actor, $responsible) ?? new FinancialScope($responsible);
@@ -74,18 +68,19 @@ final readonly class ViewPaymentsReport
         $responsible = $scope->responsibleId;
         $from = (string) $period['from'];
         $to = (string) $period['to'];
-        $found = $this->payments->between($from, $to, $method, $responsible, ReportPage::PER_PAGE, $page->offset());
+        $found = $this->payments->between($from, $to, $method, $responsible, $page->limit(), $page->offset());
         $rows = $found['rows'];
         $count = array_sum(array_column($found['by_method'], 'payments'));
+        $page->assertFits($count);
         $patients = $this->patients->activeNames(self::ids(array_column($rows, 'patient_id')));
         $professionals = $this->professionals->names(self::ids(array_column($found['by_responsible'], 'responsible_id')));
         $person = static fn (string $id): array => ['id' => $id, 'name' => $professionals[$id] ?? null];
-        $generation = $this->log->screen($actor, ReportKey::Payments, [
+        $generation = $this->log->generated($actor, ReportKey::Payments, [
             'from' => $from,
             'to' => $to,
             'payment_method' => $method,
             'responsible_id' => $responsible?->value,
-        ], $count, $page->generation);
+        ], $count, $page);
 
         return [
             'data' => array_map(static fn (array $row): array => [

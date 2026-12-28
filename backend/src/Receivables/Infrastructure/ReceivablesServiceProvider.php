@@ -15,11 +15,13 @@ use OdontoApp\Receivables\Application\Accounts\OpenPlanAccount;
 use OdontoApp\Receivables\Application\Accounts\PlanAccountsReader;
 use OdontoApp\Receivables\Application\Receipts\Port\ReceiptSheets;
 use OdontoApp\Receivables\Application\Schedules\InstallmentScheduler;
+use OdontoApp\Receivables\Contracts\FinancialNumbers;
 use OdontoApp\Receivables\Contracts\InstallmentSchedules;
 use OdontoApp\Receivables\Contracts\PlanAccounts;
 use OdontoApp\Receivables\Domain\Accounts\PlanAccountRepository;
 use OdontoApp\Receivables\Infrastructure\Documents\BladeReceiptSheets;
 use OdontoApp\Receivables\Infrastructure\Persistence\PostgresAccountsList;
+use OdontoApp\Receivables\Infrastructure\Persistence\PostgresFinancialNumbers;
 use OdontoApp\Receivables\Infrastructure\Persistence\PostgresPlanAccountRepository;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
 use OdontoApp\TreatmentPlans\Contracts\Events\V1\TreatmentPlanAmended;
@@ -34,6 +36,7 @@ final class ReceivablesServiceProvider extends ServiceProvider
         PlanAccountRepository::class => PostgresPlanAccountRepository::class,
         InstallmentSchedules::class => InstallmentScheduler::class,
         AccountsList::class => PostgresAccountsList::class,
+        FinancialNumbers::class => PostgresFinancialNumbers::class,
         PlanAccounts::class => PlanAccountsReader::class,
         ReceiptSheets::class => BladeReceiptSheets::class,
     ];

@@ -13,7 +13,6 @@ use Illuminate\Support\ServiceProvider;
 use OdontoApp\Catalog\Contracts\Permissions as CatalogPermissions;
 use OdontoApp\ClinicalRecords\Contracts\Permissions as ClinicalRecordsPermissions;
 use OdontoApp\IdentityAccess\Application\Authorization\PermissionAuthorizer;
-use OdontoApp\IdentityAccess\Application\Authorization\PlannedModulePermissions;
 use OdontoApp\IdentityAccess\Application\Authorization\RequestGrants;
 use OdontoApp\IdentityAccess\Application\Port\AccountStatusReader;
 use OdontoApp\IdentityAccess\Application\Port\CaptchaChallenges;
@@ -65,6 +64,7 @@ use OdontoApp\IdentityAccess\Infrastructure\Security\HmacCaptchaChallenges;
 use OdontoApp\IdentityAccess\Interfaces\Http\Middleware\StartAuthorizationScope;
 use OdontoApp\Patients\Contracts\Permissions as PatientsPermissions;
 use OdontoApp\Receivables\Contracts\Permissions as ReceivablesPermissions;
+use OdontoApp\Reporting\Contracts\Permissions as ReportingPermissions;
 use OdontoApp\Scheduling\Contracts\Permissions as SchedulingPermissions;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\TreatmentPlans\Contracts\Permissions as TreatmentPlansPermissions;
@@ -104,11 +104,11 @@ final class IdentityAccessServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        // The central registry of permissions (ADR-0015 §1). A module declares its
-        // own keys here when it is created; the planned ones leave the list then (T-079).
+        // The central registry of permissions (ADR-0015 §1): the
+        // keys each module declares, in the order of the user screen (T-079).
         $this->app->singleton(PermissionCatalog::class, static function (): PermissionCatalog {
             $catalog = new PermissionCatalog;
-            $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PermissionDefinition::fromModule(ClinicalRecordsPermissions::definitions()), ...PermissionDefinition::fromModule(TreatmentPlansPermissions::definitions()), ...PermissionDefinition::fromModule(ReceivablesPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...PermissionDefinition::fromModule(CatalogPermissions::definitions()), ...Permissions::definitions());
+            $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PermissionDefinition::fromModule(ClinicalRecordsPermissions::definitions()), ...PermissionDefinition::fromModule(TreatmentPlansPermissions::definitions()), ...PermissionDefinition::fromModule(ReceivablesPermissions::definitions()), ...PermissionDefinition::fromModule(ReportingPermissions::definitions()), ...PermissionDefinition::fromModule(CatalogPermissions::definitions()), ...Permissions::definitions());
 
             return $catalog;
         });

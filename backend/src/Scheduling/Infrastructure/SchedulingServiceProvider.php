@@ -6,6 +6,7 @@ namespace OdontoApp\Scheduling\Infrastructure;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use OdontoApp\Scheduling\Contracts\AgendaNumbers;
 use OdontoApp\Scheduling\Contracts\PatientAppointments;
 use OdontoApp\Scheduling\Domain\AgendaBlockRepository;
 use OdontoApp\Scheduling\Domain\AgendaPreferencesRepository;
@@ -14,6 +15,7 @@ use OdontoApp\Scheduling\Domain\AppointmentRepository;
 use OdontoApp\Scheduling\Domain\ClinicHolidayRepository;
 use OdontoApp\Scheduling\Domain\WaitlistRequestRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaBlockRepository;
+use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaNumbers;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaPreferencesRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAgendaRepository;
 use OdontoApp\Scheduling\Infrastructure\Persistence\PostgresAppointmentRepository;
@@ -32,6 +34,7 @@ final class SchedulingServiceProvider extends ServiceProvider
         AppointmentRepository::class => PostgresAppointmentRepository::class,
         ClinicHolidayRepository::class => PostgresClinicHolidayRepository::class,
         WaitlistRequestRepository::class => PostgresWaitlistRequestRepository::class,
+        AgendaNumbers::class => PostgresAgendaNumbers::class,
         PatientAppointments::class => PostgresPatientAppointments::class,
     ];
 

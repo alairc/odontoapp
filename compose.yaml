@@ -52,6 +52,9 @@ x-frontend: &frontend
   environment:
     HOME: /tmp
     VITE_BACKEND_URL: http://nginx
+    # One worker per core starves the tests when other work shares the machine
+    # (T-314). It wins over --maxWorkers: VITEST_MAX_WORKERS=8 make front-test.
+    VITEST_MAX_WORKERS: "${VITEST_MAX_WORKERS:-4}"
   volumes:
     - ./frontend:/app
   profiles: [frontend]

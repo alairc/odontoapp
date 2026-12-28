@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use OdontoApp\IdentityAccess\Application\Authorization\EffectivePermissions;
 use OdontoApp\IdentityAccess\Application\Authorization\PermissionAuthorizer;
-use OdontoApp\IdentityAccess\Application\Authorization\PlannedModulePermissions;
 use OdontoApp\IdentityAccess\Application\Authorization\RequestGrants;
 use OdontoApp\IdentityAccess\Application\Permissions\GetPermissionCatalog;
 use OdontoApp\IdentityAccess\Application\Port\PermissionStore;
@@ -33,7 +32,6 @@ mutates(
     GrantedPermissions::class,
     ResourceRules::class,
     Permissions::class,
-    PlannedModulePermissions::class,
     PermissionAuthorizer::class,
     RequestGrants::class,
     EffectivePermissions::class,

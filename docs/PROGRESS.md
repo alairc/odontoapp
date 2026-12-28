@@ -569,6 +569,7 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
 | T-354 | Reporting, R-4. Nos recentes, o mesmo filtro em outro formato é o mesmo relatório |
 | T-355 | Reporting, R-4. Salvar, mudar e excluir filtro não vai para a auditoria; abrir o relatório continua auditado |
 | T-356 | Patients, RP-1. O motivo `PATIENT_HAS_OPEN_INSTALLMENTS` traz o número do plano e quantas parcelas, sem valores: quem exclui pode não ter `plans.view` |
+| T-334 | R-7. Mutante coberto por testes demais (uns 500) não rodava nenhum: o filtro do Pest virava uma expressão regular grande demais para o PHP, e o Pest o contava como morto; acima de 128 KB o Linux nem iniciava o processo, e o `make ci` parou por isso. Agora, quando a expressão não compila, o mutante roda as classes de teste inteiras (`tests/Support/Mutation/MutantFilters`). As notas de mutação das rodadas completas anteriores saíram um pouco infladas por essa falha; o mínimo de 80% não muda |
 | T-221 | E4-4. Medicamento do item obrigatório, até 150, sem o mínimo de 5 do nome do modelo (item à mão, "AAS"); concentração, apresentação e posologia opcionais; uso obrigatório |
 | T-222 | E4-4. A cópia do modelo é regra do domínio (`PrescriptionItem::fromTemplate`), entregue como `as_item` na lista de modelos; a tela copia, o usuário edita e o servidor recebe o item completo; a receita não guarda o modelo de origem |
 | T-223 | E4-4. Itens em `jsonb` na linha da receita, na ordem digitada, `CHECK` de 1 a 30; lista pela criação, mais nova primeiro (a data do documento é a da emissão) |

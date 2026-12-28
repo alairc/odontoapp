@@ -320,7 +320,8 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `code` | Tipo | Mensagem | Origem |
 |---|---|---|---|
 | `PLAN_NOT_FOUND` | `NotFound` | Plano não encontrado. | Plano que não existe, de outra clínica, descartado ou de paciente removido (RN-PLA-001, RN-PLA-040) |
-| `PLAN_NOT_DRAFT` | `BusinessRule` | Este orçamento já foi recusado ou descartado e não muda mais. | Alterar, recusar ou descartar orçamento recusado (RN-PLA-020, RN-PLA-024) |
+| `PLAN_NOT_DRAFT` | `BusinessRule` | Este orçamento já foi aprovado, recusado ou descartado e não muda mais por aqui. | Alterar, aprovar, recusar ou descartar plano que não é rascunho (RN-PLA-020, RN-PLA-021, RN-PLA-024) |
+| `PLAN_ITEMS_REQUIRED` | `BusinessRule` | Inclua ao menos um procedimento para aprovar o plano. | Aprovar plano sem itens (RN-PLA-004), campo `items` |
 | `PLAN_RESPONSIBLE_REQUIRED` | `BusinessRule` | Escolha o profissional responsável pelo plano. | Quem não é profissional cria plano sem escolher o responsável (RN-PLA-002), campo `responsible_id` |
 | `PLAN_RESPONSIBLE_INVALID` | `BusinessRule` | O responsável precisa ser um profissional ativo da clínica. | `responsible_id` de quem não é profissional ativo (RN-PLA-001) |
 | `PLAN_PRICE_TABLE_REQUIRED` | `BusinessRule` | Escolha a tabela de preço do plano. | Clínica sem tabela Particular e plano sem tabela (RN-PLA-003), campo `price_table_id` |
@@ -337,6 +338,91 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `TOOTH_INVALID` | `BusinessRule` | Dente, região ou face inválidos. | Dente fora da numeração FDI, região desconhecida, dentes e região juntos, face inválida ou sem dente; campos `items.N.teeth`, `items.N.region` e `items.N.faces` (RN-PLA-013, CA-PLA-004, T-270) |
 | `DISCOUNT_INVALID` | `BusinessRule` | Escolha o desconto em R$ ou em %. / O desconto vai de 0% a 100%. | Campos `discount.kind` e `discount.value` (RN-PLA-012) |
 | `DISCOUNT_EXCEEDS_SUBTOTAL` | `BusinessRule` | O desconto não pode ser maior que a soma dos itens. | Campo `discount.value` (RN-PLA-012) |
+
+Plano aprovado: execução, conclusão, cancelamento e aditivo (TP-4). As violações de campo saem com `code` `VALIDATION_FAILED`, todas de uma vez.
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PLAN_NOT_APPROVED` | `BusinessRule` | Só um plano aprovado tem execução, aditivo e cancelamento. | Executar, encerrar, cancelar ou aditar plano em rascunho, recusado ou cancelado (RN-PLA-014, RN-PLA-027, RN-PLA-033, RN-PLA-040) |
+| `PLAN_APPROVED_CANNOT_BE_DELETED` | `BusinessRule` | Plano aprovado não é excluído: cancele-o informando o motivo. | `DELETE` de plano aprovado ou concluído (RN-PLA-040, CA-PLA-003) |
+| `PLAN_ITEM_NOT_FOUND` | `NotFound` | Item não encontrado no plano. | `{item}` da rota de execução que não é item do plano (RN-PLA-014). No corpo do aditivo, o mesmo código sai como violação de `items.N.id` |
+| `ITEM_CANCELLED` | `Conflict` | Este item foi cancelado e não tem mais execução. | Executar unidade de item cancelado (RN-PLA-014) |
+| `ITEM_ALREADY_DONE` | `Conflict` | Todas as unidades deste item já foram realizadas. | Executar além da quantidade (RN-PLA-014) |
+| `EXECUTION_NOT_FOUND` | `NotFound` | Execução não encontrada. | Desfazer execução que não é deste plano (RN-PLA-014) |
+| `EXECUTION_ALREADY_UNDONE` | `Conflict` | Esta execução já foi desfeita. | Desfazer duas vezes (RN-PLA-014) |
+| `EXECUTION_DATE_IN_FUTURE` | `BusinessRule` | A data da execução não pode ser futura. | Campo `performed_on` (RN-PLA-014). Data mal formada: `DATE_INVALID` |
+| `EXECUTION_PROFESSIONAL_REQUIRED` | `BusinessRule` | Escolha o profissional que realizou. | Quem não é profissional executa sem `professional_id` (RN-PLA-014) |
+| `EXECUTION_PROFESSIONAL_INVALID` | `BusinessRule` | Escolha um profissional ativo da clínica. | `professional_id` de quem não é profissional ativo (RN-PLA-014) |
+| `PLAN_ALREADY_CONCLUDED` | `Conflict` | Este plano já está concluído. | Encerrar plano concluído (RN-PLA-027) |
+| `REASON_REQUIRED` | `BusinessRule` | Informe o motivo. | Campos `reason` do encerramento e do cancelamento, e `retention_reason` com valor retido (RN-PLA-027, RN-PLA-040, CA-PLA-005). Mais de 500 caracteres: `TEXT_TOO_LONG` |
+| `PLAN_ACCOUNT_PENDING` | `Conflict` | As parcelas do plano ainda estão sendo geradas. Tente de novo em instantes. | Cancelar ou aditar antes de o financeiro abrir a conta do plano (T-291) |
+| `CANCELLATION_TOTAL_MISMATCH` | `BusinessRule` | A devolução e a retenção precisam somar o total pago. | Campo `refund_cents` (RN-PLA-041) |
+| `DATE_REQUIRED` | `BusinessRule` | Informe a data da devolução. | Campo `refunded_on`, com devolução maior que zero (RN-PLA-041) |
+| `REFUND_DATE_IN_FUTURE` | `BusinessRule` | A data da devolução não pode ser futura. | Campo `refunded_on` (RN-PLA-041) |
+| `REFUND_METHOD_REQUIRED` | `BusinessRule` | Escolha a forma da devolução. | Campo `refund_method`, com devolução maior que zero (RN-PLA-041) |
+| `REFUND_METHOD_INVALID` | `BusinessRule` | Escolha uma forma de pagamento da lista. | Campo `refund_method` fora da RN-FIN-005 (RN-PLA-041) |
+| `PLAN_ITEM_EXECUTED` | `BusinessRule` | "…" tem unidades realizadas e não sai do plano: reduza a quantidade. / Este item tem unidades realizadas: só a quantidade muda. | Aditivo que tira do plano, ou muda além da quantidade, item com unidade realizada; campos `items` e `items.N` (RN-PLA-033) |
+| `QUANTITY_BELOW_DONE` | `BusinessRule` | A quantidade não pode ficar abaixo das N unidades realizadas. | Campo `items.N.quantity` (RN-PLA-033) |
+| `PLAN_ITEM_CANCELLED` | `BusinessRule` | Este item foi cancelado e não muda mais. | Aditivo que muda item cancelado, campo `items.N` (RN-PLA-033) |
+| `DISCOUNT_EXCEEDS_SUBTOTAL` | `BusinessRule` | O desconto do plano não pode ser maior que a soma dos itens. | Aditivo que deixa os itens abaixo do desconto congelado na aprovação, campo `items` (RN-PLA-012) |
+
+### Receivables (PRD-006)
+
+As violações das parcelas saem na aprovação do plano (`POST /treatment-plans/{plan}/approval`) e na proposta (`GET /treatment-plans/{plan}/installment-proposal`), com `code` `VALIDATION_FAILED` (T-277).
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PLAN_INSTALLMENTS_NOT_FOUND` | `NotFound` | Este plano não tem parcelas. | Plano não aprovado, de outra clínica ou de paciente removido (RN-PLA-005) |
+| `PAYMENT_METHOD_REQUIRED` | `BusinessRule` | Escolha a forma de pagamento. | Campo `payment_method` (RN-PLA-021) |
+| `PAYMENT_METHOD_INVALID` | `BusinessRule` | Escolha uma forma de pagamento da lista. | Campos `payment_method` e `installments.N.payment_method` (RN-FIN-005) |
+| `INSTALLMENTS_COUNT_REQUIRED` | `BusinessRule` | Informe o número de parcelas. | Campo `installments_count`, sem `installments` (RN-PLA-021) |
+| `INSTALLMENTS_COUNT_INVALID` | `BusinessRule` | O plano é aprovado com 1 a 24 parcelas. | Campos `installments_count` ou `installments` (RN-FIN-006, CA-FIN-006) |
+| `INSTALLMENTS_TOTAL_MISMATCH` | `BusinessRule` | A soma das parcelas precisa ser igual ao valor do plano. | Campo `installments` (RN-FIN-003, CA-FIN-002) |
+| `INSTALLMENT_AMOUNT_REQUIRED` | `BusinessRule` | Informe o valor da parcela. | Campo `installments.N.amount_cents` (RN-FIN-003) |
+| `INSTALLMENT_AMOUNT_INVALID` | `BusinessRule` | O valor da parcela não pode ser negativo. | Campo `installments.N.amount_cents` (RN-FIN-003, T-278) |
+| `INSTALLMENT_DUE_DATE_REQUIRED` | `BusinessRule` | Informe o vencimento da parcela. | Campo `installments.N.due_date` (RN-FIN-003) |
+| `INSTALLMENT_DUE_DATE_INVALID` | `BusinessRule` | Data inválida. | Campos `first_due_date` e `installments.N.due_date` fora de `AAAA-MM-DD` (RN-FIN-002) |
+| `DOWN_PAYMENT_INVALID` | `BusinessRule` | A entrada é a primeira parcela e precisa ter valor. | Campo `down_payment` com a primeira parcela de R$ 0,00 (RN-FIN-004, T-278) |
+
+Pagamentos, estorno, nota fiscal e mudança de parcela (TP-3). As violações saem com `code` `VALIDATION_FAILED`; primeiro as de formato e de campo obrigatório, depois as regras do pagamento, todas de uma vez (T-283).
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `INSTALLMENT_NOT_FOUND` | `NotFound` | Parcela não encontrada. | Parcela que não é deste plano (RN-FIN-007, RN-FIN-010, RN-FIN-012) |
+| `PAYMENT_NOT_FOUND` | `NotFound` | Pagamento não encontrado. | Pagamento que não é deste plano (RN-FIN-014) |
+| `DATE_REQUIRED` | `BusinessRule` | Informe a data do pagamento. / Informe o vencimento. | Campos `paid_on` (RN-FIN-010) e `due_date` (RN-FIN-007) |
+| `DATE_INVALID` | `BusinessRule` | Data inválida. | Campos `paid_on` e `due_date` fora de `AAAA-MM-DD` |
+| `PAYMENT_AMOUNT_REQUIRED` | `BusinessRule` | Informe o valor recebido. | Campo `amount_cents` (RN-FIN-010) |
+| `PAYMENT_AMOUNT_INVALID` | `BusinessRule` | Informe um valor maior que zero. | Campo `amount_cents` zero ou negativo (RN-FIN-010) |
+| `PAYMENT_EXCEEDS_BALANCE` | `BusinessRule` | O valor é maior que o saldo da parcela. | Campo `amount_cents` (RN-FIN-013, CA-FIN-005) |
+| `PAYMENT_DATE_IN_FUTURE` | `BusinessRule` | A data do pagamento não pode ser futura. | Campo `paid_on` (RN-FIN-010) |
+| `PAYMENT_DATE_BEFORE_APPROVAL` | `BusinessRule` | A data do pagamento não pode ser anterior à aprovação do plano. | Campo `paid_on` (RN-FIN-010, CA-FIN-007) |
+| `REVERSAL_REASON_REQUIRED` | `BusinessRule` | Informe o motivo do estorno. | Campo `reason` vazio (RN-FIN-014). Mais de 500 caracteres: `TEXT_TOO_LONG` |
+| `PAYMENT_ALREADY_REVERSED` | `Conflict` | Este pagamento já foi estornado. | Segundo estorno do mesmo pagamento (RN-FIN-014) |
+| `INSTALLMENT_ALREADY_PAID` | `Conflict` | Esta parcela já foi paga e não muda mais. | Mudar vencimento ou forma de parcela quitada (RN-FIN-007) |
+
+Lista de planos e contas (`GET /plan-accounts`, TP-3b). Os filtros errados saem juntos, com `code` `VALIDATION_FAILED`. Datas usam `DATE_INVALID`; ids, `UUID_INVALID`.
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `ACCOUNT_STATUS_INVALID` | `BusinessRule` | Escolha em aberto, quitados ou em atraso. | Parâmetro `status` fora de `open`, `settled` e `overdue` (RN-FIN-023) |
+| `PERIOD_KIND_INVALID` | `BusinessRule` | Escolha o período por vencimento ou por pagamento. | Parâmetro `period` fora de `due` e `paid` (D-052) |
+| `PERIOD_INVALID` | `BusinessRule` | O início do período vem antes do fim. | `from` depois de `to`, no campo `to` (RN-FIN-023) |
+| `PAGE_INVALID` | `BusinessRule` | Página inválida. | Página menor que 1 |
+
+Cancelamento e aditivo do plano (TP-4). As regras das parcelas do aditivo saem no `POST /treatment-plans/{plan}/amendments` e na prévia (`amendment-preview`), com `code` `VALIDATION_FAILED`.
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `ACCOUNT_CANCELLED` | `Conflict` | O plano foi cancelado e as parcelas não mudam mais. | Pagar, estornar ou mudar parcela de plano cancelado (RN-PLA-040, T-291). A nota fiscal ainda muda |
+| `AMENDMENT_BELOW_PAID` | `BusinessRule` | O novo valor fica abaixo do que já foi pago. Para devolver, cancele o plano com devolução. | Campo `items` (RN-PLA-033, CA-PLA-008) |
+| `AMENDMENT_DUE_DATE_REQUIRED` | `BusinessRule` | Todas as parcelas estão pagas: informe o vencimento da nova parcela. | Campo `new_installment.due_date` (RN-PLA-033). Data mal formada: `DATE_INVALID`; forma fora da lista: `PAYMENT_METHOD_INVALID` em `new_installment.payment_method` |
+
+PDF do plano e recibo (TP-5, D-088). O PDF do orçamento recebe as condições propostas na query, como a prévia das parcelas (`installments_count`, `first_due_date`, `payment_method`), e responde os mesmos códigos dela (`INSTALLMENTS_COUNT_REQUIRED`, `INSTALLMENT_DUE_DATE_INVALID`, `PAYMENT_METHOD_REQUIRED`, `PAYMENT_METHOD_INVALID`). Falhas do armazenamento e do Gotenberg são as dos documentos do prontuário (`FILE_STORAGE_UNAVAILABLE`, `DOCUMENT_RENDERER_UNAVAILABLE`).
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PAYMENT_REVERSED` | `BusinessRule` | Pagamento estornado não tem recibo. | Recibo de pagamento estornado (RN-FIN-016) |
 
 ### IdentityAccess (PRD-001)
 

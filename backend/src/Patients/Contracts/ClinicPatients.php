@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OdontoApp\Patients\Contracts;
 
+use DateTimeImmutable;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
 /**
@@ -13,7 +14,8 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * appointments (RN-AGE-043), and searches its appointments by name (RN-AGE-045);
  * the waiting list shows whom to call (RN-AGE-051) and leaves out removed
  * patients (RN-AGE-053); the Catalog removes a price table only when no
- * patient has it (RN-CAT-014).
+ * patient has it (RN-CAT-014); a receipt is made out to the patient, or to
+ * the guardian of a minor (RN-FIN-016).
  */
 interface ClinicPatients
 {
@@ -61,4 +63,14 @@ interface ClinicPatients
      * removed patients included: their record keeps it (RN-PAC-008, RN-CAT-014).
      */
     public function anyWithPriceTable(Uuid $tableId): bool;
+
+    /**
+     * Who a receipt is made out to (RN-FIN-016, D-088): the active patient's
+     * name and CPF, and, while under 18 on the day given, the legal guardian's
+     * name and CPF the record has (RN-PAC-011). CPFs come formatted; a field
+     * the record lacks is null. Null for a removed patient or another clinic's.
+     *
+     * @return array{name: string, cpf: string|null, minor: bool, guardian_name: string|null, guardian_cpf: string|null}|null
+     */
+    public function receiptPayer(Uuid $patientId, DateTimeImmutable $today): ?array;
 }

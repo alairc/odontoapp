@@ -12,6 +12,7 @@ use OdontoApp\TreatmentPlans\Domain\Plans\PlanTerms;
 use OdontoApp\TreatmentPlans\Domain\Plans\TreatmentPlan;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\Discount;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanNumber;
+use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanRefund;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\PlanText;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\Quantity;
 use OdontoApp\TreatmentPlans\Domain\ValueObject\ToothSelection;
@@ -19,7 +20,7 @@ use OdontoApp\TreatmentPlans\Domain\ValueObject\UnitPrice;
 
 /* The values of a budget (PRD-006 §2), without a database. */
 
-mutates(PlanText::class, PlanNumber::class, Quantity::class, UnitPrice::class, ToothSelection::class, Face::class, Discount::class, PlanItem::class, TreatmentPlan::class);
+mutates(PlanText::class, PlanNumber::class, Quantity::class, UnitPrice::class, ToothSelection::class, Face::class, Discount::class, PlanItem::class, TreatmentPlan::class, PlanRefund::class);
 
 $id = static fn (int $n): Uuid => new Uuid(sprintf('01936a00-0000-7000-8000-%012d', $n));
 $item = static fn (int $cents, int $quantity = 1): PlanItem => new PlanItem($id(90 + $quantity), $id(2), PlanText::description('Restauração'), new UnitPrice($cents), new Quantity($quantity), ToothSelection::none());
@@ -169,4 +170,21 @@ test('RN-PLA-012: the discount message says what is wrong', function (): void {
     expect($message(static fn () => Discount::of('percent', 10001)))->toBe('O desconto vai de 0% a 100%.')
         ->and($message(static fn () => Discount::of('amount', -1)))->toBe('Desconto inválido.')
         ->and($message(static fn () => Discount::of('gift', 1)))->toBe('Escolha o desconto em R$ ou em %.');
+});
+
+test('RN-PLA-041: a refund has its day and method and only a refund has them; a retention has its reason; neither is negative', function (): void {
+    $day = new DateTimeImmutable('2026-12-24');
+    $reason = PlanText::reason('Material já usado.');
+    $refund = new PlanRefund(new Money(5000), $day, 'pix', new Money(2000), $reason);
+
+    expect($refund->paid()->cents)->toBe(7000)
+        ->and((new PlanRefund(Money::zero(), null, null, Money::zero(), null))->paid()->cents)->toBe(0)
+        ->and(fn () => new PlanRefund(new Money(-1), null, null, new Money(1), $reason))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new PlanRefund(new Money(1), $day, 'pix', new Money(-1), null))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new PlanRefund(new Money(1), $day, null, Money::zero(), null))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new PlanRefund(new Money(1), null, 'pix', Money::zero(), null))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new PlanRefund(Money::zero(), $day, null, Money::zero(), null))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new PlanRefund(Money::zero(), null, 'pix', Money::zero(), null))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new PlanRefund(Money::zero(), null, null, new Money(1), null))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new PlanRefund(Money::zero(), null, null, Money::zero(), $reason))->toThrow(InvalidArgumentException::class);
 });

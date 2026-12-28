@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OdontoApp\ClinicalRecords\Application\Documents;
+namespace OdontoApp\Shared\Application\Documents;
 
 /**
  * The top of a printed document (RN-PRO-044): the clinic's trade name,

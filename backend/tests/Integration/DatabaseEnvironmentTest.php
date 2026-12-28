@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\ModuleRegistry;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\TestDatabase;
 
 /*
 | Checks the PostgreSQL init (docker/postgres/init) that every database suite relies on:
@@ -11,7 +12,8 @@ use Illuminate\Support\Facades\DB;
 */
 
 test('ADR-0003: database suites run on the odonto_test database', function (): void {
-    expect(DB::scalar('select current_database()'))->toBe('odonto_test');
+    expect(DB::scalar('select current_database()'))->toBe(TestDatabase::name(getenv('TEST_TOKEN')))
+        ->toStartWith('odonto_test');
 });
 
 test('ADR-0004: tests connect as odonto_app, which is neither superuser nor allowed to bypass RLS', function (): void {

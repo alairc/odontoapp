@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OdontoApp\ClinicalRecords\Application\Documents;
 
+use OdontoApp\Shared\Application\Documents\Letterhead;
+
 /**
  * What the certificate prints (RN-PRO-043, RN-PRO-044), from what it kept
  * when it was issued (RN-PRO-049).

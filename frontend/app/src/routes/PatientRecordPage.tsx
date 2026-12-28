@@ -1,6 +1,6 @@
 import type { Patient } from '@odontoapp/api-client';
 import { Card, ErrorBox, Notice, Tag } from '@odontoapp/ui';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { clinicNow, useNow } from '../agenda';
 import { CLINICAL_VIEW, CLINICAL_WRITE } from '../clinical';
@@ -15,6 +15,12 @@ import { ExamsTab } from './ExamsTab';
 import { CertificatesTab } from './CertificatesTab';
 import { CLINICAL_DOCUMENTS } from '../documents';
 import { useAnamnesis } from '../anamnesis';
+import { PLANS_CHANGE_RESPONSIBLE, PLANS_CREATE, PLANS_VIEW } from '../plans';
+import { PlansTab } from './PlansTab';
+
+/** Search of the record: ?aba=planos opens the plans tab (the way back from a plan). */
+export type PatientRecordSearch = { aba?: 'planos' };
+type TabKey = 'evo' | 'ana' | 'exa' | 'doc' | 'pla' | 'dad';
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
@@ -50,9 +56,9 @@ function addressText(patient: Patient): { street: string; city: string } {
 /**
  * The record of a patient (RN-PAC-023): the basic data and, for whoever has
  * clinical.view, the tabs Evoluções, Anamnese, Exames and Receitas e
- * atestados (certificates for now, E4-6a) and the anamnesis
- * alerts on top (prototype FichaPaciente, RN-PRO-011); the other clinical
- * tabs come with their deliveries.
+ * atestados, and the anamnesis alerts on top (prototype FichaPaciente,
+ * RN-PRO-011); for whoever has plans.view, the tab Planos (TP-6a), even
+ * without clinical.view.
  */
 export function PatientRecordPage() {
   const { patientId } = useParams({ strict: false }) as { patientId: string };
@@ -63,7 +69,8 @@ export function PatientRecordPage() {
   const me = useCurrentUser();
   const now = useNow();
   const [removing, setRemoving] = useState(false);
-  const [tab, setTab] = useState<'evo' | 'ana' | 'exa' | 'doc' | 'dad'>('evo');
+  const search = useSearch({ strict: false }) as PatientRecordSearch;
+  const [chosenTab, setTab] = useState<TabKey | null>(search.aba === 'planos' ? 'pla' : null);
   const keys = permissions.data ?? [];
   const anamnesis = useAnamnesis(patientId, keys.includes(CLINICAL_VIEW) && patient.data !== undefined && patient.data.removed_at === null);
 
@@ -97,6 +104,18 @@ export function PatientRecordPage() {
   const address = addressText(record);
   const timeZone = me.data?.timeZone ?? 'America/Sao_Paulo';
   const clinical = keys.includes(CLINICAL_VIEW);
+  const plans = keys.includes(PLANS_VIEW);
+  const tabs = (
+    [
+      ['evo', 'Evoluções', clinical],
+      ['ana', 'Anamnese', clinical],
+      ['exa', 'Exames', clinical],
+      ['doc', 'Receitas e atestados', clinical],
+      ['pla', 'Planos', plans],
+      ['dad', 'Dados', true],
+    ] as const
+  ).filter(([, , shown]) => shown);
+  const tab: TabKey = tabs.find(([key]) => key === chosenTab)?.[0] ?? tabs[0]?.[0] ?? 'dad';
   const alerts = clinical ? (anamnesis.data?.current?.alerts ?? []) : [];
   const reviewPending = clinical && anamnesis.data?.current?.needs_review === true;
   const dataCard = (
@@ -194,18 +213,10 @@ export function PatientRecordPage() {
         )}
       </Card>
 
-      {clinical ? (
+      {clinical || plans ? (
         <Card className="overflow-hidden">
           <div role="tablist" aria-label="Seções da ficha" className="flex gap-1 overflow-x-auto border-b border-[#EEF2F5] px-3 pt-2">
-            {(
-              [
-                ['evo', 'Evoluções'],
-                ['ana', 'Anamnese'],
-                ['exa', 'Exames'],
-                ['doc', 'Receitas e atestados'],
-                ['dad', 'Dados'],
-              ] as const
-            ).map(([key, label]) => (
+            {tabs.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -248,6 +259,17 @@ export function PatientRecordPage() {
                 timeZone={timeZone}
                 today={clinicNow(timeZone, now).date}
                 defaultProfessional={me.data?.user.kind === 'professional' ? me.data.user.id : ''}
+              />
+            )
+          ) : tab === 'pla' ? (
+            removed ? (
+              <p className="m-0 px-5 py-[18px] text-sm text-text-muted">Paciente excluído: os planos não ficam disponíveis.</p>
+            ) : (
+              <PlansTab
+                patient={record}
+                canCreate={keys.includes(PLANS_CREATE) && (me.data?.user.kind === 'professional' || keys.includes(PLANS_CHANGE_RESPONSIBLE))}
+                canChooseResponsible={keys.includes(PLANS_CHANGE_RESPONSIBLE)}
+                me={{ id: me.data?.user.id ?? '', professional: me.data?.user.kind === 'professional' }}
               />
             )
           ) : (

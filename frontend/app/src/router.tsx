@@ -17,7 +17,11 @@ import { UsersPage } from './routes/UsersPage';
 import { MyAccountPage, MY_ACCOUNT_PATH } from './routes/MyAccountPage';
 import { NotFoundPage, SuspendedAccountPage } from './routes/pages';
 import { EditPatientPage, NewPatientPage } from './routes/PatientFormPage';
-import { PatientRecordPage } from './routes/PatientRecordPage';
+import { PatientRecordPage, type PatientRecordSearch } from './routes/PatientRecordPage';
+import { PlanPage } from './routes/PlanPage';
+import { PlansPage } from './routes/PlansPage';
+import { PLANS_PATH } from './planAccounts';
+import { PLAN_PATH } from './plans';
 import { PatientsPage } from './routes/PatientsPage';
 import { EDIT_PATIENT_PATH, NEW_PATIENT_PATH, PATIENT_PATH, PATIENTS_PATH } from './patients';
 import { RecoverPasswordPage, ResetPasswordPage, RESET_PASSWORD_PATH } from './routes/RecoverPasswordPage';
@@ -63,8 +67,17 @@ const agendaRoute = createRoute({ getParentRoute: () => appRoute, path: AGENDA_P
 /* Patients (PRD-002). */
 const patientsRoute = createRoute({ getParentRoute: () => appRoute, path: PATIENTS_PATH, component: PatientsPage });
 const newPatientRoute = createRoute({ getParentRoute: () => appRoute, path: NEW_PATIENT_PATH, component: NewPatientPage });
-const patientRoute = createRoute({ getParentRoute: () => appRoute, path: PATIENT_PATH, component: PatientRecordPage });
+const patientRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: PATIENT_PATH,
+  validateSearch: (search: Record<string, unknown>): PatientRecordSearch => (search.aba === 'planos' ? { aba: 'planos' } : {}),
+  component: PatientRecordPage,
+});
 const editPatientRoute = createRoute({ getParentRoute: () => appRoute, path: EDIT_PATIENT_PATH, component: EditPatientPage });
+
+/* Treatment plans (PRD-006). */
+const planRoute = createRoute({ getParentRoute: () => appRoute, path: PLAN_PATH, component: PlanPage });
+const plansRoute = createRoute({ getParentRoute: () => appRoute, path: PLANS_PATH, component: PlansPage });
 
 const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/configuracoes', component: SettingsLayout });
 
@@ -98,7 +111,7 @@ const routeTree = rootRoute.addChildren([
   recoverRoute,
   resetRoute,
   suspendedRoute,
-  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, proceduresRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute])]),
+  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, planRoute, plansRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, proceduresRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

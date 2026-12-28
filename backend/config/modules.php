@@ -7,6 +7,7 @@ use OdontoApp\ClinicalRecords\Infrastructure\ClinicalRecordsServiceProvider;
 use OdontoApp\Clinics\Infrastructure\ClinicsServiceProvider;
 use OdontoApp\IdentityAccess\Infrastructure\IdentityAccessServiceProvider;
 use OdontoApp\Patients\Infrastructure\PatientsServiceProvider;
+use OdontoApp\Receivables\Infrastructure\ReceivablesServiceProvider;
 use OdontoApp\Scheduling\Infrastructure\SchedulingServiceProvider;
 use OdontoApp\Shared\Infrastructure\SharedServiceProvider;
 use OdontoApp\TreatmentPlans\Infrastructure\TreatmentPlansServiceProvider;
@@ -47,6 +48,7 @@ return [
         'ClinicalRecords' => ['schema' => 'clinical', 'provider' => ClinicalRecordsServiceProvider::class],
         'Catalog' => ['schema' => 'catalog', 'provider' => CatalogServiceProvider::class],
         'TreatmentPlans' => ['schema' => 'treatment', 'provider' => TreatmentPlansServiceProvider::class],
+        'Receivables' => ['schema' => 'receivables', 'provider' => ReceivablesServiceProvider::class],
         // Operators and audit of the backoffice, on the odonto_backoffice role (ADR-0016).
         'Backoffice' => ['schema' => 'backoffice', 'provider' => BackofficeServiceProvider::class],
     ],

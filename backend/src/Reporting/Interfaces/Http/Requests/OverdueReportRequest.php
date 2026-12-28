@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use OdontoApp\Reporting\Application\Financial\OverdueFilters;
 
 /** Shape only of the filters of the report, from the query string; the use case checks their rules. */
-final class OverdueReportRequest extends FormRequest
+class OverdueReportRequest extends FormRequest
 {
     /**
      * @return array<string, list<string>>

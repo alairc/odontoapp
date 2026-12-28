@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use OdontoApp\Shared\Application\Documents\DocumentRenderer;
-use OdontoApp\Shared\Application\Documents\PageOrientation;
+use OdontoApp\Shared\Domain\Document\PageOrientation;
 use OdontoApp\Shared\Domain\Document\PaperSize;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Infrastructure\Documents\GotenbergDocumentRenderer;

@@ -81,6 +81,7 @@ use Tests\Support\Isolation\Fixtures\RescheduleFixture;
 use Tests\Support\Isolation\Fixtures\ReversalFixture;
 use Tests\Support\Isolation\Fixtures\ReviewAnamnesisFixture;
 use Tests\Support\Isolation\Fixtures\RevokeAnamnesisLinkFixture;
+use Tests\Support\Isolation\Fixtures\SavedFilterFixture;
 use Tests\Support\Isolation\Fixtures\ScheduleAppointmentFixture;
 use Tests\Support\Isolation\Fixtures\SearchAgendaFixture;
 use Tests\Support\Isolation\Fixtures\UndoUnitFixture;
@@ -104,6 +105,8 @@ final class CrossTenantFixtures
     public static function all(): array
     {
         return [
+            'PUT api/v1/saved-filters/{filter}' => SavedFilterFixture::class,
+            'DELETE api/v1/saved-filters/{filter}' => SavedFilterFixture::class,
             'GET api/v1/users/{user}/permissions' => UserPermissionsFixture::class,
             'PUT api/v1/users/{user}/permissions' => ChangeUserPermissionsFixture::class,
             'PUT api/v1/users/{user}/kind' => ChangeUserKindFixture::class,

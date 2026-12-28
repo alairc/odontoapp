@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
-use OdontoApp\Reporting\Application\Reports\ReportKey;
 use OdontoApp\Reporting\Application\Reports\ReportLog;
+use OdontoApp\Reporting\Application\Reports\ReportPage;
+use OdontoApp\Reporting\Domain\ReportKey;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\Time\FrozenClock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
@@ -25,7 +26,7 @@ beforeEach(function (): void {
     $this->filters = ['responsible_id' => $this->maria->userId->value, 'months' => 6, 'price_table_id' => null];
     $this->log = fn (?Uuid $generation = null, ?array $filters = null, ReportKey $report = ReportKey::Overdue, ?Actor $actor = null, int $rows = 60, ?Uuid $clinic = null): Uuid => InTenant::run(
         $clinic ?? $this->clinic,
-        fn (): Uuid => app(ReportLog::class)->screen($actor ?? $this->maria, $report, $filters ?? $this->filters, $rows, $generation),
+        fn (): Uuid => app(ReportLog::class)->generated($actor ?? $this->maria, $report, $filters ?? $this->filters, $rows, new ReportPage(1, $generation)),
     );
     $this->entries = fn (): array => InTenant::run($this->clinic, static fn (): array => DB::table('shared.audit_log')->orderBy('id')->get()->all());
 });

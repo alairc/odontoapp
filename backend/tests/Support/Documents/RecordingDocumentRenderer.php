@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Documents;
 
 use OdontoApp\Shared\Application\Documents\DocumentRenderer;
-use OdontoApp\Shared\Application\Documents\PageOrientation;
+use OdontoApp\Shared\Domain\Document\PageOrientation;
 use OdontoApp\Shared\Domain\Document\PaperSize;
 
 /**

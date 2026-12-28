@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OdontoApp\Shared\Application\Documents;
 
+use OdontoApp\Shared\Domain\Document\PageOrientation;
 use OdontoApp\Shared\Domain\Document\PaperSize;
 use OdontoApp\Shared\Domain\Error\DomainException;
 

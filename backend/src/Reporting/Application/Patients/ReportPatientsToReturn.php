@@ -10,12 +10,11 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\Permission;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\Patients\Contracts\ReportPatients;
 use OdontoApp\Reporting\Application\Reports\ReportInput;
-use OdontoApp\Reporting\Application\Reports\ReportKey;
 use OdontoApp\Reporting\Application\Reports\ReportLog;
 use OdontoApp\Reporting\Application\Reports\ReportPage;
 use OdontoApp\Reporting\Contracts\Permissions;
 use OdontoApp\Reporting\Domain\CalendarMonths;
-use OdontoApp\Reporting\Domain\DashboardDates;
+use OdontoApp\Reporting\Domain\ReportKey;
 use OdontoApp\Scheduling\Contracts\PatientVisits;
 use OdontoApp\Shared\Application\Authorization\RequiresPermission;
 use OdontoApp\Shared\Domain\Error\DomainException;
@@ -34,8 +33,6 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
 #[RequiresPermission(Permissions::REPORTS_VIEW)]
 final readonly class ReportPatientsToReturn
 {
-    public const int MAX_MONTHS = 24;
-
     public function __construct(
         private Authorizer $authorizer,
         private PatientVisits $visits,
@@ -55,19 +52,15 @@ final readonly class ReportPatientsToReturn
         $this->authorizer->check($actor, new Permission(Permissions::REPORTS_VIEW));
 
         $input = new ReportInput;
-        $months = $filters->months ?? DashboardDates::RETURN_MONTHS;
-
-        if ($months < 1 || $months > self::MAX_MONTHS) {
-            $input->add('RETURN_MONTHS_INVALID', 'Escolha de 1 a 24 meses.', 'months');
-        }
-
+        $months = $input->returnMonths($filters->months);
         $professional = $input->id($filters->professionalId, 'professional_id');
-        $page = $input->page($filters->page, $filters->generation);
+        $page = $input->page($filters->page, $filters->generation, $filters->format);
         $input->throwIfAny();
 
         $lines = $this->visits->toReturn(CalendarMonths::shift($this->clock->today(), -$months), $this->clock->now(), $professional);
-        $generation = $this->log->screen($actor, ReportKey::PatientsToReturn, ['months' => $months, 'professional_id' => $professional?->value], count($lines), $page->generation);
-        $shown = array_slice($lines, $page->offset(), ReportPage::PER_PAGE);
+        $page->assertFits(count($lines));
+        $generation = $this->log->generated($actor, ReportKey::PatientsToReturn, ['months' => $months, 'professional_id' => $professional?->value], count($lines), $page);
+        $shown = array_slice($lines, $page->offset(), $page->limit());
         $contacts = $this->patients->contacts(array_map(static fn (array $line): Uuid => new Uuid($line['patient_id']), $shown));
         $names = $this->professionals->names(array_map(static fn (array $line): Uuid => new Uuid($line['professional_id']), $shown));
         $timeZone = $this->clock->timeZone();

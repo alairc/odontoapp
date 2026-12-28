@@ -232,3 +232,8 @@ RN-REL-025 relatório gerado vai para a auditoria, sem nome de paciente
 RN-REL-021 aniversariantes do período, com ou sem plano; 29/02 vira 28/02
 RN-REL-022 pacientes para retorno: último atendimento há N meses e nada marcado
 RN-REL-023 pacientes atendidos por profissional, com os itens realizados
+
+# Fase 8, R-4 (exportação, filtros salvos e recentes).
+RN-REL-010 PDF em A4 até 1.000 linhas e CSV até 10.000, com cabeçalho e filtros
+RN-REL-012 CSV com ";", BOM, data e vírgula do Brasil, sem fórmula
+RN-REL-026 filtros salvos por usuário e os 10 relatórios recentes de 30 dias

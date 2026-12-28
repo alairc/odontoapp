@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace OdontoApp\Reporting\Application\Reports;
 
+use DateTimeImmutable;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
+use OdontoApp\Reporting\Domain\ReportKey;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditReader;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
@@ -25,7 +27,10 @@ final readonly class ReportLog
 
     public const string SUBJECT = 'reporting.report';
 
-    public const string SCREEN = 'screen';
+    /** How far back and how many the user sees again (RN-REL-026). */
+    public const int RECENT_DAYS = 30;
+
+    public const int RECENT = 10;
 
     public function __construct(
         private AuditTrail $audit,
@@ -37,9 +42,9 @@ final readonly class ReportLog
      * @param  array<string, string|int|null>  $filters  ids, dates and codes as applied, never a typed text; null: not used
      * @return Uuid the generation the page belongs to
      */
-    public function screen(Actor $actor, ReportKey $report, array $filters, int $rows, ?Uuid $generation): Uuid
+    public function generated(Actor $actor, ReportKey $report, array $filters, int $rows, ReportPage $page): Uuid
     {
-        $request = ['report' => $report->value, 'format' => self::SCREEN];
+        $request = ['report' => $report->value, 'format' => $page->format->value];
 
         foreach ($filters as $name => $value) {
             if ($value !== null) {
@@ -47,14 +52,45 @@ final readonly class ReportLog
             }
         }
 
-        if ($generation !== null && $this->isPageOf($actor, $generation, $request)) {
-            return $generation;
+        if ($page->generation !== null && $this->isPageOf($actor, $page->generation, $request)) {
+            return $page->generation;
         }
 
         $id = Uuid::generate($this->clock);
         $this->audit->record(new AuditEntry(self::ACTION, self::SUBJECT, $id, $actor->userId, [...$request, 'rows' => $rows]));
 
         return $id;
+    }
+
+    /**
+     * The last different reports the user generated, the newest first: the
+     * same filters in another format are the same report (RN-REL-026).
+     *
+     * @return list<array{report: ReportKey, format: string, rows: int, at: DateTimeImmutable, filters: array<string, string|int>}>
+     */
+    public function recentOf(Actor $actor): array
+    {
+        $recent = [];
+
+        foreach ($this->entries->lastDifferent(self::ACTION, $actor->userId, $this->clock->now()->modify('-'.self::RECENT_DAYS.' days'), ['format', 'rows'], self::RECENT) as $entry) {
+            $filters = [];
+
+            foreach ($entry['metadata'] as $name => $value) {
+                if (str_starts_with($name, 'filter_') && (is_string($value) || is_int($value))) {
+                    $filters[substr($name, strlen('filter_'))] = $value;
+                }
+            }
+
+            $recent[] = [
+                'report' => ReportKey::from((string) $entry['metadata']['report']),
+                'format' => (string) $entry['metadata']['format'],
+                'rows' => (int) $entry['metadata']['rows'],
+                'at' => $entry['occurred_at'],
+                'filters' => $filters,
+            ];
+        }
+
+        return $recent;
     }
 
     /**

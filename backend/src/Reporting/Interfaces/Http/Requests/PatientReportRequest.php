@@ -12,7 +12,7 @@ use OdontoApp\Reporting\Application\Patients\PatientReportFilters;
  * (from, to, professional_id, insurance, months, page, generation): their rules are
  * checked by the use case.
  */
-final class PatientReportRequest extends FormRequest
+class PatientReportRequest extends FormRequest
 {
     /**
      * @return array<string, list<string>>

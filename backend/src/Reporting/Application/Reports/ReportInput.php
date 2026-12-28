@@ -6,6 +6,10 @@ namespace OdontoApp\Reporting\Application\Reports;
 
 use DateTimeImmutable;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
+use OdontoApp\Receivables\Contracts\InstallmentSchedules;
+use OdontoApp\Reporting\Domain\CalendarMonths;
+use OdontoApp\Reporting\Domain\DashboardDates;
+use OdontoApp\Reporting\Domain\ReportFormat;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\Error\Violations;
@@ -19,6 +23,10 @@ final class ReportInput
 {
     /** The filter that asks for the whole clinic. */
     public const string WHOLE_CLINIC = 'all';
+
+    public const int MAX_MONTHS = 12;
+
+    public const int MAX_RETURN_MONTHS = 24;
 
     private Violations $violations;
 
@@ -60,13 +68,61 @@ final class ReportInput
         return ['from' => $first, 'to' => $last];
     }
 
-    public function page(int $page, ?string $generation): ReportPage
+    /**
+     * A required period of up to 12 calendar months (RN-REL-021, RN-REL-023).
+     *
+     * @return array{from: string|null, to: string|null}
+     */
+    public function yearPeriod(?string $from, ?string $to): array
+    {
+        $period = $this->period($from, $to, true);
+
+        if ($period['from'] !== null && $period['to'] !== null && ! CalendarMonths::hold($period['from'], $period['to'], self::MAX_MONTHS)) {
+            $this->add('PERIOD_TOO_LONG', 'O período pode ter no máximo 12 meses.', 'to');
+        }
+
+        return $period;
+    }
+
+    /** How long ago the last visit was (RN-REL-022). */
+    public function returnMonths(?int $typed): int
+    {
+        $months = $typed ?? DashboardDates::RETURN_MONTHS;
+
+        if ($months < 1 || $months > self::MAX_RETURN_MONTHS) {
+            $this->add('RETURN_MONTHS_INVALID', 'Escolha de 1 a 24 meses.', 'months');
+        }
+
+        return $months;
+    }
+
+    public function paymentMethod(?string $typed): ?string
+    {
+        if ($typed !== null && ! array_key_exists($typed, InstallmentSchedules::PAYMENT_METHOD_LABELS)) {
+            $this->add('PAYMENT_METHOD_INVALID', 'Escolha uma forma de pagamento da lista.', 'payment_method');
+        }
+
+        return $typed;
+    }
+
+    public function page(int $page, ?string $generation, ReportFormat $format = ReportFormat::Screen): ReportPage
     {
         if ($page < 1) {
             $this->add('PAGE_INVALID', 'Página inválida.', 'page');
         }
 
-        return new ReportPage($page, $this->id($generation, 'generation'));
+        return new ReportPage($page, $this->id($generation, 'generation'), $format);
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(): T  $make
+     * @return T|null
+     */
+    public function collect(string $field, callable $make): mixed
+    {
+        return $this->violations->collect($field, $make);
     }
 
     public function add(string $code, string $message, string $field): void

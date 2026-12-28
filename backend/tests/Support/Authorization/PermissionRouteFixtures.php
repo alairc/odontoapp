@@ -16,6 +16,7 @@ use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
 use Tests\Support\Authorization\Fixtures\PaymentsReportFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
+use Tests\Support\Authorization\Fixtures\ReportPeriodFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
 use Tests\Support\Isolation\Fixtures\AddCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
@@ -110,6 +111,9 @@ final class PermissionRouteFixtures
             'POST api/v1/users/invitations' => InviteUserFixture::class,
             'GET api/v1/users/{user}/permissions' => UserPermissionsFixture::class,
             'GET api/v1/users' => EmptyCallFixture::class,
+            'GET api/v1/reports/birthdays' => ReportPeriodFixture::class,
+            'GET api/v1/reports/patients-to-return' => EmptyCallFixture::class,
+            'GET api/v1/reports/attended-patients' => ReportPeriodFixture::class,
             'DELETE api/v1/users/{user}' => RemoveUserFixture::class,
             'DELETE api/v1/users/invitations/{invitation}' => PendingInvitationFixture::class,
             'POST api/v1/users/invitations/{invitation}/resend' => PendingInvitationFixture::class,

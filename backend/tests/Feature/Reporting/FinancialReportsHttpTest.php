@@ -323,6 +323,43 @@ test('RN-REL-020, RN-REL-024: every broken filter comes at once, nothing is audi
     ($this->payments)()->assertUnauthorized();
 });
 
+test('RN-REL-020, RN-REL-024: the shape of each filter: empty is not used, one text of limited length', function (string $report, string $field, int $max): void {
+    $send = fn (string $query): TestResponse => $this->getJson("/api/v1/reports/{$report}?".($report === 'payments' && ! in_array($field, ['from', 'to'], true) ? 'from=2026-12-01&to=2026-12-31&' : '').$query);
+    $shape = fn (string $query): array => array_values(array_filter(($this->codes)($send($query)->assertUnprocessable()), static fn (array $v): bool => $v[1] === $field));
+
+    expect($shape("{$field}[]=x"))->toBe([['STRING', $field]])
+        ->and($shape($field.'='.str_repeat('a', $max + 1)))->toBe([['MAX', $field]])
+        ->and($shape($field.'='.str_repeat('a', $max))[0][0])->not->toBe('MAX');
+
+    if ($report === 'payments' && in_array($field, ['from', 'to'], true)) {
+        expect($shape("{$field}="))->toBe([['DATE_REQUIRED', $field]]);
+    } else {
+        $send("{$field}=")->assertOk();
+    }
+})->with([
+    ['overdue', 'responsible', 100], ['overdue', 'price_table_id', 100], ['overdue', 'from', 30], ['overdue', 'to', 30], ['overdue', 'generation', 100],
+    ['payments', 'responsible', 100], ['payments', 'payment_method', 30], ['payments', 'from', 30], ['payments', 'to', 30], ['payments', 'generation', 100],
+]);
+
+test('RN-REL-010: the page is a whole number from 1 to 100000, the first when empty', function (string $report): void {
+    $send = fn (string $page): TestResponse => $this->getJson("/api/v1/reports/{$report}?from=2026-12-01&to=2026-12-31&page={$page}");
+
+    expect(($this->codes)($send('x')->assertUnprocessable()))->toContain(['INTEGER', 'page'])
+        ->and(($this->codes)($send('100001')->assertUnprocessable()))->toBe([['MAX', 'page']])
+        ->and($send('100000')->assertOk()->json('meta.page'))->toBe(100000)
+        ->and($send('')->assertOk()->json('meta.page'))->toBe(1);
+})->with(['overdue', 'payments']);
+
+test('RN-REL-024: the line has the payment\'s id; asked for one responsible, the answer and the audit say whose it is', function (): void {
+    $plans = ($this->finance)();
+    $payment = $this->getJson("/api/v1/treatment-plans/{$plans['D']}/installments")->json('data.installments.1.payments.0.id');
+    $report = ($this->payments)(['responsible' => $this->rui->value]);
+
+    expect($report->json('data.*.id'))->toBe([$payment])
+        ->and($report->json('responsible_id'))->toBe($this->rui->value)
+        ->and(($this->audited)()[0])->toMatchArray(['filter_responsible_id' => $this->rui->value]);
+});
+
 test('RN-IAM-001: another clinic\'s accounts and payments never enter the reports (ADR-0004)', function (): void {
     $other = IdentityInput::account(ClinicInput::OTHER_CNPJ, 'rafael.couto@outra.example');
     $this->clock->setTo('2026-11-25 09:00:00');

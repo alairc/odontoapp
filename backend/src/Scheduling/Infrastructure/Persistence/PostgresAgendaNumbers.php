@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Illuminate\Database\DatabaseManager;
 use OdontoApp\Patients\Contracts\ClinicPatients;
 use OdontoApp\Scheduling\Contracts\AgendaNumbers;
+use OdontoApp\Scheduling\Contracts\PatientVisits;
 use OdontoApp\Scheduling\Domain\AppointmentStatus;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\Shared\Infrastructure\Persistence\Timestamp;
@@ -22,24 +23,7 @@ final readonly class PostgresAgendaNumbers implements AgendaNumbers
     /** Patients asked about at once, well under the bindings PostgreSQL takes. */
     private const int BATCH = 5000;
 
-    private const string LAST_SEEN = <<<'SQL'
-        SELECT last_seen.patient_id
-        FROM (
-            SELECT DISTINCT ON (a.patient_id) a.patient_id, a.professional_id, a.starts_at
-            FROM scheduling.appointments a
-            WHERE a.patient_id IS NOT NULL AND a.status = 'attended'
-            ORDER BY a.patient_id, a.starts_at DESC, a.appointment_id DESC
-        ) last_seen
-        WHERE last_seen.starts_at < CAST(? AS timestamptz)
-            AND (CAST(? AS uuid) IS NULL OR last_seen.professional_id = CAST(? AS uuid))
-            AND NOT EXISTS (
-                SELECT 1 FROM scheduling.appointments n
-                WHERE n.patient_id = last_seen.patient_id
-                    AND n.starts_at >= CAST(? AS timestamptz)
-                    AND n.status NOT IN ('cancelled', 'missed'))
-        SQL;
-
-    public function __construct(private DatabaseManager $db, private ClinicPatients $patients) {}
+    public function __construct(private DatabaseManager $db, private ClinicPatients $patients, private PatientVisits $visits) {}
 
     public function ofDay(DateTimeImmutable $day, ?Uuid $professionalId = null): array
     {
@@ -77,14 +61,7 @@ final readonly class PostgresAgendaNumbers implements AgendaNumbers
 
     public function patientsToReturn(DateTimeImmutable $lastSeenUntil, DateTimeImmutable $now, ?Uuid $professionalId = null): int
     {
-        $rows = $this->db->connection()->select(self::LAST_SEEN, [
-            Timestamp::of($lastSeenUntil->modify('+1 day')),
-            $professionalId?->value,
-            $professionalId?->value,
-            Timestamp::of($now),
-        ]);
-
-        return count($this->active(array_map(static fn (stdClass $row): string => (string) $row->patient_id, $rows)));
+        return count($this->visits->toReturn($lastSeenUntil, $now, $professionalId));
     }
 
     /**

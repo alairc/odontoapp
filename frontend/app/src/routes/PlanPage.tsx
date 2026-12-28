@@ -339,14 +339,14 @@ function PlanEditor({
                 ))}
               </SelectField>
               <span className="flex gap-3">
-                <Field label="Data do plano" type="date" value={planDate} onChange={(event) => change(setPlanDate)(event.target.value)} error={errors['plan_date']} className="flex-1" />
+                <Field label="Data do plano" type="date" value={planDate} onChange={(event) => change(setPlanDate)(event.target.value)} error={errors['plan_date']} className="min-w-0 flex-1" />
                 <Field
                   label="Validade (dias)"
                   inputMode="numeric"
                   value={validity}
                   onChange={(event) => change(setValidity)(event.target.value)}
                   error={errors['validity_days'] ?? (validityBroken ? 'A validade vai de 1 a 365 dias.' : undefined)}
-                  className="w-[130px]"
+                  className="w-[120px] shrink-0"
                 />
               </span>
               {validityBroken ? null : <span className="text-[12.5px] text-text-muted">Válido até {shortDate(addDays(planDate, days))}.</span>}

@@ -163,6 +163,26 @@ export const STATUS_VERBS: Record<AppointmentStatus, string> = {
   scheduled: 'Voltar para Agendado',
 };
 
+/** What a link may open the agenda with, as the dashboard does: today, and the agenda of one professional. */
+export interface AgendaLink {
+  dia?: 'hoje';
+  profissional?: string;
+}
+
+export const agendaLink = (search: Record<string, unknown>): AgendaLink => ({
+  ...(search.dia === 'hoje' ? { dia: 'hoje' as const } : {}),
+  ...(typeof search.profissional === 'string' && search.profissional !== '' ? { profissional: search.profissional } : {}),
+});
+
+/** The saved choices with the ones of the link over them: one professional opens on the day, for the side by side has no single agenda. */
+export function linkedPreferences(saved: AgendaPreferences, link: AgendaLink): AgendaPreferences {
+  return {
+    ...saved,
+    ...(link.dia === 'hoje' ? { date: null } : {}),
+    ...(link.profissional === undefined ? {} : { view: 'day' as const, professional_id: link.profissional }),
+  };
+}
+
 /** The agenda the screen opens on: the saved one, else the user's own, else the first (RN-AGE-042). */
 export function startingProfessional(professionals: Professional[], saved: string | null, userId: string): string | null {
   const ids = professionals.map((professional) => professional.user_id);

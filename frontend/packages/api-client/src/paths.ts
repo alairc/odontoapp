@@ -1194,6 +1194,30 @@ export interface PlanAccountPage {
   meta: { page: number; per_page: number; pages: number };
 }
 
+/** The financial numbers of the dashboard (RN-REL-003 to 005); `responsible_id` null is the whole clinic. */
+export interface DashboardFinancial {
+  responsible_id: string | null;
+  received: { from: string; to: string; cents: number; refunded_cents: number; previous: { from: string; to: string; cents: number } };
+  due_today_cents: number;
+  due_next_days: { from: string; to: string; cents: number };
+  overdue: { cents: number; installments: number; patients: number };
+}
+
+/** GET dashboard (R-1): `professional_id` null is the whole clinic; `financial` null is for whoever may not see it. */
+export interface Dashboard {
+  date: string;
+  generated_at: string;
+  professional_id: string | null;
+  agenda: {
+    appointments: number;
+    missed: number;
+    patients_to_return: number;
+    return_months: number;
+    by_professional: { professional: { id: string; name: string | null }; appointments: number; missed: number }[];
+  };
+  financial: DashboardFinancial | null;
+}
+
 /** An item to save (T-271): an existing one by id, a new one by procedure_id; omitted values stay. */
 export interface TreatmentPlanItemInput {
   id?: string;
@@ -1509,6 +1533,7 @@ export interface ApiPaths {
     parameters: NoParams;
     post: Send<AnamnesisInput & { token: string }, { 201: Json<{ data: { first_name: string; clinic_name: string } }> }>;
   };
+  '/dashboard': { parameters: QueryParams<{ professional?: string }>; get: Get<{ 200: Json<{ data: Dashboard }> }, QueryParams<{ professional?: string }>> };
   '/plan-accounts': { parameters: QueryParams<PlanAccountFilters>; get: Get<{ 200: Json<PlanAccountPage> }, QueryParams<PlanAccountFilters>> };
   '/patients/{patient}/treatment-plans': {
     parameters: PatientPath;

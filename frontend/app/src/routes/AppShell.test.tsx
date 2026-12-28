@@ -33,11 +33,11 @@ describe('D-050: application shell', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Menu principal' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Agenda', 'Pacientes', 'Configurações']);
-    expect(links[2]).toHaveAttribute('aria-current', 'page');
+    expect(links.map((link) => link.textContent)).toEqual(['Agenda', 'Painel', 'Pacientes', 'Configurações']);
+    expect(links[3]).toHaveAttribute('aria-current', 'page');
     expect(links[0]).not.toHaveAttribute('aria-current');
     expect(within(nav).getByRole('button', { name: /Buscar paciente/ })).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
-    for (const hidden of ['Painel', 'Planos', 'Relatórios']) {
+    for (const hidden of ['Planos', 'Relatórios']) {
       expect(screen.queryByText(hidden)).not.toBeInTheDocument();
     }
   });
@@ -47,7 +47,7 @@ describe('D-050: application shell', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Menu principal' });
     expect(await within(nav).findByRole('link', { name: 'Planos' })).toHaveAttribute('href', '/planos');
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Agenda', 'Pacientes', 'Planos', 'Configurações']);
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Agenda', 'Painel', 'Pacientes', 'Planos', 'Configurações']);
   });
 
   it('D-050: the settings tabs are Usuários and Dados da clínica, and switch the screen', async () => {

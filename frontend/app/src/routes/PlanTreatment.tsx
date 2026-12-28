@@ -14,8 +14,17 @@ import { SelectField } from './userParts';
 /** RN-PLA-027, as the server takes it (TEXT_TOO_LONG past 500). */
 export const REASON_MAX = 500;
 
+/** The items the treatment counts: all but the ones an amendment took out (RN-PLA-033); those cancelled on closing stay, not done (RN-PLA-027). */
+export function treatmentCount(plan: TreatmentPlan): string {
+  const counted = plan.items.filter((item) => item.status !== 'cancelled' || item.cancellation?.keeps_value === true);
+  const done = counted.filter((item) => item.status === 'done').length;
+
+  return `${done} de ${counted.length} ${counted.length === 1 ? 'realizado' : 'realizados'}`;
+}
+
 /** "Realizado em 05/11/2026 · Dra. Maria Teles", "1 de 2 realizados", "Pendente" or the cancellation (RN-PLA-014, 027, 033). */
 export function itemSituation(item: TreatmentPlanItem): { label: string; tone: Tone } {
+  if (item.status === 'cancelled' && item.done_units > 0) return { label: `${item.done_units} de ${item.quantity} realizados · restante cancelado`, tone: 'primary' };
   if (item.status === 'cancelled') return { label: item.cancellation?.keeps_value ? 'Cancelado no encerramento' : 'Cancelado no aditivo', tone: 'neutral' };
   const last = item.executions.filter((execution) => !execution.undone).at(-1);
   if (item.status === 'done' && last !== undefined) return { label: `Realizado em ${shortDate(last.performed_on)}${last.professional_name ? ` · ${last.professional_name}` : ''}`, tone: 'success' };
@@ -86,7 +95,7 @@ function UndoDialog({ plan, item, execution, onClose }: { plan: TreatmentPlan; i
   return (
     <ActionDialog
       title={`Desfazer a realização de ${shortDate(execution.performed_on)}?`}
-      text={`${item.description} volta a ter essa unidade pendente. O registro continua no histórico, marcado como desfeito.`}
+      text={`${item.description} ${item.status === 'cancelled' ? 'deixa de ter essa unidade realizada. O tratamento continua encerrado.' : 'volta a ter essa unidade pendente.'} O registro continua no histórico, marcado como desfeito.`}
       action="Desfazer"
       run={run}
       onClose={onClose}
@@ -143,7 +152,7 @@ export function PlanTreatment({ plan, today }: { plan: TreatmentPlan; today: str
             <li key={item.id} aria-label={item.description} className="flex flex-col gap-2 border-b border-[#EEF2F5] px-5 py-3.5 last:border-b-0">
               <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
                 <span className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5">
-                  <span className={`text-sm font-semibold ${item.status === 'cancelled' ? 'text-text-muted line-through' : ''}`}>{item.description}</span>
+                  <span className={`text-sm font-semibold ${item.status === 'cancelled' && item.done_units === 0 ? 'text-text-muted line-through' : ''}`}>{item.description}</span>
                   <span className="text-[13px] text-text-muted">
                     Dente / região: {where ?? '—'}
                     {item.quantity > 1 ? ` · ${item.quantity} unidades` : ''}

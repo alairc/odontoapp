@@ -160,6 +160,30 @@ describe('RN-PLA-014: the treatment of an approved plan', () => {
     expect(screen.queryByRole('button', { name: 'Encerrar tratamento' })).not.toBeInTheDocument();
   });
 
+  it('RN-PLA-014, RN-PLA-027: a closed plan still shows the units done of an item closed halfway', async () => {
+    const cancellation = { by: MARIA.id, by_name: 'Dra. Maria Teles', at: '2026-12-09T12:00:00-03:00', keeps_value: true };
+    renderPlan({
+      plan: {
+        ...APPROVED,
+        status: 'concluded',
+        items: [RESIN, { ...ENDO_ITEM, quantity: 2, done_units: 1, status: 'cancelled', cancellation, executions: ENDO_DONE.items[1]?.executions ?? [] }, { ...PROPHYLAXIS, status: 'cancelled', cancellation }],
+        conclusion: { reason: 'Paciente mudou de cidade.', by: MARIA.id, by_name: 'Dra. Maria Teles', at: cancellation.at },
+        may_close: false,
+      },
+    });
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Tratamento · 1 de 3 realizados' }));
+    const halfway = item('Tratamento endodôntico (molar)');
+    expect(halfway.getByText('1 de 2 realizados · restante cancelado')).toBeInTheDocument();
+    expect(halfway.getByText('Tratamento endodôntico (molar)')).not.toHaveClass('line-through');
+    expect(item('Profilaxia e aplicação de flúor').getByText('Cancelado no encerramento')).toBeInTheDocument();
+    expect(item('Profilaxia e aplicação de flúor').getByText('Profilaxia e aplicação de flúor')).toHaveClass('line-through');
+
+    await userEvent.click(halfway.getByRole('button', { name: /^Desfazer/ }));
+    const dialog = within(screen.getByRole('dialog', { name: /^Desfazer a realização/ }));
+    expect(dialog.getByText(/deixa de ter essa unidade realizada\. O tratamento continua encerrado\./)).toBeInTheDocument();
+  });
+
   it('RN-PLA-014: without may_execute, may_close, may_amend and may_cancel there is nothing to do', async () => {
     renderPlan({ plan: { ...APPROVED, may_execute: false, may_close: false, may_amend: false, may_cancel: false } });
     await openTreatment();

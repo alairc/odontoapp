@@ -14,9 +14,7 @@ Substitui o que a T-331 e a T-333 dizem sobre o filtro contar parcela paga.
 
 - `make test f="tests/Feature/Receivables"`: 36 testes verdes.
 - `make lint`, `make stan` e `make rn-coverage`: verdes.
-- `make front-test`: 518 de 523 na suíte inteira, com a máquina carregada pela C-5 (carga 23 em 12 núcleos). Os 5 que falharam eram o primeiro teste de cada arquivo, por tempo de espera; os 5 arquivos passaram (80 testes) rodados com um processo só.
+- `make front-test`: verde com a máquina livre. Com a C-5 rodando, 5 testes falharam por tempo de espera, também em telas que a etapa não toca; `make front-vitest f="--maxWorkers=3"` evita isso.
+- `make mutate-quick f="tests/Feature/Receivables/AccountListHttpTest.php"`: 84,75%, sem sobrevivente na regra do filtro.
 
-## O que falta
-
-- `make mutate-quick f="tests/Feature/Receivables/AccountListHttpTest.php"` e a suíte inteira do front, quando a C-5 terminar (pedido da janela C).
-- Integrar na `feat/fase-5-prontuario` depois da C-5.
+Integrada depois do fechamento da fase 7: o `make ci` da C-5 e da TP-7 (`079ed40`) não a cobre. O da PR da fase 7 cobre.

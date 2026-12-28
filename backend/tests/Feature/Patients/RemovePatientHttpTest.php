@@ -10,12 +10,15 @@ use OdontoApp\Patients\Domain\Patient;
 use OdontoApp\Patients\Infrastructure\Persistence\PostgresPatientDirectory;
 use OdontoApp\Patients\Infrastructure\Persistence\PostgresPatientRepository;
 use OdontoApp\Patients\Interfaces\Http\Controllers\RemovePatientController;
+use OdontoApp\Receivables\Application\Accounts\PlanAccountsReader;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\Time\FrozenClock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\Isolation\CrossTenantProbe;
+use Tests\Support\Reporting\FinancialScenario;
+use Tests\Support\Scheduling\AppointmentInput;
 use Tests\Support\Tenancy\InTenant;
 
 /*
@@ -30,6 +33,7 @@ mutates(
     PostgresPatientRepository::class,
     PostgresPatientDirectory::class,
     RemovePatientController::class,
+    PlanAccountsReader::class,
 );
 
 beforeEach(function (): void {
@@ -204,4 +208,42 @@ test('RN-PAC-031: a patient with active appointments ahead is not removed; the a
 
     $this->putJson("/api/v1/appointments/{$upcoming}/status", ['version' => 1, 'status' => 'cancelled'])->assertOk();
     ($this->remove)($id)->assertNoContent();
+});
+
+test('RN-PAC-031: a patient with open installments is not removed; the answer has one reason per plan, without values', function (): void {
+    $clock = new FrozenClock('2026-11-25 09:00:00', 'America/Sao_Paulo');
+    $this->app->instance(Clock::class, $clock);
+    $rui = IdentityInput::professionalOf($this->clinic, $this->titular);
+    ($this->as)($this->titular);
+    $mariana = AppointmentInput::patient($this->clinic);
+    $juliana = AppointmentInput::patient($this->clinic, 'Juliana Prado');
+    $plans = FinancialScenario::run($this, $clock, $this->clinic, $this->titular, $rui, $mariana, $juliana);
+    $reason = static fn (string $plan, string $number, string $count): array => ['code' => 'PATIENT_HAS_OPEN_INSTALLMENTS', 'message' => "O plano {$number} tem {$count} em aberto.", 'plan_id' => $plans[$plan], 'plan_number' => $number];
+
+    // Partly paid, reversed and never paid installments are open; those of a settled (B) or cancelled (E) plan are not.
+    $answer = ($this->remove)($mariana->value)->assertUnprocessable()
+        ->assertJsonPath('code', 'PATIENT_HAS_OPEN_INSTALLMENTS')
+        ->assertJsonPath('detail', 'O paciente tem parcelas em aberto. Receba as parcelas ou cancele o plano antes de excluir.')
+        ->assertJsonPath('reasons', [$reason('A', '2026-001', '3 parcelas'), $reason('C', '2026-003', '2 parcelas')]);
+    expect($answer->getContent())->not->toContain('R$')
+        ->and(($this->row)($mariana->value)->removed_at)->toBeNull();
+    ($this->remove)($juliana->value)->assertUnprocessable()
+        ->assertJsonPath('reasons', [$reason('D', '2026-004', '2 parcelas')]);
+
+    // An appointment ahead comes first, and the installments with it.
+    $appointment = $this->postJson("/api/v1/agendas/{$this->titular->value}/appointments", ['kind' => 'treatment', 'patient_id' => $juliana->value, 'date' => '2027-01-04', 'start' => '09:00', 'end' => '10:00'])->assertCreated()->json('data.id');
+    $both = ($this->remove)($juliana->value)->assertUnprocessable()->assertJsonPath('code', 'PATIENT_HAS_UPCOMING_APPOINTMENTS');
+    expect(array_column($both->json('reasons'), 'code'))->toBe(['PATIENT_HAS_UPCOMING_APPOINTMENTS', 'PATIENT_HAS_OPEN_INSTALLMENTS']);
+    $this->putJson("/api/v1/appointments/{$appointment}/status", ['version' => 1, 'status' => 'cancelled'])->assertOk();
+
+    // One installment to go still holds the patient; once everything is received, they go.
+    foreach ($this->getJson("/api/v1/treatment-plans/{$plans['D']}/installments")->json('data.installments') as $index => $installment) {
+        $this->postJson("/api/v1/treatment-plans/{$plans['D']}/installments/{$installment['id']}/payments", ['paid_on' => '2026-12-27', 'payment_method' => 'pix', 'amount_cents' => $index === 0 ? 7500 : 6500])->assertCreated();
+
+        if ($index === 0) {
+            ($this->remove)($juliana->value)->assertUnprocessable()->assertJsonPath('reasons', [$reason('D', '2026-004', '1 parcela')]);
+        }
+    }
+
+    ($this->remove)($juliana->value)->assertNoContent();
 });

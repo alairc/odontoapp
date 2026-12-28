@@ -3,6 +3,7 @@ import { Button, Card, ErrorBox, Modal, Notice } from '@odontoapp/ui';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useState } from 'react';
+import { shortDate } from '../agenda';
 import { useApi } from '../api';
 import { initials } from '../currentUser';
 import { NETWORK_ERROR } from '../forms';
@@ -28,7 +29,14 @@ export function useDebounced(value: string, delay = SEARCH_DELAY_MS): string {
   return settled;
 }
 
-/** The confirmation of RN-PAC-030; the blocks of RN-PAC-031 come with the agenda and the finance. */
+/** What stops the removal (RN-PAC-031), one line each: the appointments by day and time, the plans by the server's message. */
+function removalBlocks(error: unknown): string[] {
+  if (!isApiError(error)) return [];
+
+  return error.reasons.map((reason) => (reason.date ? `Agendamento em ${shortDate(reason.date)}, ${reason.start}–${reason.end}.` : reason.message));
+}
+
+/** The confirmation of RN-PAC-030, with everything that stops it (RN-PAC-031). */
 export function RemovePatientDialog({ patient, onClose, onRemoved }: { patient: { patient_id: string; name: string }; onClose: () => void; onRemoved: () => void }) {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -61,7 +69,7 @@ export function RemovePatientDialog({ patient, onClose, onRemoved }: { patient: 
       <p className="m-0">O paciente some das listas e das buscas. A ficha e o prontuário continuam guardados pelo prazo legal.</p>
       {remove.isError ? (
         <div className="mt-3">
-          <ErrorBox title={errorText(remove.error)} />
+          <ErrorBox title={errorText(remove.error)} messages={removalBlocks(remove.error)} />
         </div>
       ) : null}
     </Modal>

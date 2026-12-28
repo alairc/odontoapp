@@ -26,6 +26,7 @@ use OdontoApp\Shared\Infrastructure\Messaging\OutboxRelay;
 use Tests\Support\Catalog\CatalogInput;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\Isolation\CrossTenantProbe;
+use Tests\Support\Patients\RemovedDebtor;
 use Tests\Support\Scheduling\AppointmentInput;
 use Tests\Support\Tenancy\InTenant;
 
@@ -375,7 +376,7 @@ test('RN-FIN-009: without payments.manage nothing is recorded, reversed, marked 
 test('RN-FIN-009: a removed patient\'s plan takes no payment and an unknown installment answers 404', function (): void {
     $removed = AppointmentInput::patient($this->clinic, 'Paciente Removida');
     $account = ($this->approved)([], null, $removed);
-    $this->deleteJson("/api/v1/patients/{$removed->value}")->assertNoContent();
+    RemovedDebtor::remove($this->clinic, $removed, $this->maria);
 
     ($this->pay)($account, 1)->assertNotFound()->assertJsonPath('code', 'PLAN_INSTALLMENTS_NOT_FOUND');
 

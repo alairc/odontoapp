@@ -141,6 +141,37 @@ describe('RN-PAC-022: patient list', () => {
     expect(await within(screen.getByRole('alertdialog')).findByText('Este paciente foi excluído.')).toBeInTheDocument();
   });
 
+  it('RN-PAC-031: the dialog lists the appointments and the plans that stop the removal', async () => {
+    const title = 'O paciente tem agendamentos futuros. Cancele ou remarque antes de excluir.';
+    renderList(MARIA, {
+      'DELETE /patients/0193b4c2-0000-7000-8000-0000000000a1': () =>
+        Response.json(
+          {
+            type: 'about:blank',
+            title: 'Regra de negócio',
+            status: 422,
+            detail: title,
+            code: 'PATIENT_HAS_UPCOMING_APPOINTMENTS',
+            violations: [],
+            correlation_id: null,
+            reasons: [
+              { code: 'PATIENT_HAS_UPCOMING_APPOINTMENTS', message: title, appointment_id: 'x', professional_id: 'y', date: '2027-01-04', start: '09:00', end: '10:00' },
+              { code: 'PATIENT_HAS_OPEN_INSTALLMENTS', message: 'O plano 2026-001 tem 3 parcelas em aberto.', plan_id: 'z', plan_number: '2026-001' },
+            ],
+          },
+          { status: 422, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir Mariana Lopes' }));
+    const dialog = screen.getByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir paciente' }));
+
+    expect(await within(dialog).findByText(title)).toBeInTheDocument();
+    expect(within(dialog).getByText('O plano 2026-001 tem 3 parcelas em aberto.')).toBeInTheDocument();
+    expect(within(dialog).getByText(/^Agendamento em .*09:00–10:00\.$/)).toBeInTheDocument();
+  });
+
   it('RN-PAC-022: a failure of the list says so', async () => {
     renderList(MARIA, { 'GET /patients': () => problem(422, 'CURSOR_INVALID', 'A página pedida não existe. Recarregue a lista.') });
 

@@ -75,7 +75,7 @@ describe('RN-REL-001: the dashboard', () => {
     const back = await group('Pacientes para retorno');
     expect(back.getByText('38')).toBeInTheDocument();
     expect(back.getByText('Último atendimento há 6 meses ou mais e nada marcado')).toBeInTheDocument();
-    expect(back.queryByRole('link')).not.toBeInTheDocument(); // the list comes with the reports (R-6)
+    expect(back.queryByRole('link')).not.toBeInTheDocument(); // only with reports.view (RN-REL-002)
 
     const rows = within(screen.getByRole('list', { name: 'Atendimentos de hoje por profissional' })).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -85,6 +85,15 @@ describe('RN-REL-001: the dashboard', () => {
     ]);
     expect(within(rows[1]!).getByRole('link', { name: 'Ver a agenda de Dr. Rafael Couto' })).toHaveAttribute('href', `/agenda?dia=hoje&profissional=${RAFAEL.user_id}`);
     expect(asked()).toEqual(['all']);
+  });
+
+  it('RN-REL-002: with reports.view, "Ver lista" opens the patients to return of the same numbers', async () => {
+    renderDashboard({ keys: ['reports.view'] });
+    const link = async () => (await group('Pacientes para retorno')).findByRole('link', { name: 'Ver lista de pacientes para retorno' });
+    expect(await link()).toHaveAttribute('href', '/relatorios?relatorio=retorno');
+
+    await userEvent.selectOptions(picker(), RAFAEL.user_id);
+    await waitFor(async () => expect(await link()).toHaveAttribute('href', `/relatorios?relatorio=retorno&profissional=${RAFAEL.user_id}`));
   });
 
   it('RN-REL-001: a day without appointments says so', async () => {

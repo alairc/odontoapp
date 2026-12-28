@@ -37,6 +37,20 @@ final readonly class PostgresPriceTables implements PriceTables
         return ['id' => $table->id()->value, 'name' => $table->name()->value, 'active' => $table->isActive(), 'particular' => $table->isParticular()];
     }
 
+    public function names(array $tableIds): array
+    {
+        $asked = array_map(static fn (Uuid $id): string => $id->value, $tableIds);
+        $names = [];
+
+        foreach ($this->tables->all() as $table) {
+            if (in_array($table->id()->value, $asked, true)) {
+                $names[$table->id()->value] = $table->name()->value;
+            }
+        }
+
+        return $names;
+    }
+
     public function particularId(): ?string
     {
         foreach ($this->tables->all() as $table) {

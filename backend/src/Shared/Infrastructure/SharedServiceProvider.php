@@ -10,6 +10,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Queue\Failed\DatabaseUuidFailedJobProvider;
 use Illuminate\Queue\QueueManager;
 use Illuminate\Support\ServiceProvider;
+use OdontoApp\Shared\Application\Audit\AuditReader;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
 use OdontoApp\Shared\Application\Documents\DocumentRenderer;
 use OdontoApp\Shared\Application\Messaging\EventPublisher;
@@ -20,6 +21,7 @@ use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Application\Tenancy\TenantSession;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
 use OdontoApp\Shared\Domain\Time\Clock;
+use OdontoApp\Shared\Infrastructure\Audit\DatabaseAuditReader;
 use OdontoApp\Shared\Infrastructure\Audit\DatabaseAuditTrail;
 use OdontoApp\Shared\Infrastructure\Context\CorrelationId;
 use OdontoApp\Shared\Infrastructure\Documents\GotenbergDocumentRenderer;
@@ -49,6 +51,7 @@ final class SharedServiceProvider extends ServiceProvider
         TransactionManager::class => DatabaseTransactionManager::class,
         EventPublisher::class => OutboxEventPublisher::class,
         AuditTrail::class => DatabaseAuditTrail::class,
+        AuditReader::class => DatabaseAuditReader::class,
         EventSubscriptions::class => EventSubscriptions::class,
         CorrelationId::class => CorrelationId::class,
         InboxGuard::class => InboxGuard::class,

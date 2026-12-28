@@ -54,6 +54,22 @@ test('RN-CAT-014: PriceTables gives the active tables, the Particular first, any
     InTenant::run($other, static fn () => expect(app(PriceTables::class)->particularId())->toBeNull());
 });
 
+test('RN-REL-020: PriceTables names the given tables of the clinic, inactive ones too, and leaves out the others', function (): void {
+    $amil = CatalogInput::insuranceTable($this->clinic, 'amil Dental');
+    $odonto = CatalogInput::insuranceTable($this->clinic, 'Odonto Saúde');
+    CatalogInput::insuranceTable($this->clinic, 'Bradesco Dental');
+    ($this->in)(static function () use ($amil): void {
+        $table = app(PriceTableRepository::class)->get($amil);
+        $table->change(1, CatalogName::priceTable('amil Dental'), false);
+        app(PriceTableRepository::class)->save($table);
+    });
+    $elsewhere = CatalogInput::insuranceTable(Uuid::generate(app(Clock::class)), 'Outra clínica');
+
+    expect(($this->in)(static fn (): array => app(PriceTables::class)->names([$odonto, $amil, $elsewhere])))
+        ->toEqual([$amil->value => 'amil Dental', $odonto->value => 'Odonto Saúde'])
+        ->and(($this->in)(static fn (): array => app(PriceTables::class)->names([])))->toBe([]);
+});
+
 test('CA-CAT-004: ProcedureCatalog offers only active procedures with a price in the table; R$ 0,00 counts, no price does not (CA-CAT-003)', function (): void {
     $table = CatalogInput::insuranceTable($this->clinic, 'Odonto Saúde');
     $other = CatalogInput::insuranceTable($this->clinic, 'Amil Dental');

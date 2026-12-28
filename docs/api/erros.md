@@ -410,6 +410,12 @@ Lista de planos e contas (`GET /plan-accounts`, TP-3b). Os filtros errados saem 
 | `PERIOD_INVALID` | `BusinessRule` | O início do período vem antes do fim. | `from` depois de `to`, no campo `to` (RN-FIN-023) |
 | `PAGE_INVALID` | `BusinessRule` | Página inválida. | Página menor que 1 |
 
+Relatórios financeiros do `Reporting` (`GET /reports/overdue` e `GET /reports/payments`, R-3). Os filtros errados saem juntos, com `code` `VALIDATION_FAILED`: `UUID_INVALID` (`responsible`, `price_table_id`, `generation`), `DATE_INVALID` (`from`, `to`), `PERIOD_INVALID` (`to`), `PAYMENT_METHOD_INVALID` (`payment_method`) e `PAGE_INVALID` (`page`).
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `DATE_REQUIRED` | `BusinessRule` | Informe o período do relatório. | Campos `from` e `to` dos recebimentos (RN-REL-024) |
+
 Cancelamento e aditivo do plano (TP-4). As regras das parcelas do aditivo saem no `POST /treatment-plans/{plan}/amendments` e na prévia (`amendment-preview`), com `code` `VALIDATION_FAILED`.
 
 | `code` | Tipo | Mensagem | Origem |

@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace OdontoApp\Reporting\Application\Financial;
 
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
+use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
+use OdontoApp\IdentityAccess\Contracts\Authorization\Permission;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\Patients\Contracts\ClinicPatients;
 use OdontoApp\Receivables\Contracts\InstallmentSchedules;
 use OdontoApp\Receivables\Contracts\ReceivedPayments;
 use OdontoApp\Reporting\Application\Authorization\FinancialAccess;
+use OdontoApp\Reporting\Application\Authorization\FinancialScope;
 use OdontoApp\Reporting\Application\Reports\ReportInput;
 use OdontoApp\Reporting\Application\Reports\ReportKey;
 use OdontoApp\Reporting\Application\Reports\ReportLog;
@@ -38,6 +41,7 @@ use OdontoApp\TreatmentPlans\Contracts\PlanRefunds;
 final readonly class ViewPaymentsReport
 {
     public function __construct(
+        private Authorizer $authorizer,
         private FinancialAccess $access,
         private ReceivedPayments $payments,
         private PlanRefunds $refunds,
@@ -65,7 +69,9 @@ final readonly class ViewPaymentsReport
         $page = $input->page($filters->page, $filters->generation);
         $input->throwIfAny();
 
-        $responsible = $this->access->requireScope($actor, $responsible)->responsibleId;
+        $scope = $this->access->scopeFor($actor, $responsible) ?? new FinancialScope($responsible);
+        $this->authorizer->check($actor, new Permission(Permissions::REPORTS_FINANCIAL), $scope);
+        $responsible = $scope->responsibleId;
         $from = (string) $period['from'];
         $to = (string) $period['to'];
         $found = $this->payments->between($from, $to, $method, $responsible, ReportPage::PER_PAGE, $page->offset());

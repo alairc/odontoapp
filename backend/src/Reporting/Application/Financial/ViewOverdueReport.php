@@ -6,10 +6,13 @@ namespace OdontoApp\Reporting\Application\Financial;
 
 use OdontoApp\Catalog\Contracts\PriceTables;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
+use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
+use OdontoApp\IdentityAccess\Contracts\Authorization\Permission;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\Patients\Contracts\ClinicPatients;
 use OdontoApp\Receivables\Contracts\OverdueAccounts;
 use OdontoApp\Reporting\Application\Authorization\FinancialAccess;
+use OdontoApp\Reporting\Application\Authorization\FinancialScope;
 use OdontoApp\Reporting\Application\Reports\ReportInput;
 use OdontoApp\Reporting\Application\Reports\ReportKey;
 use OdontoApp\Reporting\Application\Reports\ReportLog;
@@ -38,6 +41,7 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
 final readonly class ViewOverdueReport
 {
     public function __construct(
+        private Authorizer $authorizer,
         private FinancialAccess $access,
         private OverdueAccounts $accounts,
         private ClinicPatients $patients,
@@ -61,7 +65,9 @@ final readonly class ViewOverdueReport
         $page = $input->page($filters->page, $filters->generation);
         $input->throwIfAny();
 
-        $responsible = $this->access->requireScope($actor, $responsible)->responsibleId;
+        $scope = $this->access->scopeFor($actor, $responsible) ?? new FinancialScope($responsible);
+        $this->authorizer->check($actor, new Permission(Permissions::REPORTS_FINANCIAL), $scope);
+        $responsible = $scope->responsibleId;
         $found = $this->accounts->overdueOn(
             $this->clock->today()->format('Y-m-d'),
             $period['from'],

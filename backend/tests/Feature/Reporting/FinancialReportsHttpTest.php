@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use OdontoApp\Catalog\Contracts\PriceTables;
-use OdontoApp\Catalog\Infrastructure\Persistence\PostgresPriceTables;
 use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
 use OdontoApp\Receivables\Infrastructure\Persistence\PostgresOverdueAccounts;
 use OdontoApp\Receivables\Infrastructure\Persistence\PostgresReceivedPayments;
@@ -47,7 +46,6 @@ mutates(
     PostgresOverdueAccounts::class,
     PostgresReceivedPayments::class,
     PostgresPlanRefunds::class,
-    PostgresPriceTables::class,
 );
 
 beforeEach(function (): void {
@@ -75,7 +73,7 @@ beforeEach(function (): void {
     };
     $this->particular = fn (): string => InTenant::run($this->clinic, static fn (): string => (string) app(PriceTables::class)->particularId());
     $this->audited = fn (): array => InTenant::run($this->clinic, static fn (): array => DB::table('shared.audit_log')
-        ->where('action', 'reporting.report_generated')->orderBy('id')->pluck('metadata')
+        ->where('action', 'reporting.report_generated')->orderByRaw("metadata->>'report'")->pluck('metadata')
         ->map(static fn (string $metadata): array => json_decode($metadata, true))->all());
     /* Plan letters of the lines of the overdue report. */
     $this->letters = static fn (TestResponse $response, array $plans): array => array_map(

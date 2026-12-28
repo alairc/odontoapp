@@ -8,16 +8,22 @@ import { GlobalSearch, useSearchShortcut } from './GlobalSearch';
 
 
 /**
- * Items of the sidebar. Only what exists: the other modules (Painel,
- * Relatórios) enter with their screens. An item with `permission` shows only
+ * Items of the sidebar. Only what exists: Relatórios enters with
+ * its screens. An item with `permission` shows only
  * for whoever has the key (RN-PLA-005); the server still decides.
  */
-export const NAV_ITEMS: readonly { label: string; to: '/agenda' | '/pacientes' | '/planos' | '/configuracoes/usuarios'; section: string; icon: string; permission?: string }[] = [
+export const NAV_ITEMS: readonly { label: string; to: '/agenda' | '/painel' | '/pacientes' | '/planos' | '/configuracoes/usuarios'; section: string; icon: string; permission?: string }[] = [
   {
     label: 'Agenda',
     to: '/agenda',
     section: '/agenda',
     icon: 'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4',
+  },
+  {
+    label: 'Painel',
+    to: '/painel',
+    section: '/painel',
+    icon: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
   },
   {
     label: 'Pacientes',

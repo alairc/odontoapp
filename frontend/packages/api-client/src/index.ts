@@ -50,6 +50,8 @@ export type {
   CurrentUser,
   ChangePasswordRequest,
   CurrentUserResponse,
+  Dashboard,
+  DashboardFinancial,
   FoundAppointment,
   Gender,
   HolidayDay,

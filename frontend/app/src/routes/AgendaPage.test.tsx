@@ -14,7 +14,7 @@ const AGENDA_KEYS = ['schedule.manage', 'schedule.configure'];
 
 const NO_PREFERENCES: AgendaPreferences = { view: 'week', date: null, professional_id: null, side_by_side: [] };
 
-function renderAgenda({ handlers = {}, keys = AGENDA_KEYS, user = MARIA, saved = NO_PREFERENCES, days = week() }: { handlers?: Handlers; keys?: string[]; user?: typeof MARIA; saved?: AgendaPreferences; days?: AgendaDay[] } = {}) {
+function renderAgenda({ path = '/agenda', handlers = {}, keys = AGENDA_KEYS, user = MARIA, saved = NO_PREFERENCES, days = week() }: { path?: string; handlers?: Handlers; keys?: string[]; user?: typeof MARIA; saved?: AgendaPreferences; days?: AgendaDay[] } = {}) {
   const fake = fakeApi({
     'GET /me': meResponse(user),
     'GET /me/permissions': () => Response.json({ data: keys }),
@@ -31,7 +31,7 @@ function renderAgenda({ handlers = {}, keys = AGENDA_KEYS, user = MARIA, saved =
     [`GET /agendas/${RAFAEL_AGENDA.user_id}/days`]: () => Response.json({ data: { today: TODAY, professional_id: RAFAEL_AGENDA.user_id, days: [day('2026-12-07'), day('2026-12-08')] } }),
     ...handlers,
   });
-  render(<App history={createMemoryHistory({ initialEntries: ['/agenda'] })} api={fake.api} />);
+  render(<App history={createMemoryHistory({ initialEntries: [path] })} api={fake.api} />);
 
   return fake;
 }
@@ -106,6 +106,22 @@ describe('RN-AGE-042: the choices are kept on the server', () => {
 
     expect(await screen.findByText('Dr. Rafael Couto · Ter, 08 de dezembro')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Profissional' })).toHaveValue(RAFAEL_AGENDA.user_id);
+  });
+
+  it('RN-REL-001: a link opens the day of a professional over the saved choices, without saving it', async () => {
+    const fake = renderAgenda({
+      path: `/agenda?dia=hoje&profissional=${RAFAEL_AGENDA.user_id}`,
+      saved: { view: 'side_by_side', date: '2026-12-01', professional_id: MARIA.id, side_by_side: [] },
+    });
+
+    expect(await screen.findByText('Dr. Rafael Couto · Qua, 09 de dezembro')).toBeInTheDocument();
+    expect(requestsTo(fake.requests, 'PUT', '/agenda-preferences')).toHaveLength(0);
+  });
+
+  it('RN-REL-001: a link to today keeps the saved view and professional', async () => {
+    renderAgenda({ path: '/agenda?dia=hoje', saved: { view: 'day', date: '2026-12-01', professional_id: RAFAEL_AGENDA.user_id, side_by_side: [] } });
+
+    expect(await screen.findByText('Dr. Rafael Couto · Qua, 09 de dezembro')).toBeInTheDocument();
   });
 
   it('RN-AGE-042: each change sends the whole state, keeping the side-by-side choice', async () => {

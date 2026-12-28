@@ -1,7 +1,7 @@
 import type { PlanAccountPage, PlanAccountSummary } from '@odontoapp/api-client';
 import { Button, Card, ErrorBox, Field, Tag, type Tone } from '@odontoapp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useSearch } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { clinicNow, shortDate, useNow } from '../agenda';
 import { useApi } from '../api';
@@ -9,7 +9,7 @@ import { brl, usePriceTables } from '../catalog';
 import { initials, useCurrentUser } from '../currentUser';
 import { fieldErrors } from '../forms';
 import { PATIENTS_KEY, useMyPermissions, useProfessionals } from '../patients';
-import { accountQuery, monthLabel, NO_FILTERS, periodRange, recentMonths, usePlanAccounts, type ListFilters, type Situation } from '../planAccounts';
+import { accountQuery, monthLabel, NO_FILTERS, periodRange, recentMonths, usePlanAccounts, type ListFilters, type PlansSearch, type Situation } from '../planAccounts';
 import { PAYMENTS_MANAGE } from '../plans';
 import { Icon } from './brand';
 import { errorText, useDebounced } from './PatientsPage';
@@ -402,8 +402,10 @@ export function PlansPage() {
   const me = useCurrentUser();
   const now = useNow();
   const permissions = useMyPermissions();
-  const [filters, setFilters] = useState<ListFilters>(NO_FILTERS);
-  const [situation, setSituation] = useState<Situation>('open');
+  // The link only chooses how the list opens; from there on, the filters are of the screen.
+  const link = useSearch({ strict: false }) as PlansSearch;
+  const [filters, setFilters] = useState<ListFilters>({ ...NO_FILTERS, responsibleId: link.responsavel ?? '' });
+  const [situation, setSituation] = useState<Situation>(link.situacao === 'em-atraso' ? 'overdue' : 'open');
   const [page, setPage] = useState(1);
   const search = useDebounced(filters.search);
   const number = useDebounced(filters.number);

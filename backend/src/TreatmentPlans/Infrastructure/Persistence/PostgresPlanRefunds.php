@@ -13,12 +13,16 @@ final readonly class PostgresPlanRefunds implements PlanRefunds
 {
     public function __construct(private DatabaseManager $db) {}
 
-    public function refundedCents(string $from, string $to, ?Uuid $responsibleId = null): int
+    public function refundedCents(string $from, string $to, ?Uuid $responsibleId = null, ?string $method = null): int
     {
         $query = $this->db->connection()->table(PostgresTreatmentPlanRepository::PLANS)->whereBetween('refund_on', [$from, $to]);
 
         if ($responsibleId !== null) {
             $query->where('responsible_id', $responsibleId->value);
+        }
+
+        if ($method !== null) {
+            $query->where('refund_method', $method);
         }
 
         return (int) $query->sum('refund_cents');

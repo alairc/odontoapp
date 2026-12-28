@@ -214,3 +214,10 @@ RN-PLA-040 plano aprovado não é excluído: é cancelado com motivo
 RN-PLA-041 devolução e retenção somam o total pago
 RN-PLA-022 PDF do orçamento com itens, valores, condições, validade e assinatura
 RN-FIN-016 recibo em PDF por pagamento; estornado não tem recibo
+
+# Fase 8, R-1 (Reporting, painel).
+RN-REL-001 indicadores do painel no dia da clínica
+RN-REL-002 números financeiros exigem reports.financial; os da agenda, nenhuma chave
+RN-REL-003 Profissional sem a chave vê só os próprios números; Colaborador, nenhum
+RN-REL-004 recebido soma pagamentos não estornados; devoluções à parte
+RN-REL-005 vence nos próximos 7 dias e comparação com o mês anterior

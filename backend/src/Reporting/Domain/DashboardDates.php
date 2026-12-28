@@ -38,7 +38,7 @@ final readonly class DashboardDates
     /** The same day of the month before, or its last day when it is shorter. */
     public function previousMonthEnd(): DateTimeImmutable
     {
-        return $this->monthsAgo(1);
+        return CalendarMonths::shift($this->today, -1);
     }
 
     /** Tomorrow: what is due today is a number of its own. */
@@ -55,17 +55,6 @@ final readonly class DashboardDates
     /** Calendar months: on 12-27, who was last seen until 06-27 (CA-REL-007). */
     public function lastSeenUntil(): DateTimeImmutable
     {
-        return $this->monthsAgo(self::RETURN_MONTHS);
-    }
-
-    private function monthsAgo(int $months): DateTimeImmutable
-    {
-        $month = $this->monthStart()->modify("-{$months} months");
-
-        return $month->setDate(
-            (int) $month->format('Y'),
-            (int) $month->format('n'),
-            min((int) $this->today->format('j'), (int) $month->format('t')),
-        );
+        return CalendarMonths::shift($this->today, -self::RETURN_MONTHS);
     }
 }

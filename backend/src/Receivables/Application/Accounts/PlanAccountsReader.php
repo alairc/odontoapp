@@ -26,6 +26,21 @@ final readonly class PlanAccountsReader implements PlanAccounts
 {
     public function __construct(private PlanAccountRepository $accounts, private Clock $clock) {}
 
+    public function withOpenInstallments(Uuid $patientId): array
+    {
+        $plans = [];
+
+        foreach ($this->accounts->ofPatient($patientId) as $account) {
+            $open = array_filter($account->installments(), static fn (Installment $installment): bool => $installment->balance()->isPositive());
+
+            if ($open !== []) {
+                $plans[] = ['plan_id' => $account->id()->value, 'number' => $account->planNumber(), 'open_installments' => count($open)];
+            }
+        }
+
+        return $plans;
+    }
+
     public function installments(Uuid $planId): ?array
     {
         $account = $this->accounts->find($planId);

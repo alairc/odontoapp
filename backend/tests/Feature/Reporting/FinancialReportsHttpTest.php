@@ -23,6 +23,7 @@ use OdontoApp\TreatmentPlans\Infrastructure\Persistence\PostgresPlanRefunds;
 use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\Isolation\CrossTenantProbe;
+use Tests\Support\Patients\RemovedDebtor;
 use Tests\Support\Receivables\StoredAccount;
 use Tests\Support\Reporting\FinancialScenario;
 use Tests\Support\Scheduling\AppointmentInput;
@@ -229,7 +230,7 @@ test('RN-REL-024: the period, both days included, the method and the responsible
 
 test('RN-REL-004: a removed patient\'s payment counts, marked as removed and without the name (RN-PAC-030)', function (): void {
     ($this->finance)();
-    $this->deleteJson("/api/v1/patients/{$this->juliana->value}")->assertNoContent();
+    RemovedDebtor::remove($this->clinic, $this->juliana, $this->maria);
     $report = ($this->payments)();
 
     expect($report->json('totals.cents'))->toBe(33000)

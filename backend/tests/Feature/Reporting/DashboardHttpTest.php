@@ -19,6 +19,7 @@ use OdontoApp\TreatmentPlans\Infrastructure\Persistence\PostgresPlanRefunds;
 use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\Isolation\CrossTenantProbe;
+use Tests\Support\Patients\RemovedDebtor;
 use Tests\Support\Receivables\StoredAccount;
 use Tests\Support\Reporting\FinancialScenario;
 use Tests\Support\Scheduling\AppointmentInput;
@@ -183,7 +184,7 @@ test('RN-REL-004: received counts the payments of the month not reversed, of a p
         'overdue' => ['cents' => 19000, 'installments' => 2, 'patients' => 1],
     ]);
 
-    $this->deleteJson("/api/v1/patients/{$this->juliana->value}")->assertNoContent();
+    RemovedDebtor::remove($this->clinic, $this->juliana, $this->maria);
     app(OutboxRelay::class)->relay(100);
     $financial = ($this->dashboard)('all')->json('data.financial');
     expect($financial['received'])->toMatchArray(['cents' => 33000, 'refunded_cents' => 10000])

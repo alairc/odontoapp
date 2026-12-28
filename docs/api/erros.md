@@ -125,6 +125,7 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `CURSOR_INVALID` | `BusinessRule` | A página pedida não existe. Recarregue a lista. | Cursor de paginação que o servidor não deu (ADR-0002 §2) |
 | `PATIENT_REMOVED` | `Conflict` | Este paciente foi excluído. | Editar ou excluir de novo um paciente excluído (RN-PAC-030, T-150) |
 | `PATIENT_HAS_UPCOMING_APPOINTMENTS` | `BusinessRule` | O paciente tem agendamentos futuros. Cancele ou remarque antes de excluir. | RN-PAC-031; um motivo por agendamento em `reasons[]`, com `appointment_id`, `professional_id`, `date`, `start`, `end` (T-173) |
+| `PATIENT_HAS_OPEN_INSTALLMENTS` | `BusinessRule` | O paciente tem parcelas em aberto. Receba as parcelas ou cancele o plano antes de excluir. | RN-PAC-031; um motivo por plano em `reasons[]`, com `plan_id` e `plan_number` (T-356). Com agendamentos futuros também, o `code` é o deles, e `reasons[]` traz os dois |
 
 ### Scheduling
 

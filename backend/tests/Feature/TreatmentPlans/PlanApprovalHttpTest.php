@@ -21,6 +21,7 @@ use OdontoApp\TreatmentPlans\Interfaces\Http\Requests\ProposalRequest;
 use Tests\Support\Catalog\CatalogInput;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\Isolation\CrossTenantProbe;
+use Tests\Support\Patients\RemovedDebtor;
 use Tests\Support\Scheduling\AppointmentInput;
 use Tests\Support\Tenancy\InTenant;
 
@@ -364,7 +365,7 @@ test('RN-PLA-005: without plans.view there are neither installments nor proposal
     $removed = AppointmentInput::patient($this->clinic, 'Paciente Removida');
     $gone = ($this->create)([], $removed);
     ($this->approve)($gone)->assertOk();
-    $this->deleteJson("/api/v1/patients/{$removed->value}")->assertNoContent();
+    RemovedDebtor::remove($this->clinic, $removed, $this->maria);
 
     ($this->installments)($gone)->assertNotFound()->assertJsonPath('code', 'PLAN_INSTALLMENTS_NOT_FOUND');
     $this->getJson("/api/v1/treatment-plans/{$gone['id']}/installment-proposal?installments_count=1&payment_method=pix")->assertNotFound()->assertJsonPath('code', 'PLAN_NOT_FOUND');

@@ -26,6 +26,7 @@ use Tests\Support\Catalog\CatalogInput;
 use Tests\Support\Documents\RecordingDocumentRenderer;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\Isolation\CrossTenantProbe;
+use Tests\Support\Patients\RemovedDebtor;
 use Tests\Support\Reporting\FinancialScenario;
 use Tests\Support\Scheduling\AppointmentInput;
 use Tests\Support\Tenancy\InTenant;
@@ -152,8 +153,7 @@ test('RN-REL-024: the payments in PDF bring the sums and what was given back apa
     ($this->finance)();
     $query = ['from' => '2026-12-01', 'to' => '2026-12-31', 'responsible' => 'all'];
     $screen = $this->getJson('/api/v1/reports/payments?'.http_build_query($query))->json();
-    $this->deleteJson("/api/v1/patients/{$this->mariana->value}");
-    InTenant::run($this->clinic, fn () => DB::table('patients.patients')->where('patient_id', $this->mariana->value)->update(['removed_at' => '2026-12-27 12:00:00+00']));
+    RemovedDebtor::remove($this->clinic, $this->mariana, $this->maria);
     ($this->export)('payments', ['format' => 'pdf', ...$query])->assertOk();
     $html = $this->renderer->lastHtml();
     $rows = ($this->rows)(($this->export)('payments', $query));

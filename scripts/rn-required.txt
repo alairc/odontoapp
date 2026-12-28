@@ -222,6 +222,12 @@ RN-REL-003 Profissional sem a chave vê só os próprios números; Colaborador, 
 RN-REL-004 recebido soma pagamentos não estornados; devoluções à parte
 RN-REL-005 vence nos próximos 7 dias e comparação com o mês anterior
 
+# Fase 8, R-3 (Reporting, relatórios financeiros).
+RN-REL-011 CPF mascarado nos inadimplentes
+RN-REL-020 inadimplentes: uma linha por plano, subtotal por paciente e total
+RN-REL-024 recebimentos por período, com resumo por forma e responsável
+RN-REL-025 relatório gerado vai para a auditoria, sem nome de paciente
+
 # Fase 8, R-2 (relatórios de pacientes).
 RN-REL-021 aniversariantes do período, com ou sem plano; 29/02 vira 28/02
 RN-REL-022 pacientes para retorno: último atendimento há N meses e nada marcado

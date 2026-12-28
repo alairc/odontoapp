@@ -77,3 +77,14 @@ test('RN-REL-025: a generation of another day, user, report, filters or clinic, 
     $this->clock->setTo('2026-12-28 00:00:00');
     expect(($this->log)($id)->equals($id))->toBeFalse();
 });
+
+test('RN-REL-025: the generation lives from the first to the last instant of the day in the clinic', function (): void {
+    $this->clock->setTo('2026-12-26 23:59:59');
+    $yesterday = ($this->log)();
+    $this->clock->setTo('2026-12-27 00:00:00');
+    $today = ($this->log)();
+    $this->clock->setTo('2026-12-27 23:59:59');
+
+    expect(($this->log)($yesterday)->equals($yesterday))->toBeFalse()
+        ->and(($this->log)($today)->equals($today))->toBeTrue();
+});

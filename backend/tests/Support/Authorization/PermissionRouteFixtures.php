@@ -14,6 +14,7 @@ use Tests\Support\Authorization\Fixtures\CreateProcedureFixture;
 use Tests\Support\Authorization\Fixtures\CreateProcedureGroupFixture;
 use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
+use Tests\Support\Authorization\Fixtures\PaymentsReportFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
 use Tests\Support\Authorization\Fixtures\ReportPeriodFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
@@ -208,6 +209,8 @@ final class PermissionRouteFixtures
             'POST api/v1/treatment-plans/{plan}/payments/{payment}/reversal' => ReversalFixture::class,
             'GET api/v1/patients/{patient}/receivables' => PatientReceivablesFixture::class,
             'GET api/v1/plan-accounts' => EmptyCallFixture::class,
+            'GET api/v1/reports/overdue' => EmptyCallFixture::class,
+            'GET api/v1/reports/payments' => PaymentsReportFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,

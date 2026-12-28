@@ -130,11 +130,11 @@ test('RN-FIN-023: the situation filters the rows and the totals, while the cards
         ->and(($this->list)(['status' => 'settled', 'patient_id' => $this->mariana->value])->json('counts'))->toBe(['all' => 2, 'open' => 2, 'settled' => 0, 'overdue' => 1]);
 });
 
-test('RN-FIN-023: a period of due dates keeps the accounts with an installment due in it; either end may be open', function (): void {
+test('RN-FIN-023: a period of due dates keeps the accounts with an installment still to pay due in it; either end may be open', function (): void {
     expect(($this->numbers)(['period' => 'due', 'from' => '2027-01-01', 'to' => '2027-01-31']))->toBe(['2026-003', '2026-001'])
         ->and(($this->numbers)(['period' => 'due', 'from' => '2027-02-01']))->toBe(['2026-003', '2026-001'])
         ->and(($this->numbers)(['period' => 'due', 'from' => '2027-02-25']))->toBe([])
-        ->and(($this->numbers)(['to' => '2026-12-24']))->toBe(['2026-002', '2026-001'])
+        ->and(($this->numbers)(['to' => '2026-12-24']))->toBe(['2026-001'])
         ->and(($this->numbers)(['from' => '2027-02-25']))->toBe([])
         ->and(($this->numbers)(['period' => 'due', 'from' => '2027-01-10', 'to' => '2027-01-10']))->toBe(['2026-003'])
         ->and(($this->list)(['period' => 'due', 'from' => '2027-01-01'])->json('totals.received_cents'))->toBeNull();
@@ -147,7 +147,7 @@ test('RN-FIN-023: a period of due dates brings what is still to pay of the insta
     $january = ($this->list)(['period' => 'due', 'from' => '2027-01-10', 'to' => '2027-01-24'])->assertOk();
     expect(array_column($january->json('data'), 'due_cents', 'number'))->toBe(['2026-003' => 10000, '2026-001' => 7500])
         ->and($january->json('totals.due_cents'))->toBe(17500)
-        ->and(array_column(($this->list)(['to' => '2026-12-24'])->json('data'), 'due_cents', 'number'))->toBe(['2026-002' => 0, '2026-001' => 10000])
+        ->and(array_column(($this->list)(['to' => '2026-12-24'])->json('data'), 'due_cents', 'number'))->toBe(['2026-001' => 10000])
         ->and(($this->list)(['from' => '2027-01-24'])->json('totals.due_cents'))->toBe(27500)
         ->and(($this->list)(['from' => '2027-01-25'])->json('totals.due_cents'))->toBe(20000)
         ->and(($this->list)(['to' => '2027-01-23'])->json('totals.due_cents'))->toBe(20000)
@@ -156,6 +156,24 @@ test('RN-FIN-023: a period of due dates brings what is still to pay of the insta
     $paid = ($this->list)(['period' => 'paid', 'from' => '2027-01-01'])->assertOk();
     expect($paid->json('data.0.due_cents'))->toBeNull()
         ->and($paid->json('totals.due_cents'))->toBeNull();
+});
+
+test('RN-FIN-023: an installment paid in full leaves the period of due dates, in the rows, the cards and the totals; paid in part or reversed, it stays', function (): void {
+    $this->clock->setTo('2027-01-15 10:00:00');
+    $december = fn (): TestResponse => ($this->list)(['period' => 'due', 'from' => '2026-12-01', 'to' => '2026-12-31'])->assertOk();
+
+    ($this->pay)($this->a, 0, 9999, '2027-01-14');
+    expect(array_column($december()->json('data'), 'due_cents', 'number'))->toBe(['2026-001' => 1]);
+
+    ($this->pay)($this->a, 0, 1, '2027-01-15');
+    expect($december()->json('data'))->toBe([])
+        ->and($december()->json('counts'))->toBe(['all' => 0, 'open' => 0, 'settled' => 0, 'overdue' => 0])
+        ->and($december()->json('totals'))->toMatchArray(['count' => 0, 'due_cents' => 0])
+        ->and(($this->numbers)(['period' => 'due']))->toBe(['2026-003', '2026-001']);
+
+    $payment = $this->getJson("/api/v1/treatment-plans/{$this->a}/installments")->json('data.installments.0.payments.0.id');
+    $this->postJson("/api/v1/treatment-plans/{$this->a}/payments/{$payment}/reversal", ['reason' => 'Pix devolvido.'])->assertOk();
+    expect(array_column($december()->json('data'), 'number'))->toBe(['2026-001']);
 });
 
 test('RN-FIN-020: an overdue account says how many installments are late; one due today or already paid is not', function (): void {

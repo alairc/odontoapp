@@ -73,11 +73,11 @@ function Sidebar({ id, open, onClose, onSearch }: { id: string; open: boolean; o
           onSearch();
         }}
         aria-keyshortcuts="Control+K Meta+K"
-        className="flex min-h-11 items-center gap-2.5 rounded-[10px] border border-white/24 bg-white/8 pl-3 pr-2.5 text-left text-sm text-surface hover:bg-white/16 wide:min-h-10"
+        className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-[10px] border border-white/24 bg-white/8 pl-3 pr-2.5 text-left text-sm text-surface hover:bg-white/16 wide:min-h-10"
       >
         <Icon path={SEARCH_ICON} />
         Buscar paciente
-        <kbd aria-hidden="true" className="ml-auto rounded-[6px] border border-white/30 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-on-dark">
+        <kbd aria-hidden="true" className="ml-auto rounded-[6px] border border-white/30 px-1 py-0.5 font-sans text-[11px] font-semibold text-on-dark">
           Ctrl K
         </kbd>
       </button>

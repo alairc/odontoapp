@@ -186,18 +186,19 @@ openapi: ## Gera o OpenAPI e compara com o versionado
 	$(call pending,primeiro endpoint da API)
 
 ##@ CI
-# Same target locally and on GitHub Actions (CI=1 uses compose.ci.yaml).
-# `coverage` runs every suite (it replaces `test`) and applies the coverage gate;
-# `mutate` runs mutation testing on the classes marked with mutates() (ADR-0003).
-# `ci-changed` is the same run in the middle of a phase, with `mutate-changed` (D-089);
-# the end of a phase and the pull request always take the full `ci`.
-# Both move refs/ci/last-green when they end green (scripts/ci-green.sh).
-.PHONY: ci ci-changed
-ci: CI_MUTATE := mutate
-ci: ## Tudo o que a CI roda, na mesma ordem
-ci-changed: CI_MUTATE := mutate-changed
-ci-changed: ## make ci de meio de fase: mutação só das classes alteradas desde o último verde
-ci ci-changed:
+# Same gates locally and on GitHub Actions (CI=1 uses compose.ci.yaml); only the mutation
+# changes (ADR-0019). `coverage` runs every suite (it replaces `test`) and applies the
+# coverage gate; mutation runs on the classes marked with mutates() (ADR-0003).
+# `ci` and `ci-full` move refs/ci/last-green when they end green (scripts/ci-green.sh);
+# `ci-tests` does not, because it leaves the mutation for the next `ci`.
+.PHONY: ci ci-tests ci-full
+ci: CI_MUTATE := mutate-changed
+ci: ## Tudo o que uma fase ou PR precisa: todos os testes e a mutação do que mudou desde o último verde
+ci-tests: CI_MUTATE :=
+ci-tests: ## O make ci sem mutação; é o que o GitHub roda
+ci-full: CI_MUTATE := mutate
+ci-full: ## O make ci com a mutação do sistema inteiro (horas); só quando o dono do produto pedir
+ci ci-tests ci-full:
 	@if [ "$(CI_MUTATE)" = mutate-changed ]; then ./scripts/ci-green.sh changed >/dev/null; fi
 	./scripts/ci-green.sh start
 	./scripts/setup-env.sh
@@ -214,9 +215,9 @@ endif
 	$(MAKE) front-test
 	$(MAKE) front-build
 	$(MAKE) coverage
-	$(MAKE) $(CI_MUTATE)
+	$(if $(CI_MUTATE),$(MAKE) $(CI_MUTATE))
 	$(MAKE) e2e
-	./scripts/ci-green.sh record
+	$(if $(CI_MUTATE),./scripts/ci-green.sh record)
 
 ##@ Backoffice e operação (só por comando: ADR-0016, RN-BKO-008/014/035)
 .PHONY: backoffice-operator backoffice-operator-reset-2fa account-legal-extract

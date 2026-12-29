@@ -28,6 +28,7 @@ As decisões abaixo seguem a referência de stack e arquitetura (`referencia-ref
 | [0016](0016-backoffice-isolado-ip-2fa.md) | Backoffice isolado, restrito por senha e IP | Subdomínio próprio, guard e tabela de operadores próprios, lista de IPs autorizados checada no Caddy **e** em middleware (falha fechada), `TRUSTED_PROXIES` explícito, 2FA TOTP obrigatório (com códigos de recuperação e redefinição só por comando), operadores criados só por comando, auditoria imutável, sem acesso a dados clínicos e sem impersonação (teste de arquitetura, D-018) — PRD-008 | Aceito |
 | [0017](0017-envio-e-download-de-arquivos.md) | Envio e download de arquivos pela aplicação, com Garage no ambiente local | Envio pela API, um arquivo por requisição, com tipo e cota conferidos antes de gravar; download por link assinado pela aplicação (HMAC, 5 min) e sessão da clínica; Garage no lugar do MinIO no ambiente local (D-083); a CSP não muda | Aceito |
 | [0018](0018-relatorios-lidos-por-contrato.md) | Painel e relatórios lidos por contrato, sem projeção | O `Reporting` pergunta ao módulo dono por contratos só de leitura; o dono filtra e soma no próprio schema; sem projeção e sem `JOIN` entre schemas (D-090). Substitui o ADR-0001 só na parte dos relatórios | Aceito |
+| [0019](0019-mutacao-so-do-que-mudou.md) | Mutação só do que mudou no `make ci` | `make ci` com mutação só das classes alteradas desde o último verde; `make ci-tests`, sem mutação, no GitHub; `make ci-full`, com o sistema inteiro, só a pedido | Aceito |
 
 ## Questões técnicas já identificadas
 

@@ -59,6 +59,7 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
         $row = [
             'trial_ends_on' => $subscription->trial()->endsOn->format('Y-m-d'),
             'first_cycle_on' => $subscription->firstCycleOn()->format('Y-m-d'),
+            'plan_id' => $subscription->planId()->value,
             'plan_version' => $subscription->planVersion(),
             'next_cycle_on' => $subscription->nextCycleOn()->format('Y-m-d'),
             'billed_plan_version' => $subscription->billedVersion(),
@@ -73,7 +74,6 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
                     ...$row,
                     'subscription_id' => $subscription->id()->value,
                     'clinic_id' => $subscription->clinicId()->value,
-                    'plan_id' => $subscription->planId()->value,
                     'created_at' => Timestamp::of($subscription->createdAt()),
                 ]);
             } catch (UniqueConstraintViolationException) {

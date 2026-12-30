@@ -146,6 +146,17 @@ test('RN-IAM-015: removing a user deactivates them: the list marks them, login a
         ->assertJsonPath('code', 'EMAIL_IN_USE');
 });
 
+test('RN-NOT-006: when the e-mail of an invitation does not go out, the answer says so and the invitation stays open', function (): void {
+    $mailer = IdentityInput::mailer();
+    $mailer->works = false;
+
+    $id = ($this->as)($this->titular)->postJson('/api/v1/users/invitations', ['email' => 'paula.recepcao@sorriso.example', 'name' => 'Paula Reis', 'kind' => 'collaborator'])
+        ->assertCreated()->assertJsonPath('data.emailed', false)->json('data.invitation_id');
+
+    $mailer->works = true;
+    ($this->as)($this->titular)->postJson("/api/v1/users/invitations/{$id}/resend")->assertCreated()->assertJsonPath('data.emailed', true);
+});
+
 test('RN-IAM-036: a removed user cannot log in; the answer is the same as a wrong password', function (): void {
     ($this->as)($this->titular)->deleteJson("/api/v1/users/{$this->collaborator->value}")->assertNoContent();
     app('auth')->forgetGuards();

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace OdontoApp\IdentityAccess\Infrastructure\Mail;
 
-use Illuminate\Contracts\Mail\Mailer;
-use Illuminate\Mail\Message;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLetter;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
+use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
 
 /**
  * Sends the invitation as plain text, right away (not queued): the token must not
@@ -16,11 +15,11 @@ use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
 final readonly class MailInvitationMailer implements InvitationMailer
 {
     public function __construct(
-        private Mailer $mailer,
+        private PlainTextMail $mail,
         private string $appUrl,
     ) {}
 
-    public function send(InvitationLetter $letter): void
+    public function send(InvitationLetter $letter): bool
     {
         $link = rtrim($this->appUrl, '/').'/convite/'.$letter->token;
         // expiresAt comes from the clinic's Clock, so it is already in the clinic's time zone.
@@ -39,10 +38,6 @@ final readonly class MailInvitationMailer implements InvitationMailer
             Se você não esperava este convite, ignore este e-mail.
             TEXT;
 
-        $this->mailer->send([], [], static function (Message $message) use ($letter, $text): void {
-            $message->to($letter->email, $letter->name)
-                ->subject("Convite para a {$letter->clinicName} no OdontoApp")
-                ->text($text);
-        });
+        return $this->mail->send('identity.invitation', $letter->email, $letter->name, "Convite para a {$letter->clinicName} no OdontoApp", $text);
     }
 }

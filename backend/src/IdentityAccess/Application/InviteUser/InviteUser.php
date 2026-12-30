@@ -6,6 +6,7 @@ namespace OdontoApp\IdentityAccess\Application\InviteUser;
 
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
 use OdontoApp\IdentityAccess\Application\Invitation\InvitationIssuer;
+use OdontoApp\IdentityAccess\Application\Invitation\SentInvitation;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLetter;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
@@ -15,7 +16,6 @@ use OdontoApp\Shared\Application\Authorization\RequiresPermission;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
 use OdontoApp\Shared\Domain\Error\DomainException;
-use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
 /**
  * A user of the clinic invites another person (RN-IAM-010); there is no
@@ -39,11 +39,9 @@ final readonly class InviteUser
     ) {}
 
     /**
-     * @return Uuid the invitation's ID
-     *
      * @throws DomainException FORBIDDEN, VALIDATION_FAILED, USER_NOT_FOUND or EMAIL_IN_USE
      */
-    public function handle(InviteUserCommand $command): Uuid
+    public function handle(InviteUserCommand $command): SentInvitation
     {
         $this->authorizer->check($command->actor, Permissions::of(Permissions::USERS_CREATE));
 
@@ -60,8 +58,6 @@ final readonly class InviteUser
             return $this->issuer->issue($clinic->clinicId, $clinic->tradeName, $email, $profile, false, $command->actor->userId);
         });
 
-        $this->mailer->send($letter);
-
-        return $letter->invitationId;
+        return new SentInvitation($letter->invitationId, $this->mailer->send($letter));
     }
 }

@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schedule;
+use OdontoApp\Notifications\Infrastructure\Delivery\SendDueEmails;
 
 // Transactional outbox → queue (ADR-0001 §5). SKIP LOCKED makes overlapping runs safe.
 Schedule::command('outbox:relay')->everyFiveSeconds();
+
+// E-mail notices: the ones due go out from the notifications queue; old records are deleted (ADR-0012).
+Schedule::job(new SendDueEmails)->everyTenSeconds();
+Schedule::command('notifications:purge')->dailyAt('06:00');

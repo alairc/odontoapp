@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use OdontoApp\Notifications\Infrastructure\Delivery\EmailDispatcher;
 use OdontoApp\Shared\Infrastructure\Messaging\OutboxRelay;
 
 /*
@@ -17,5 +18,8 @@ return [
 
     // Reads the outbox of every clinic and sends it to the queue (ADR-0001 §5).
     OutboxRelay::class,
+
+    // Sends and purges the e-mail notices of every clinic (ADR-0012 §8).
+    EmailDispatcher::class,
 
 ];

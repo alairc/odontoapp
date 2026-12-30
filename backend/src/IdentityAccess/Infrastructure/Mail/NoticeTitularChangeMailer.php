@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace OdontoApp\IdentityAccess\Infrastructure\Mail;
 
-use Illuminate\Contracts\Mail\Mailer;
-use Illuminate\Mail\Message;
 use OdontoApp\IdentityAccess\Application\Port\TitularChangeMailer;
 use OdontoApp\IdentityAccess\Application\Port\TitularChangeNotice;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMember;
+use OdontoApp\Notifications\Contracts\EmailNotice;
+use OdontoApp\Notifications\Contracts\EmailNotices;
 
-/** One plain-text e-mail to each titular, old and new, right away (RN-BKO-025, T-102). */
-final readonly class MailTitularChangeMailer implements TitularChangeMailer
+/** One notice to each titular, old and new, recorded with the change and sent soon after (RN-BKO-025, T-102, RN-NOT-001). */
+final readonly class NoticeTitularChangeMailer implements TitularChangeMailer
 {
-    public function __construct(private Mailer $mailer) {}
+    public function __construct(private EmailNotices $notices) {}
 
     public function send(TitularChangeNotice $notice): void
     {
@@ -21,7 +21,7 @@ final readonly class MailTitularChangeMailer implements TitularChangeMailer
         $previous = $notice->previous;
         $next = $notice->next;
 
-        $this->mail($previous, "Você deixou de ser titular da {$clinic}", <<<TEXT
+        $this->queue($notice, $previous, "Você deixou de ser titular da {$clinic}", <<<TEXT
             Olá, {$previous->name}.
 
             A pedido da conta, a equipe do OdontoApp transferiu a titularidade da {$clinic} para {$next->name}.
@@ -30,7 +30,7 @@ final readonly class MailTitularChangeMailer implements TitularChangeMailer
             Se você não reconhece esta mudança, responda a este e-mail ou fale com o suporte do OdontoApp.
             TEXT);
 
-        $this->mail($next, "Você agora é titular da {$clinic}", <<<TEXT
+        $this->queue($notice, $next, "Você agora é titular da {$clinic}", <<<TEXT
             Olá, {$next->name}.
 
             A pedido da conta, a equipe do OdontoApp transferiu para você a titularidade da {$clinic}.
@@ -40,10 +40,15 @@ final readonly class MailTitularChangeMailer implements TitularChangeMailer
             TEXT);
     }
 
-    private function mail(AccountMember $to, string $subject, string $text): void
+    private function queue(TitularChangeNotice $notice, AccountMember $to, string $subject, string $text): void
     {
-        $this->mailer->send([], [], static function (Message $message) use ($to, $subject, $text): void {
-            $message->to($to->email, $to->name)->subject($subject)->text($text);
-        });
+        $this->notices->queue(new EmailNotice(
+            'identity.titular_changed',
+            "titular-changed:{$notice->changeId->value}:{$to->userId->value}",
+            $to->email,
+            $to->name,
+            $subject,
+            $text,
+        ));
     }
 }

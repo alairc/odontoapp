@@ -99,6 +99,7 @@ export type {
   InviteUserRequest,
   Member,
   PendingInvitation,
+  SentInvitation,
   PermissionArea,
   UpdateClinicDataRequest,
   UpdateProfileRequest,

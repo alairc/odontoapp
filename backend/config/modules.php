@@ -6,6 +6,7 @@ use OdontoApp\Catalog\Infrastructure\CatalogServiceProvider;
 use OdontoApp\ClinicalRecords\Infrastructure\ClinicalRecordsServiceProvider;
 use OdontoApp\Clinics\Infrastructure\ClinicsServiceProvider;
 use OdontoApp\IdentityAccess\Infrastructure\IdentityAccessServiceProvider;
+use OdontoApp\Notifications\Infrastructure\NotificationsServiceProvider;
 use OdontoApp\Patients\Infrastructure\PatientsServiceProvider;
 use OdontoApp\Receivables\Infrastructure\ReceivablesServiceProvider;
 use OdontoApp\Reporting\Infrastructure\ReportingServiceProvider;
@@ -43,6 +44,8 @@ return [
 
     // Business modules (bounded contexts), in build order.
     'modules' => [
+        // Records and sends the e-mails without secrets of the other modules (ADR-0012).
+        'Notifications' => ['schema' => 'notifications', 'provider' => NotificationsServiceProvider::class],
         'Clinics' => ['schema' => 'clinics', 'provider' => ClinicsServiceProvider::class],
         'IdentityAccess' => ['schema' => 'identity', 'provider' => IdentityAccessServiceProvider::class],
         'Patients' => ['schema' => 'patients', 'provider' => PatientsServiceProvider::class],

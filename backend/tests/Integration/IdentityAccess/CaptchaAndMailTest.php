@@ -10,13 +10,17 @@ use OdontoApp\IdentityAccess\Application\Port\TitularChangeNotice;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMember;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailInvitationMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailPasswordResetMailer;
-use OdontoApp\IdentityAccess\Infrastructure\Mail\MailTitularChangeMailer;
+use OdontoApp\IdentityAccess\Infrastructure\Mail\NoticeTitularChangeMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Security\HmacCaptchaChallenges;
+use OdontoApp\Notifications\Contracts\EmailNotice;
+use OdontoApp\Notifications\Contracts\EmailNotices;
 use OdontoApp\Shared\Domain\Time\FrozenClock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
+use Psr\Log\NullLogger;
 use Tests\Support\IdentityAccess\Captcha;
 
-mutates(HmacCaptchaChallenges::class, MailInvitationMailer::class, MailTitularChangeMailer::class, MailPasswordResetMailer::class);
+mutates(HmacCaptchaChallenges::class, MailInvitationMailer::class, NoticeTitularChangeMailer::class, MailPasswordResetMailer::class);
 
 beforeEach(function (): void {
     $this->clock = new FrozenClock('2026-12-12 09:00:00', 'America/Sao_Paulo');
@@ -81,7 +85,7 @@ test('RN-IAM-010: the invitation e-mail carries the link, the clinic, the role a
         new DateTimeImmutable('2026-12-15 09:00:00', new DateTimeZone('America/Sao_Paulo')),
     );
 
-    (new MailInvitationMailer($mailer, 'https://app.odonto.example/'))->send($letter);
+    (new MailInvitationMailer(new PlainTextMail($mailer, new NullLogger), 'https://app.odonto.example/'))->send($letter);
 
     $sent = $mailer->getSymfonyTransport()->messages()->last()->getOriginalMessage();
 
@@ -108,7 +112,7 @@ test('RN-IAM-035: the password reset e-mail carries the link, the clinic and the
         new DateTimeImmutable('2026-12-15 10:00:00', new DateTimeZone('America/Sao_Paulo')),
     );
 
-    (new MailPasswordResetMailer($mailer, 'https://app.odonto.example/'))->send($letter);
+    (new MailPasswordResetMailer(new PlainTextMail($mailer, new NullLogger), 'https://app.odonto.example/'))->send($letter);
 
     $sent = $mailer->getSymfonyTransport()->messages()->last()->getOriginalMessage();
 
@@ -121,28 +125,35 @@ test('RN-IAM-035: the password reset e-mail carries the link, the clinic and the
         ->and($sent->getTextBody())->toContain('sua senha continua a mesma');
 });
 
-test('RN-BKO-025: after a titular change both people get an e-mail, the old titular told to report a change not recognized', function (): void {
-    config(['mail.default' => 'array']);
-    $mailer = app('mail.manager')->mailer('array');
+test('RN-BKO-025: after a titular change both people get a notice, the old titular told to report a change not recognized', function (): void {
+    $notices = new class implements EmailNotices
+    {
+        /** @var list<EmailNotice> */
+        public array $queued = [];
+
+        public function queue(EmailNotice $notice): void
+        {
+            $this->queued[] = $notice;
+        }
+    };
     $maria = new AccountMember(new Uuid('01936a00-0000-7000-8000-0000000000a1'), 'Maria Teles', 'maria.teles@sorriso.example', 'professional', false);
     $rui = new AccountMember(new Uuid('01936a00-0000-7000-8000-0000000000a2'), 'Rui Almeida', 'rui.dentista@sorriso.example', 'professional', true);
+    $change = new Uuid('01936a00-0000-7000-8000-0000000000c1');
 
-    (new MailTitularChangeMailer($mailer))->send(new TitularChangeNotice('Clínica Sorriso', $maria, $rui));
+    (new NoticeTitularChangeMailer($notices))->send(new TitularChangeNotice($change, 'Clínica Sorriso', $maria, $rui));
 
-    $messages = array_map(
-        static fn ($sent) => $sent->getOriginalMessage(),
-        iterator_to_array($mailer->getSymfonyTransport()->messages(), false),
-    );
+    [$old, $new] = $notices->queued;
 
-    expect($messages)->toHaveCount(2)
-        ->and($messages[0]->getTo()[0]->getAddress())->toBe('maria.teles@sorriso.example')
-        ->and($messages[0]->getSubject())->toBe('Você deixou de ser titular da Clínica Sorriso')
-        ->and($messages[0]->getTextBody())->toContain('Olá, Maria Teles.')
-        ->and($messages[0]->getTextBody())->toContain('para Rui Almeida')
-        ->and($messages[0]->getTextBody())->toContain('mesmas permissões de hoje')
-        ->and($messages[0]->getTextBody())->toContain('Se você não reconhece esta mudança')
-        ->and($messages[1]->getTo()[0]->getAddress())->toBe('rui.dentista@sorriso.example')
-        ->and($messages[1]->getTo()[0]->getName())->toBe('Rui Almeida')
-        ->and($messages[1]->getSubject())->toBe('Você agora é titular da Clínica Sorriso')
-        ->and($messages[1]->getTextBody())->toContain('decide as permissões dos outros usuários');
+    expect($notices->queued)->toHaveCount(2)
+        ->and([$old->type, $old->key])->toBe(['identity.titular_changed', "titular-changed:{$change->value}:{$maria->userId->value}"])
+        ->and($new->key)->toBe("titular-changed:{$change->value}:{$rui->userId->value}")
+        ->and([$old->email, $old->name])->toBe(['maria.teles@sorriso.example', 'Maria Teles'])
+        ->and($old->subject)->toBe('Você deixou de ser titular da Clínica Sorriso')
+        ->and($old->text)->toContain('Olá, Maria Teles.')
+        ->and($old->text)->toContain('para Rui Almeida')
+        ->and($old->text)->toContain('mesmas permissões de hoje')
+        ->and($old->text)->toContain('Se você não reconhece esta mudança')
+        ->and([$new->email, $new->name])->toBe(['rui.dentista@sorriso.example', 'Rui Almeida'])
+        ->and($new->subject)->toBe('Você agora é titular da Clínica Sorriso')
+        ->and($new->text)->toContain('decide as permissões dos outros usuários');
 });

@@ -173,13 +173,14 @@ final class AccountPage extends Page
             ->schema(AccountForm::titularFields())
             ->modalSubmitActionLabel('Enviar convite')
             ->action(function (array $data, Action $action, ResendTitularInvitation $resend): void {
-                $done = $this->runUseCase(function () use ($resend, $data): bool {
-                    $resend->handle($this->uuid(), AccountForm::titular($data), (string) request()->ip());
+                $emailed = false;
+                $done = $this->runUseCase(function () use ($resend, $data, &$emailed): bool {
+                    $emailed = $resend->handle($this->uuid(), AccountForm::titular($data), (string) request()->ip());
 
                     return true;
                 }, AccountForm::errorFields(self::MODAL, titularPath: ''));
 
-                $this->finish($action, $done, 'Convite enviado.');
+                $this->finish($action, $done, $emailed ? 'Convite enviado.' : 'Convite criado, mas o e-mail não saiu. Use "Reenviar convite".', $emailed);
             });
     }
 
@@ -232,13 +233,14 @@ final class AccountPage extends Page
         return $candidates;
     }
 
-    private function finish(Action $action, ?bool $done, string $message): void
+    private function finish(Action $action, ?bool $done, string $message, bool $success = true): void
     {
         if ($done !== true) {
             $action->halt();
         }
 
-        Notification::make()->title($message)->success()->send();
+        $notification = Notification::make()->title($message);
+        ($success ? $notification->success() : $notification->warning()->persistent())->send();
         // The data changed: read the account again and draw the page anew.
         $this->details = null;
         unset($this->cachedSchemas['content']);

@@ -53,9 +53,9 @@ final readonly class PostgresAccountMembers implements AccountMembers
         }
     }
 
-    public function inviteTitular(Uuid $clinicId, TitularData $titular): void
+    public function inviteTitular(Uuid $clinicId, TitularData $titular): bool
     {
-        $this->inviteTitular->handle(new InviteTitularCommand(
+        return $this->inviteTitular->handle(new InviteTitularCommand(
             $clinicId,
             $titular->email,
             $titular->name,
@@ -63,7 +63,7 @@ final readonly class PostgresAccountMembers implements AccountMembers
             $titular->agendaColor,
             $titular->croNumber,
             $titular->croState,
-        ));
+        ))->emailed;
     }
 
     public function changeTitular(Uuid $clinicId, Uuid $newTitular, string $reason): void

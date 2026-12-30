@@ -104,6 +104,22 @@ test('RN-GER-008: the screen shows every broken field at once, each under its fi
     expect($this->invitations->letters)->toBe([]);
 });
 
+test('RN-NOT-006: the operator is told when the invitation was made but its e-mail did not go out', function (): void {
+    OnBackofficeRole::enter();
+    $this->invitations->works = false;
+
+    Livewire::test(CreateAccountPage::class)->fillForm($this->form)->call('create')->assertHasNoErrors()
+        ->assertNotified('Conta criada, mas o convite do titular não foi enviado.');
+
+    $clinicId = app(ListAccounts::class)->handle('', 1)->items[0]->clinicId;
+    $resend = static fn () => Livewire::test(AccountPage::class, ['clinicId' => $clinicId])
+        ->callAction('resendInvitation', data: ['agenda_color' => 'blue'])->assertHasNoErrors();
+
+    $resend()->assertNotified('Convite criado, mas o e-mail não saiu. Use "Reenviar convite".');
+    $this->invitations->works = true;
+    $resend()->assertNotified('Convite enviado.');
+});
+
 test('RN-BKO-021: the list searches by the e-mail of the titular and links to the account', function (): void {
     AccountInput::create();
     AccountInput::create(

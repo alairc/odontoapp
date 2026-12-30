@@ -237,3 +237,10 @@ RN-REL-023 pacientes atendidos por profissional, com os itens realizados
 RN-REL-010 PDF em A4 até 1.000 linhas e CSV até 10.000, com cabeçalho e filtros
 RN-REL-012 CSV com ";", BOM, data e vírgula do Brasil, sem fórmula
 RN-REL-026 filtros salvos por usuário e os 10 relatórios recentes de 30 dias
+
+# Fase 9, N-1 (avisos por e-mail).
+RN-NOT-001 aviso sem segredo gravado com a ação que o causou e enviado logo depois
+RN-NOT-003 até 5 tentativas em 6 horas
+RN-NOT-004 chave única por conta
+RN-NOT-005 texto só enquanto espera; registro por 180 dias
+RN-NOT-006 e-mail com segredo que não sai: a ação vale e a tela avisa

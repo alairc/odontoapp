@@ -8,6 +8,7 @@ use OdontoApp\IdentityAccess\Application\PasswordReset\InspectPasswordReset;
 use OdontoApp\IdentityAccess\Application\PasswordReset\PasswordResetLinks;
 use OdontoApp\IdentityAccess\Application\PasswordReset\RequestPasswordReset;
 use OdontoApp\IdentityAccess\Application\PasswordReset\ResetPassword;
+use OdontoApp\IdentityAccess\Application\Port\PasswordResetMailer;
 use OdontoApp\IdentityAccess\Application\RemoveUser\RemoveUser;
 use OdontoApp\IdentityAccess\Domain\AccountStatus;
 use OdontoApp\IdentityAccess\Domain\PasswordReset;
@@ -23,6 +24,7 @@ use OdontoApp\Shared\Interfaces\Http\ProblemDetails;
 use Tests\Support\IdentityAccess\FixedAccountStatus;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\IdentityAccess\RecordingPasswordResetMailer;
+use Tests\Support\Mail\BrokenMailServer;
 use Tests\Support\Tenancy\InTenant;
 
 /*
@@ -82,6 +84,17 @@ test('RN-IAM-035: an unknown or malformed e-mail gets the same 202 and no e-mail
     ($this->forgot)('não é e-mail')->assertStatus(202)->assertNoContent(202);
 
     expect($this->resets->letters)->toBe([]);
+});
+
+test('RN-NOT-006: with the mail server down, a known e-mail gets the same 202 as an unknown one', function (): void {
+    $this->app->forgetInstance(PasswordResetMailer::class);
+    $server = BrokenMailServer::install();
+
+    ($this->forgot)()->assertStatus(202)->assertNoContent(202);
+    expect($server->attempts)->toBe(1);
+
+    ($this->forgot)('ninguem@sorriso.example')->assertStatus(202)->assertNoContent(202);
+    expect($server->attempts)->toBe(1);
 });
 
 test('RN-IAM-035: an empty e-mail answers 422 with the field', function (): void {

@@ -20,7 +20,7 @@ final readonly class InviteUserController
 
     public function __invoke(InviteUserRequest $request): JsonResponse
     {
-        $invitationId = $this->inviteUser->handle(new InviteUserCommand(
+        $sent = $this->inviteUser->handle(new InviteUserCommand(
             $this->actor->get(),
             $request->string('email')->toString(),
             $request->string('name')->toString(),
@@ -30,6 +30,6 @@ final readonly class InviteUserController
             $request->filled('cro_state') ? $request->string('cro_state')->toString() : null,
         ));
 
-        return new JsonResponse(['data' => ['invitation_id' => $invitationId->value]], 201);
+        return new JsonResponse(['data' => ['invitation_id' => $sent->invitationId->value, 'emailed' => $sent->emailed]], 201);
     }
 }

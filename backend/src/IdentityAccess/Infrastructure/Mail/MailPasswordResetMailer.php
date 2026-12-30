@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace OdontoApp\IdentityAccess\Infrastructure\Mail;
 
-use Illuminate\Contracts\Mail\Mailer;
-use Illuminate\Mail\Message;
 use OdontoApp\IdentityAccess\Application\Port\PasswordResetLetter;
 use OdontoApp\IdentityAccess\Application\Port\PasswordResetMailer;
+use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
 
 /** The e-mail with the password reset link (RN-IAM-035), as plain text. */
 final readonly class MailPasswordResetMailer implements PasswordResetMailer
 {
     public function __construct(
-        private Mailer $mailer,
+        private PlainTextMail $mail,
         private string $appUrl,
     ) {}
 
@@ -36,10 +35,6 @@ final readonly class MailPasswordResetMailer implements PasswordResetMailer
             Se você não pediu, ignore este e-mail: sua senha continua a mesma.
             TEXT;
 
-        $this->mailer->send([], [], static function (Message $message) use ($letter, $text): void {
-            $message->to($letter->email, $letter->name)
-                ->subject('Nova senha do OdontoApp')
-                ->text($text);
-        });
+        $this->mail->send('identity.password_reset', $letter->email, $letter->name, 'Nova senha do OdontoApp', $text);
     }
 }

@@ -136,7 +136,7 @@ const KINDS: { kind: UserKind; label: string; description: string }[] = [
 ];
 
 /** POST users/invitations (RN-IAM-010, RN-IAM-013, RN-IAM-016). */
-function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: (email: string) => void }) {
+function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: (email: string, emailed: boolean) => void }) {
   const api = useApi();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -148,7 +148,7 @@ function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: (email
   const invite = useMutation({
     mutationFn: async () => {
       const professional = kind === 'professional';
-      await api.POST('/users/invitations', {
+      const { data } = await api.POST('/users/invitations', {
         body: {
           name: name.trim(),
           email: email.trim(),
@@ -158,8 +158,10 @@ function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: (email
           cro_state: professional && croState !== '' ? croState : null,
         },
       });
+
+      return data?.data.emailed !== false;
     },
-    onSuccess: () => onSent(email.trim()),
+    onSuccess: (emailed) => onSent(email.trim(), emailed),
   });
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -222,6 +224,8 @@ function InviteDialog({ onClose, onSent }: { onClose: () => void; onSent: (email
   );
 }
 
+const notSentText = (email: string) => `Convite criado, mas o e-mail para ${email} não saiu. Use "Reenviar convite" na lista.`;
+
 /** Usuários (RN-IAM-010, RN-IAM-015, RN-IAM-036): people of the account and open invitations. */
 export function UsersPage() {
   const api = useApi();
@@ -231,6 +235,12 @@ export function UsersPage() {
   const [inviting, setInviting] = useState(false);
   const [removing, setRemoving] = useState<Member | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // The invitation is valid, but its e-mail did not go out (RN-NOT-006).
+  const [notSent, setNotSent] = useState<string | null>(null);
+  const clearMessages = () => {
+    setDone(null);
+    setNotSent(null);
+  };
 
   const list = useQuery({
     queryKey: USERS_KEY,
@@ -258,15 +268,16 @@ export function UsersPage() {
   });
 
   const action = useMutation({
-    mutationFn: async (run: { call: () => Promise<unknown>; message: string }) => {
-      await run.call();
+    mutationFn: async (run: { call: () => Promise<unknown>; message: string; notSent?: string }) => {
+      const result = await run.call();
 
-      return run.message;
+      return { run, emailed: result !== false };
     },
-    onMutate: () => setDone(null),
-    onSuccess: async (message) => {
+    onMutate: clearMessages,
+    onSuccess: async ({ run, emailed }) => {
       setRemoving(null);
-      setDone(message);
+      if (emailed) setDone(run.message);
+      else setNotSent(run.notSent ?? null);
       await queryClient.invalidateQueries({ queryKey: USERS_KEY });
     },
     onError: () => setRemoving(null),
@@ -291,8 +302,13 @@ export function UsersPage() {
       }),
     onResend: (invitation) =>
       action.mutate({
-        call: () => api.POST('/users/invitations/{invitation}/resend', { params: { path: { invitation: invitation.invitation_id } } }),
+        call: async () => {
+          const { data } = await api.POST('/users/invitations/{invitation}/resend', { params: { path: { invitation: invitation.invitation_id } } });
+
+          return data?.data.emailed !== false;
+        },
         message: `Convite reenviado para ${invitation.email}. O link anterior deixa de valer.`,
+        notSent: notSentText(invitation.email),
       }),
     onCancel: (invitation) =>
       action.mutate({
@@ -330,7 +346,7 @@ export function UsersPage() {
         {rowActions.canInvite ? (
           <Button
             onClick={() => {
-              setDone(null);
+              clearMessages();
               setInviting(true);
             }}
           >
@@ -349,6 +365,7 @@ export function UsersPage() {
           </span>
         </Notice>
       ) : null}
+      {notSent !== null ? <ErrorBox title={notSent} /> : null}
       {action.isError ? <ErrorBox title={errorText(action.error)} /> : null}
 
       <Card aria-labelledby="pessoas-da-conta" className="overflow-hidden">
@@ -400,10 +417,11 @@ export function UsersPage() {
       {inviting ? (
         <InviteDialog
           onClose={() => setInviting(false)}
-          onSent={(email) => {
+          onSent={(email, emailed) => {
             setInviting(false);
             setFilter('all');
-            setDone(`Convite enviado para ${email}. O link vale por 72 horas.`);
+            if (emailed) setDone(`Convite enviado para ${email}. O link vale por 72 horas.`);
+            else setNotSent(notSentText(email));
             void queryClient.invalidateQueries({ queryKey: USERS_KEY });
           }}
         />

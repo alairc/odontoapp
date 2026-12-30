@@ -6,5 +6,6 @@ namespace OdontoApp\IdentityAccess\Application\Port;
 
 interface InvitationMailer
 {
-    public function send(InvitationLetter $letter): void;
+    /** @return bool false when the e-mail did not go out; the invitation stays valid (RN-NOT-006) */
+    public function send(InvitationLetter $letter): bool;
 }

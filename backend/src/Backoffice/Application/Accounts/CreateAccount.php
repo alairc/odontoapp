@@ -44,13 +44,13 @@ final readonly class CreateAccount
         $this->audit->record('backoffice.account_created', $operator, $ip, $clinicId, metadata: ['contractor_type' => $contractor->type]);
 
         try {
-            $this->members->inviteTitular($clinicId, $titular);
+            $emailed = $this->members->inviteTitular($clinicId, $titular);
         } catch (DomainException $failure) {
             return new CreatedAccount($clinicId, $failure);
         }
 
         $this->audit->record('backoffice.titular_invited', $operator, $ip, $clinicId);
 
-        return new CreatedAccount($clinicId);
+        return new CreatedAccount($clinicId, emailed: $emailed);
     }
 }

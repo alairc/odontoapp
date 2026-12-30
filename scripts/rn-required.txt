@@ -244,3 +244,14 @@ RN-NOT-003 até 5 tentativas em 6 horas
 RN-NOT-004 chave única por conta
 RN-NOT-005 texto só enquanto espera; registro por 180 dias
 RN-NOT-006 e-mail com segredo que não sai: a ação vale e a tela avisa
+
+# Fase 9, S-1 (Subscriptions, planos e teste).
+RN-ASS-001 planos só no backoffice, com novo código do autenticador
+RN-ASS-002 campos do plano; preço zero só fora do site
+RN-ASS-003 o site só lê planos ativos e visíveis, do mais barato ao mais caro
+RN-ASS-004 limites de 1 a 999.999; vazio é ilimitado
+RN-ASS-005 mudar preço, periodicidade ou limite cria versão; a conta fica na contratada
+RN-ASS-006 plano nunca é excluído, só desativado
+RN-ASS-025 conta criada no backoffice exige plano; a antiga aparece sem plano
+RN-ASS-040 60 dias de teste contados da aprovação, no fuso da clínica
+RN-ASS-043 prorrogar o teste, com motivo

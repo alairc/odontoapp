@@ -47,6 +47,7 @@ use Tests\Support\IdentityAccess\Members;
 use Tests\Support\IdentityAccess\RecordingTitularChangeMailer;
 use Tests\Support\IdentityAccess\Violated;
 use Tests\Support\Mail\BrokenMailServer;
+use Tests\Support\Subscriptions\PlanInput;
 use Tests\Support\Tenancy\InTenant;
 
 /*
@@ -120,9 +121,10 @@ test('RN-BKO-020: the operator creates an account, the titular is invited, and b
         ->and($details->canChangeTitular())->toBeFalse()
         ->and($letter->email)->toBe(IdentityInput::TITULAR_EMAIL)
         ->and($letter->clinicName)->toBe('Clínica Sorriso')
-        ->and($audit)->toBe(['clinics.clinic_registered' => $operator, 'identity.invitation_issued' => $operator])
+        ->and($audit)->toEqual(['clinics.clinic_registered' => $operator, 'subscriptions.subscription_started' => $operator, 'identity.invitation_issued' => $operator])
         ->and(($this->backofficeAudit)())->toBe([
             ['backoffice.account_created', AccountInput::IP, $clinic->value, null],
+            ['backoffice.account_plan_defined', AccountInput::IP, $clinic->value, null],
             ['backoffice.titular_invited', AccountInput::IP, $clinic->value, null],
         ]);
 });
@@ -187,17 +189,19 @@ test('RN-BKO-020: when the invitation fails after the account was saved, the acc
         }
     });
 
-    $created = ($this->bo)(fn () => app(CreateAccount::class)->handle(AccountInput::contractor(), AccountInput::profile(), AccountInput::titular(), AccountInput::IP));
+    $plan = PlanInput::any()->value;
+    $created = ($this->bo)(fn () => app(CreateAccount::class)->handle(AccountInput::contractor(), AccountInput::profile(), AccountInput::titular(), $plan, AccountInput::IP));
     $this->app->forgetInstance(AccountMembers::class);
 
     expect($created->invitationFailure?->errorCode)->toBe('EMAIL_IN_USE')
         ->and(($this->bo)(fn () => app(GetAccount::class)->handle($created->clinicId))->titular->state)->toBe(AccountTitular::NONE)
-        ->and(array_column(($this->backofficeAudit)(), 0))->toBe(['backoffice.account_created']);
+        ->and(array_column(($this->backofficeAudit)(), 0))->toBe(['backoffice.account_created', 'backoffice.account_plan_defined']);
 });
 
 test('RN-NOT-006: when the e-mail does not go out, the account and the invitation stay, and the operator is told', function (): void {
     $this->invitations->works = false;
-    $created = ($this->bo)(fn () => app(CreateAccount::class)->handle(AccountInput::contractor(), AccountInput::profile(), AccountInput::titular(), AccountInput::IP));
+    $planId = PlanInput::any()->value;
+    $created = ($this->bo)(fn () => app(CreateAccount::class)->handle(AccountInput::contractor(), AccountInput::profile(), AccountInput::titular(), $planId, AccountInput::IP));
 
     expect($created->invitationFailure)->toBeNull()
         ->and($created->emailed)->toBeFalse()
@@ -345,7 +349,7 @@ test('RN-BKO-016: changing the contractor needs a reason and a second factor of 
     expect($account->contractor->type)->toBe('individual')
         ->and($account->contractor->document)->toBe('52998224725')
         ->and(json_decode($tenantAudit, true))->toEqual(['from_type' => 'company', 'to_type' => 'individual', 'reason' => 'A dentista passou a atender como pessoa física.'])
-        ->and(($this->backofficeAudit)()[2])->toBe(['backoffice.account_contractor_changed', AccountInput::IP, $clinic->value, 'A dentista passou a atender como pessoa física.']);
+        ->and(($this->backofficeAudit)()[3])->toBe(['backoffice.account_contractor_changed', AccountInput::IP, $clinic->value, 'A dentista passou a atender como pessoa física.']);
 });
 
 test('RN-ASS-022: the new document of the contractor is one per platform too', function (): void {
@@ -400,7 +404,7 @@ test('RN-BKO-025: the titular passes to another user; the old one keeps every pe
         ->and($notice->next->email)->toBe('rui.dentista@sorriso.example')
         ->and($tenantAudit->subject_id)->toBe($rui->value)
         ->and(json_decode($tenantAudit->metadata, true))->toEqual(['previous_titular' => $maria->value, 'reason' => $reason])
-        ->and(($this->backofficeAudit)()[2])->toBe(['backoffice.titular_changed', AccountInput::IP, $clinic->value, $reason]);
+        ->and(($this->backofficeAudit)()[3])->toBe(['backoffice.titular_changed', AccountInput::IP, $clinic->value, $reason]);
 });
 
 test('RN-BKO-025: the titular changes only to another user of the same account, of an account with titular', function (): void {
@@ -441,7 +445,7 @@ test('T-099: without an operator in the session no account use case runs', funct
     $calls = [
         ListAccounts::class => fn () => app(ListAccounts::class)->handle('', 1),
         GetAccount::class => fn () => app(GetAccount::class)->handle($clinic),
-        CreateAccount::class => fn () => app(CreateAccount::class)->handle(AccountInput::contractor(['document' => ClinicInput::OTHER_CNPJ]), AccountInput::profile(), AccountInput::titular(['email' => 'x@y.example']), AccountInput::IP),
+        CreateAccount::class => fn () => app(CreateAccount::class)->handle(AccountInput::contractor(['document' => ClinicInput::OTHER_CNPJ]), AccountInput::profile(), AccountInput::titular(['email' => 'x@y.example']), PlanInput::any()->value, AccountInput::IP),
         UpdateAccountProfile::class => fn () => app(UpdateAccountProfile::class)->handle($clinic, AccountInput::profile(), AccountInput::IP),
         ChangeAccountContractor::class => fn () => app(ChangeAccountContractor::class)->handle($clinic, AccountInput::contractor(), 'x', AccountInput::IP),
         ResendTitularInvitation::class => fn () => app(ResendTitularInvitation::class)->handle($clinic, AccountInput::titular(), AccountInput::IP),

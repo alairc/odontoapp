@@ -25,9 +25,15 @@ trait ConfirmsStepUp
         return [
             Textarea::make('reason')->label('Motivo')->markAsRequired()->rows(2)
                 ->helperText('Fica na auditoria. Até '.AuditReason::MAX_LENGTH.' caracteres.'),
-            TextInput::make('code')->label('Código do autenticador')->markAsRequired()->autocomplete('one-time-code')
-                ->helperText('Os 6 dígitos do aplicativo autenticador.'),
+            self::codeField(),
         ];
+    }
+
+    /** Only the code, for an action without a reason (a plan, RN-BKO-016). */
+    protected static function codeField(): TextInput
+    {
+        return TextInput::make('code')->label('Código do autenticador')->markAsRequired()->autocomplete('one-time-code')
+            ->helperText('Os 6 dígitos do aplicativo autenticador.');
     }
 
     /**

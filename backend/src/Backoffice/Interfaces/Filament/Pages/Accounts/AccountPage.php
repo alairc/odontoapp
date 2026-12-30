@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -15,21 +17,26 @@ use Filament\Support\Enums\Width;
 use OdontoApp\Backoffice\Application\Accounts\AccountDetails;
 use OdontoApp\Backoffice\Application\Accounts\ChangeAccountContractor;
 use OdontoApp\Backoffice\Application\Accounts\ChangeAccountTitular;
+use OdontoApp\Backoffice\Application\Accounts\DefineAccountPlan;
+use OdontoApp\Backoffice\Application\Accounts\ExtendAccountTrial;
 use OdontoApp\Backoffice\Application\Accounts\GetAccount;
 use OdontoApp\Backoffice\Application\Accounts\ResendTitularInvitation;
 use OdontoApp\Backoffice\Application\Accounts\UpdateAccountProfile;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountForm;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountView;
 use OdontoApp\Backoffice\Interfaces\Filament\Concerns\ConfirmsStepUp;
+use OdontoApp\Backoffice\Interfaces\Filament\Plans\PlanSelect;
+use OdontoApp\Backoffice\Interfaces\Filament\Plans\PlanView;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMember;
+use OdontoApp\Shared\Application\Audit\AuditReason;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\ErrorKind;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * One account (RN-BKO-021, RN-BKO-022, RN-BKO-025): registration data, titular
- * and users, and the actions on it. The document and the titular change with a
+ * One account (RN-BKO-021, RN-BKO-022, RN-BKO-025): registration data, titular,
+ * users and plan (RN-ASS-025), and the actions on it. The document and the titular change with a
  * reason and a new code of the authenticator (RN-BKO-016).
  */
 final class AccountPage extends Page
@@ -70,6 +77,8 @@ final class AccountPage extends Page
             $this->changeContractorAction(),
             $this->resendInvitationAction(),
             $this->changeTitularAction(),
+            $this->definePlanAction(),
+            $this->extendTrialAction(),
         ];
     }
 
@@ -95,6 +104,7 @@ final class AccountPage extends Page
                 Text::make('Endereço fiscal: '.self::address($profile->fiscalAddress))->columnSpanFull(),
                 Text::make('Endereço comercial: '.self::address($profile->commercialAddress))->columnSpanFull(),
             ]),
+            Section::make('Assinatura')->columns(2)->schema($this->subscriptionTexts()),
             Section::make('Titular')->columns(2)->schema([
                 Text::make('Situação: '.AccountView::titularState($titular->state))->badge()->color(AccountView::titularColor($titular->state)),
                 Text::make(($titular->name ?? '—').($titular->email === null ? '' : " · {$titular->email}")),
@@ -217,6 +227,73 @@ final class AccountPage extends Page
 
                 $this->finish($action, $done, 'Titular trocado.');
             });
+    }
+
+    private function definePlanAction(): Action
+    {
+        return Action::make('definePlan')
+            ->label('Definir plano')
+            ->visible(fn (): bool => $this->details()->subscription === null)
+            ->modalHeading('Definir plano da conta')
+            ->modalDescription('Os 60 dias de teste contam do cadastro da conta. Se já passaram, a primeira fatura é de hoje.')
+            ->schema([PlanSelect::make('plan_id')])
+            ->modalSubmitActionLabel('Definir plano')
+            ->action(function (array $data, Action $action, DefineAccountPlan $define): void {
+                $done = $this->runUseCase(function () use ($define, $data): bool {
+                    $define->handle($this->uuid(), is_string($data['plan_id'] ?? null) ? $data['plan_id'] : '', (string) request()->ip());
+
+                    return true;
+                }, ['plan_id' => self::MODAL.'.plan_id'], self::MODAL.'.plan_id');
+
+                $this->finish($action, $done, 'Plano definido.');
+            });
+    }
+
+    private function extendTrialAction(): Action
+    {
+        return Action::make('extendTrial')
+            ->label('Prorrogar teste')
+            ->visible(fn (): bool => $this->details()->inTrial)
+            ->modalHeading('Prorrogar o período de teste')
+            ->modalDescription('A primeira fatura sai no dia seguinte ao fim do teste.')
+            ->schema([
+                DatePicker::make('trial_ends_on')->label('Novo fim do teste')->markAsRequired(),
+                Textarea::make('reason')->label('Motivo')->markAsRequired()->rows(2)
+                    ->helperText('Fica na auditoria. Até '.AuditReason::MAX_LENGTH.' caracteres.'),
+            ])
+            ->modalSubmitActionLabel('Prorrogar')
+            ->action(function (array $data, Action $action, ExtendAccountTrial $extend): void {
+                $done = $this->runUseCase(function () use ($extend, $data): bool {
+                    $extend->handle($this->uuid(), substr((string) ($data['trial_ends_on'] ?? ''), 0, 10), (string) ($data['reason'] ?? ''), (string) request()->ip());
+
+                    return true;
+                }, ['trial_ends_on' => self::MODAL.'.trial_ends_on', 'reason' => self::MODAL.'.reason'], self::MODAL.'.trial_ends_on');
+
+                $this->finish($action, $done, 'Teste prorrogado.');
+            });
+    }
+
+    /** @return list<Text> the plan hired and the trial (RN-ASS-025, RN-ASS-040) */
+    private function subscriptionTexts(): array
+    {
+        $subscription = $this->details()->subscription;
+
+        if ($subscription === null) {
+            return [
+                Text::make('Sem plano')->badge()->color('warning'),
+                Text::make('Conta anterior aos planos: 5 GB para exames e usuários sem limite, até alguém definir o plano.'),
+            ];
+        }
+
+        $newer = $subscription->currentVersion > $subscription->planVersion ? " (o plano já está na versão {$subscription->currentVersion})" : '';
+
+        return [
+            Text::make("Plano: {$subscription->planName}, versão {$subscription->planVersion}{$newer}"),
+            Text::make('Preço: '.PlanView::price($subscription->priceCents, $subscription->billingPeriod)),
+            Text::make(PlanView::limits($subscription->maxProfessionals, $subscription->maxUsers, $subscription->maxExamStorageGb))->columnSpanFull(),
+            Text::make(($this->details()->inTrial ? 'Em teste até ' : 'Teste encerrado em ').$subscription->trialEndsOn->format('d/m/Y')),
+            Text::make('Primeiro ciclo a partir de '.$subscription->firstCycleOn->format('d/m/Y')),
+        ];
     }
 
     /** @return array<string, string> the users who may become titular */

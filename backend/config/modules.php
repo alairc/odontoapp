@@ -12,6 +12,7 @@ use OdontoApp\Receivables\Infrastructure\ReceivablesServiceProvider;
 use OdontoApp\Reporting\Infrastructure\ReportingServiceProvider;
 use OdontoApp\Scheduling\Infrastructure\SchedulingServiceProvider;
 use OdontoApp\Shared\Infrastructure\SharedServiceProvider;
+use OdontoApp\Subscriptions\Infrastructure\SubscriptionsServiceProvider;
 use OdontoApp\TreatmentPlans\Infrastructure\TreatmentPlansServiceProvider;
 
 /*
@@ -55,6 +56,8 @@ return [
         'Receivables' => ['schema' => 'receivables', 'provider' => ReceivablesServiceProvider::class],
         // Reads the other modules by contract, without projections (ADR-0018).
         'Reporting' => ['schema' => 'reporting', 'provider' => ReportingServiceProvider::class],
+        // Plans of the platform and the subscription of each account (ADR-0013).
+        'Subscriptions' => ['schema' => 'subscriptions', 'provider' => SubscriptionsServiceProvider::class],
         // Operators and audit of the backoffice, on the odonto_backoffice role (ADR-0016).
         'Backoffice' => ['schema' => 'backoffice', 'provider' => BackofficeServiceProvider::class],
     ],

@@ -64,6 +64,7 @@ final class AccountsPage extends Page implements HasTable
                 TextColumn::make('titular_state')->label('Situação do titular')->badge()
                     ->formatStateUsing(static fn (string $state): string => AccountView::titularState($state))
                     ->color(static fn (string $state): string => AccountView::titularColor($state)),
+                TextColumn::make('plan')->label('Plano'),
                 TextColumn::make('users_count')->label('Usuários')->numeric(),
                 TextColumn::make('registered_at')->label('Cadastro'),
             ])
@@ -88,6 +89,7 @@ final class AccountsPage extends Page implements HasTable
             'titular' => $item->titularName ?? '—',
             'titular_email' => $item->titularEmail,
             'titular_state' => $item->titularState,
+            'plan' => $item->planName ?? 'Sem plano',
             'users_count' => $item->usersCount,
             'registered_at' => AccountView::date($item->registeredAt),
         ];

@@ -42,7 +42,7 @@ arch('ADR-0016, CA-BKO-008: the backoffice never reaches the modules with patien
  * @return list<string>
  */
 $outsideAllowlist = static function (array $files, string $root): array {
-    $allowed = ['OdontoApp\Backoffice\\', 'OdontoApp\Shared\\', 'OdontoApp\Clinics\Contracts\Accounts\\', 'OdontoApp\IdentityAccess\Contracts\Accounts\\'];
+    $allowed = ['OdontoApp\Backoffice\\', 'OdontoApp\Shared\\', 'OdontoApp\Clinics\Contracts\Accounts\\', 'OdontoApp\IdentityAccess\Contracts\Accounts\\', 'OdontoApp\Subscriptions\Contracts\Accounts\\'];
     $found = [];
 
     foreach ($files as $file) {
@@ -60,7 +60,7 @@ $outsideAllowlist = static function (array $files, string $root): array {
     return $found;
 };
 
-test('CA-BKO-008: the backoffice reaches the other modules only through Contracts\Accounts of Clinics and IdentityAccess', function () use ($outsideAllowlist): void {
+test('CA-BKO-008: the backoffice reaches the other modules only through Contracts\Accounts of Clinics, IdentityAccess and Subscriptions', function () use ($outsideAllowlist): void {
     $files = Codebase::scanner()->files(['src/Backoffice']);
 
     expect($files)->not->toBe([])

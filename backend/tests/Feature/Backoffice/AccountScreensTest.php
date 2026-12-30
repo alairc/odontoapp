@@ -27,6 +27,7 @@ use Tests\Support\Backoffice\Operators;
 use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\IdentityAccess\RecordingTitularChangeMailer;
+use Tests\Support\Subscriptions\PlanInput;
 
 /*
  * The screens of the accounts (RN-BKO-020 to RN-BKO-025, ADR-0016 §6):
@@ -50,6 +51,7 @@ beforeEach(function (): void {
         return BackofficeFlow::code($this->secret);
     };
     $this->form = [
+        'plan_id' => PlanInput::any()->value,
         'contractor_type' => 'company',
         'legal_name' => 'Clínica Sorriso Exemplo Ltda.',
         'document' => ClinicInput::CNPJ,
@@ -121,6 +123,12 @@ test('RN-BKO-021: the page of a company shows its registration, its titular and 
         'Cadastro: 13/12/2026 07:00',
         'Endereço fiscal: Rua das Acácias, 100, Sala 2 · Jardim Exemplo · São Paulo/SP · CEP 01310100',
         'Endereço comercial: Avenida Central, 2000 · Jardim Exemplo · São Paulo/SP · CEP 01310100',
+        '# Assinatura',
+        'Plano: Essencial, versão 1',
+        'Preço: R$ 199,90 por mês',
+        'Dentistas: 2 · Usuários: 5 · Exames: 20 GB',
+        'Em teste até 11/02/2027',
+        'Primeiro ciclo a partir de 12/02/2027',
         '# Titular',
         'Situação: Convite enviado',
         'Maria Teles · '.IdentityInput::TITULAR_EMAIL,
@@ -187,6 +195,7 @@ test('RN-BKO-020: the new account starts as a company in Brasília time, with on
         'Nome fantasia', 'Telefone comercial', 'E-mail para nota fiscal', 'Fuso horário',
         'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF',
         'Igual ao endereço fiscal',
+        'Plano',
         'Nome', 'E-mail', 'Tipo', 'Cor da agenda', 'Número do CRO', 'UF do CRO',
     ]);
 
@@ -199,6 +208,7 @@ test('RN-BKO-020: the new account starts as a company in Brasília time, with on
         'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF',
         'Igual ao endereço fiscal',
         'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF',
+        'Plano',
         'Nome', 'E-mail', 'Tipo',
     ]);
 });
@@ -352,6 +362,35 @@ test('RN-BKO-022: the operator edits the profile in the modal', function (): voi
         ->assertHasNoErrors()
         ->assertSee('Sorriso Maria Teles')
         ->assertSee('Amazonas (America/Manaus)');
+});
+
+test('RN-BKO-021: the page of the account shows the contractor, the profile, the titular and the plan in full', function (): void {
+    $clinic = AccountInput::create(null, AccountInput::profile(['commercialAddress' => ClinicInput::address(['street' => 'Rua Nova', 'complement' => null])]));
+    OnBackofficeRole::enter();
+
+    Livewire::test(AccountPage::class, ['clinicId' => $clinic->value])
+        ->assertSeeInOrder([
+            'Tipo: Pessoa jurídica (CNPJ)',
+            'CPF/CNPJ: 11.222.333/0001-81',
+            'Razão social: Clínica Sorriso Exemplo Ltda.',
+            'Inscrição municipal: 1.234.567-8',
+            'Telefone comercial: ',
+            'E-mail para nota fiscal: financeiro@sorriso.example',
+            'Fuso horário: Brasília (America/Sao_Paulo)',
+            'Cadastro: 13/12/2026 07:00',
+            'Endereço fiscal: Rua das Acácias, 100, Sala 2 · Jardim Exemplo · São Paulo/SP · CEP ',
+            'Endereço comercial: Rua Nova, 100 · Jardim Exemplo · São Paulo/SP · CEP ',
+            'Plano: Essencial, versão 1',
+            'Preço: R$ 199,90 por mês',
+            'Dentistas: 2 · Usuários: 5 · Exames: 20 GB',
+            'Em teste até 11/02/2027',
+            'Primeiro ciclo a partir de 12/02/2027',
+            'Situação: Convite enviado',
+            'Maria Teles · '.IdentityInput::TITULAR_EMAIL,
+            'Convite válido até 16/12/2026 07:00',
+            'Usuários (0)',
+            'Nenhum usuário ainda.',
+        ]);
 });
 
 test('RN-GER-008: a broken profile keeps the modal open with the error under the field', function (): void {

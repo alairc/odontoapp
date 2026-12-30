@@ -36,12 +36,18 @@ test.describe('ADR-0006: application (app)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeVisible();
   });
 
-  test('ADR-0006: the login and suspended account screens exist for 401 and 402', async ({ page }) => {
+  test('ADR-0006: the login and suspended account screens exist for 401 and 403', async ({ page }) => {
     await page.goto('/entrar');
     await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
 
     await page.goto('/conta-suspensa');
     await expect(page.getByRole('heading', { level: 1, name: 'Conta suspensa' })).toBeVisible();
+  });
+
+  test('RN-ASS-062: the delinquent account screen asks for the session', async ({ page }) => {
+    await page.goto('/conta-bloqueada');
+
+    await expect(page).toHaveURL(/\/entrar$/);
   });
 
   test('ADR-0006: /api/v1 reaches the backend on the same origin and answers problem+json', async ({ request }) => {

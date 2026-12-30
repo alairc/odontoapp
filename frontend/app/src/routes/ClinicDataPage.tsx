@@ -15,6 +15,24 @@ export const CLINIC_DATA_PATH = '/clinica' as const;
 
 const CLINIC_KEY = ['clinic'] as const;
 
+/** GET /clinic, shared with the subscription screen. */
+export function useClinic() {
+  const api = useApi();
+
+  return useQuery({
+    queryKey: CLINIC_KEY,
+    queryFn: async () => {
+      const { data } = await api.GET('/clinic');
+
+      if (data === undefined) {
+        throw new Error('Resposta vazia de /clinic.');
+      }
+
+      return data.data;
+    },
+  });
+}
+
 /** The time zones of Brazil; the server takes any valid one (RN-GER-003). */
 const TIME_ZONES: { value: string; label: string }[] = [
   { value: 'America/Sao_Paulo', label: 'Horário de Brasília (America/Sao_Paulo)' },
@@ -100,7 +118,7 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 }
 
 /** The contract of the subscription: read only here; the backoffice changes it (RN-IAM-007, D-044). */
-function Contractor({ contractor }: { contractor: ClinicData['contractor'] }) {
+export function Contractor({ contractor }: { contractor: ClinicData['contractor'] }) {
   const kind = CONTRACTOR[contractor.type];
 
   return (
@@ -312,23 +330,11 @@ function ClinicForm({ clinic, justSaved, onSaved, onLogoChanged }: { clinic: Cli
 
 /** Clinic data (RN-IAM-007): everyone reads it; only the titular, as the server says in `editable`, changes it. */
 export function ClinicDataPage() {
-  const api = useApi();
   const queryClient = useQueryClient();
   const [version, setVersion] = useState(0);
   const [justSaved, setJustSaved] = useState(false);
 
-  const clinic = useQuery({
-    queryKey: CLINIC_KEY,
-    queryFn: async () => {
-      const { data } = await api.GET('/clinic');
-
-      if (data === undefined) {
-        throw new Error('Resposta vazia de /clinic.');
-      }
-
-      return data.data;
-    },
-  });
+  const clinic = useClinic();
 
   const onSaved = async () => {
     await Promise.all([queryClient.invalidateQueries({ queryKey: CLINIC_KEY }), queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEY })]);

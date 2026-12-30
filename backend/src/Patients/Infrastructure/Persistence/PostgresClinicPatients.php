@@ -64,6 +64,29 @@ final readonly class PostgresClinicPatients implements ClinicPatients
         return $contacts;
     }
 
+    public function activeReportContacts(array $patientIds): array
+    {
+        if ($patientIds === []) {
+            return [];
+        }
+
+        $contacts = [];
+
+        foreach ($this->db->connection()->table('patients.patients')
+            ->whereIn('patient_id', array_values(array_unique(array_map(static fn (Uuid $id): string => $id->value, $patientIds))))
+            ->whereNull('removed_at')
+            ->get(['patient_id', 'name', 'cpf', 'mobile']) as $row) {
+            /** @var stdClass $row */
+            $contacts[(string) $row->patient_id] = [
+                'name' => (string) $row->name,
+                'masked_cpf' => $row->cpf === null ? null : (new Cpf((string) $row->cpf))->masked(),
+                'mobile' => $row->mobile === null ? null : (string) $row->mobile,
+            ];
+        }
+
+        return $contacts;
+    }
+
     public function activeEmailContact(Uuid $patientId): ?array
     {
         $row = $this->db->connection()->table('patients.patients')

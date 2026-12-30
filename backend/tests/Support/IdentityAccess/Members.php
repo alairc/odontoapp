@@ -7,7 +7,6 @@ namespace Tests\Support\IdentityAccess;
 use DateTimeImmutable;
 use OdontoApp\Catalog\Contracts\Permissions as CatalogPermissions;
 use OdontoApp\ClinicalRecords\Contracts\Permissions as ClinicalRecordsPermissions;
-use OdontoApp\IdentityAccess\Application\Authorization\PlannedModulePermissions;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
 use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
 use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionDefinition;
@@ -17,6 +16,7 @@ use OdontoApp\IdentityAccess\Domain\ValueObject\MemberProfile;
 use OdontoApp\IdentityAccess\Domain\ValueObject\PasswordHash;
 use OdontoApp\Patients\Contracts\Permissions as PatientsPermissions;
 use OdontoApp\Receivables\Contracts\Permissions as ReceivablesPermissions;
+use OdontoApp\Reporting\Contracts\Permissions as ReportingPermissions;
 use OdontoApp\Scheduling\Contracts\Permissions as SchedulingPermissions;
 use OdontoApp\Shared\Domain\ValueObject\Email;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
@@ -31,7 +31,7 @@ final class Members
     public static function catalog(): PermissionCatalog
     {
         $catalog = new PermissionCatalog;
-        $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PermissionDefinition::fromModule(ClinicalRecordsPermissions::definitions()), ...PermissionDefinition::fromModule(TreatmentPlansPermissions::definitions()), ...PermissionDefinition::fromModule(ReceivablesPermissions::definitions()), ...PlannedModulePermissions::definitions(), ...PermissionDefinition::fromModule(CatalogPermissions::definitions()), ...Permissions::definitions());
+        $catalog->declare(...PermissionDefinition::fromModule(PatientsPermissions::definitions()), ...PermissionDefinition::fromModule(SchedulingPermissions::definitions()), ...PermissionDefinition::fromModule(ClinicalRecordsPermissions::definitions()), ...PermissionDefinition::fromModule(TreatmentPlansPermissions::definitions()), ...PermissionDefinition::fromModule(ReceivablesPermissions::definitions()), ...PermissionDefinition::fromModule(ReportingPermissions::definitions()), ...PermissionDefinition::fromModule(CatalogPermissions::definitions()), ...Permissions::definitions());
 
         return $catalog;
     }

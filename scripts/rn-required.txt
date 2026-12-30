@@ -108,7 +108,7 @@ RN-AGE-043 agendamentos de pacientes excluídos não aparecem na agenda
 RN-AGE-044 grade mostra paciente e status, descrição do compromisso, bloqueio com motivo
 RN-AGE-045 busca na agenda por nome do paciente, só do profissional e da clínica
 RN-AGE-046 dia com vários profissionais lado a lado, cada um com a própria grade
-RN-PAC-031 não exclui paciente com agendamento futuro ativo (parte da agenda)
+RN-PAC-031 não exclui paciente com agendamento futuro ativo nem com parcela em aberto
 RN-AGE-047 profissional removido: agendamentos futuros ativos num aviso, nada cancelado sozinho
 RN-AGE-048 todos veem as agendas; schedule.manage e schedule.configure para mexer
 RN-AGE-050 lista de espera: paciente ativo, profissional ou qualquer, dias, turno, data limite, observação
@@ -214,3 +214,26 @@ RN-PLA-040 plano aprovado não é excluído: é cancelado com motivo
 RN-PLA-041 devolução e retenção somam o total pago
 RN-PLA-022 PDF do orçamento com itens, valores, condições, validade e assinatura
 RN-FIN-016 recibo em PDF por pagamento; estornado não tem recibo
+
+# Fase 8, R-1 (Reporting, painel).
+RN-REL-001 indicadores do painel no dia da clínica
+RN-REL-002 números financeiros exigem reports.financial; os da agenda, nenhuma chave
+RN-REL-003 Profissional sem a chave vê só os próprios números; Colaborador, nenhum
+RN-REL-004 recebido soma pagamentos não estornados; devoluções à parte
+RN-REL-005 vence nos próximos 7 dias e comparação com o mês anterior
+
+# Fase 8, R-3 (Reporting, relatórios financeiros).
+RN-REL-011 CPF mascarado nos inadimplentes
+RN-REL-020 inadimplentes: uma linha por plano, subtotal por paciente e total
+RN-REL-024 recebimentos por período, com resumo por forma e responsável
+RN-REL-025 relatório gerado vai para a auditoria, sem nome de paciente
+
+# Fase 8, R-2 (relatórios de pacientes).
+RN-REL-021 aniversariantes do período, com ou sem plano; 29/02 vira 28/02
+RN-REL-022 pacientes para retorno: último atendimento há N meses e nada marcado
+RN-REL-023 pacientes atendidos por profissional, com os itens realizados
+
+# Fase 8, R-4 (exportação, filtros salvos e recentes).
+RN-REL-010 PDF em A4 até 1.000 linhas e CSV até 10.000, com cabeçalho e filtros
+RN-REL-012 CSV com ";", BOM, data e vírgula do Brasil, sem fórmula
+RN-REL-026 filtros salvos por usuário e os 10 relatórios recentes de 30 dias

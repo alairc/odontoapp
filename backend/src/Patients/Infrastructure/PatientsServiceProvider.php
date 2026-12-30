@@ -8,10 +8,12 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Patients\Application\Port\PatientDirectory;
 use OdontoApp\Patients\Contracts\ClinicPatients;
+use OdontoApp\Patients\Contracts\ReportPatients;
 use OdontoApp\Patients\Domain\PatientRepository;
 use OdontoApp\Patients\Infrastructure\Persistence\PostgresClinicPatients;
 use OdontoApp\Patients\Infrastructure\Persistence\PostgresPatientDirectory;
 use OdontoApp\Patients\Infrastructure\Persistence\PostgresPatientRepository;
+use OdontoApp\Patients\Infrastructure\Persistence\PostgresReportPatients;
 
 /** Wiring of the Patients module (ADR-0001 §8). */
 final class PatientsServiceProvider extends ServiceProvider
@@ -21,6 +23,7 @@ final class PatientsServiceProvider extends ServiceProvider
         PatientRepository::class => PostgresPatientRepository::class,
         PatientDirectory::class => PostgresPatientDirectory::class,
         ClinicPatients::class => PostgresClinicPatients::class,
+        ReportPatients::class => PostgresReportPatients::class,
     ];
 
     public function boot(): void

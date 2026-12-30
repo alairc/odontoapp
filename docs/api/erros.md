@@ -125,6 +125,7 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 | `CURSOR_INVALID` | `BusinessRule` | A página pedida não existe. Recarregue a lista. | Cursor de paginação que o servidor não deu (ADR-0002 §2) |
 | `PATIENT_REMOVED` | `Conflict` | Este paciente foi excluído. | Editar ou excluir de novo um paciente excluído (RN-PAC-030, T-150) |
 | `PATIENT_HAS_UPCOMING_APPOINTMENTS` | `BusinessRule` | O paciente tem agendamentos futuros. Cancele ou remarque antes de excluir. | RN-PAC-031; um motivo por agendamento em `reasons[]`, com `appointment_id`, `professional_id`, `date`, `start`, `end` (T-173) |
+| `PATIENT_HAS_OPEN_INSTALLMENTS` | `BusinessRule` | O paciente tem parcelas em aberto. Receba as parcelas ou cancele o plano antes de excluir. | RN-PAC-031; um motivo por plano em `reasons[]`, com `plan_id` e `plan_number` (T-356). Com agendamentos futuros também, o `code` é o deles, e `reasons[]` traz os dois |
 
 ### Scheduling
 
@@ -410,6 +411,12 @@ Lista de planos e contas (`GET /plan-accounts`, TP-3b). Os filtros errados saem 
 | `PERIOD_INVALID` | `BusinessRule` | O início do período vem antes do fim. | `from` depois de `to`, no campo `to` (RN-FIN-023) |
 | `PAGE_INVALID` | `BusinessRule` | Página inválida. | Página menor que 1 |
 
+Relatórios financeiros do `Reporting` (`GET /reports/overdue` e `GET /reports/payments`, R-3). Os filtros errados saem juntos, com `code` `VALIDATION_FAILED`: `UUID_INVALID` (`responsible`, `price_table_id`, `generation`), `DATE_INVALID` (`from`, `to`), `PERIOD_INVALID` (`to`), `PAYMENT_METHOD_INVALID` (`payment_method`) e `PAGE_INVALID` (`page`).
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `DATE_REQUIRED` | `BusinessRule` | Informe o período do relatório. | Campos `from` e `to` dos recebimentos (RN-REL-024) |
+
 Cancelamento e aditivo do plano (TP-4). As regras das parcelas do aditivo saem no `POST /treatment-plans/{plan}/amendments` e na prévia (`amendment-preview`), com `code` `VALIDATION_FAILED`.
 
 | `code` | Tipo | Mensagem | Origem |
@@ -423,6 +430,24 @@ PDF do plano e recibo (TP-5, D-088). O PDF do orçamento recebe as condições p
 | `code` | Tipo | Mensagem | Origem |
 |---|---|---|---|
 | `PAYMENT_REVERSED` | `BusinessRule` | Pagamento estornado não tem recibo. | Recibo de pagamento estornado (RN-FIN-016) |
+
+### Reporting (PRD-007)
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `REPORT_TOO_LARGE` | `BusinessRule` | O relatório tem {n} linhas, e o PDF vai até 1.000. Filtre mais ou baixe em CSV. | Exportação acima do limite: 1.000 linhas no PDF e na impressão, 10.000 no CSV (RN-REL-010) |
+| `REPORT_INVALID` | `BusinessRule` | Escolha um relatório da lista. | `report` do filtro salvo fora de `overdue`, `payments`, `birthdays`, `patients_to_return`, `attended_patients` |
+| `FILTER_NAME_INVALID` | `BusinessRule` | Dê um nome de 3 a 60 caracteres. | `name` do filtro salvo, depois de juntar os espaços (RN-REL-026) |
+| `SAVED_FILTER_DUPLICATED` | `BusinessRule` | Você já tem um filtro com este nome neste relatório. | Mesmo usuário e relatório, sem diferenciar maiúsculas nem acentos (RN-REL-026) |
+| `SAVED_FILTERS_TOO_MANY` | `BusinessRule` | Você já tem 20 filtros salvos. Exclua um para salvar outro. | RN-REL-026; soma os filtros de todos os relatórios |
+| `SAVED_FILTER_NOT_FOUND` | `NotFound` | Filtro salvo não encontrado. | Filtro que não existe, de outro usuário ou de outra clínica (ADR-0004) |
+| `ORIENTATION_INVALID` | `BusinessRule` | Escolha retrato ou paisagem. | `orientation` do filtro salvo |
+| `FILTER_NOT_OF_REPORT` | `BusinessRule` | Este relatório não tem este filtro. | Filtro salvo com campo de outro relatório; `field` diz qual |
+| `RELATIVE_PERIOD_INVALID` | `BusinessRule` | Escolha um período da lista. | `period` fora de `current_month`, `previous_month`, `last_30_days`, ou em relatório sem período |
+| `PERIOD_AMBIGUOUS` | `BusinessRule` | Escolha as datas ou um período, não os dois. | Filtro salvo com `period` e com `from` ou `to` |
+| `DATE_REQUIRED` | `BusinessRule` | Informe o período do relatório. | Relatório que exige período, sem `from` ou `to` |
+| `RETURN_MONTHS_INVALID` | `BusinessRule` | Escolha de 1 a 24 meses. | `months` dos pacientes para retorno (RN-REL-022) |
+| `PAYMENT_METHOD_INVALID` | `BusinessRule` | Escolha uma forma de pagamento da lista. | `payment_method` dos recebimentos (RN-REL-024) |
 
 ### IdentityAccess (PRD-001)
 

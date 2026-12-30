@@ -1194,6 +1194,159 @@ export interface PlanAccountPage {
   meta: { page: number; per_page: number; pages: number };
 }
 
+/** The financial numbers of the dashboard (RN-REL-003 to 005); `responsible_id` null is the whole clinic. */
+export interface DashboardFinancial {
+  responsible_id: string | null;
+  received: { from: string; to: string; cents: number; refunded_cents: number; previous: { from: string; to: string; cents: number } };
+  due_today_cents: number;
+  due_next_days: { from: string; to: string; cents: number };
+  overdue: { cents: number; installments: number; patients: number };
+}
+
+/** GET dashboard (R-1): `professional_id` null is the whole clinic; `financial` null is for whoever may not see it. */
+export interface Dashboard {
+  date: string;
+  generated_at: string;
+  professional_id: string | null;
+  agenda: {
+    appointments: number;
+    missed: number;
+    patients_to_return: number;
+    return_months: number;
+    by_professional: { professional: { id: string; name: string | null }; appointments: number; missed: number }[];
+  };
+  financial: DashboardFinancial | null;
+}
+
+/** The reports of the clinic (RN-REL-020 to 024), as the audit and the saved filters name them. */
+export type ReportKey = 'overdue' | 'payments' | 'birthdays' | 'patients_to_return' | 'attended_patients';
+
+/** The filters of the reports; each report takes its own (R-2, R-3). `generation` comes back when turning pages (RN-REL-025). */
+export interface ReportFilters {
+  from?: string;
+  to?: string;
+  responsible?: string;
+  price_table_id?: string;
+  payment_method?: string;
+  professional_id?: string;
+  insurance?: string;
+  months?: number;
+  page?: number;
+  generation?: string;
+}
+
+export interface ReportMeta {
+  page: number;
+  per_page: number;
+  pages: number;
+  rows: number;
+  generation_id: string;
+}
+
+export interface NamedRef {
+  id: string;
+  name: string | null;
+}
+
+/** A plan with overdue installments (RN-REL-020); `patient.overdue_cents` sums the plans of the patient. */
+export interface OverdueLine {
+  patient: NamedRef & { masked_cpf: string | null; mobile: string | null; overdue_cents: number };
+  plan: { id: string; number: string };
+  responsible: NamedRef;
+  price_table: NamedRef;
+  overdue_cents: number;
+  days_overdue: number;
+  installments: { number: number; due_date: string; days_overdue: number; balance_cents: number; payment_method: string }[];
+}
+
+export interface OverdueReport {
+  data: OverdueLine[];
+  totals: { cents: number; installments: number; plans: number; patients: number };
+  responsible_id: string | null;
+  meta: ReportMeta;
+}
+
+/** GET reports/payments (RN-REL-024); a removed patient comes without the name (T-316). */
+export interface PaymentsReport {
+  data: {
+    id: string;
+    paid_on: string;
+    patient: NamedRef & { removed: boolean };
+    plan: { id: string; number: string };
+    installment_number: number;
+    payment_method: string;
+    responsible: NamedRef;
+    amount_cents: number;
+  }[];
+  totals: { payments: number; cents: number; refunded_cents: number };
+  by_method: { payment_method: string; payments: number; cents: number }[];
+  by_responsible: { responsible: NamedRef; payments: number; cents: number }[];
+  responsible_id: string | null;
+  meta: ReportMeta;
+}
+
+export interface BirthdaysReport {
+  data: {
+    patient: NamedRef;
+    birthday_on: string;
+    turns: number;
+    mobile: string | null;
+    insurance: NamedRef | null;
+    reference_dentist: NamedRef | null;
+    minor: boolean;
+    guardian_name: string | null;
+  }[];
+  totals: { patients: number };
+  meta: ReportMeta;
+}
+
+export interface PatientsToReturnReport {
+  data: { patient: NamedRef; mobile: string | null; professional: NamedRef; last_attended_on: string }[];
+  totals: { patients: number };
+  meta: ReportMeta;
+}
+
+/** GET reports/attended-patients (RN-REL-023); `items` is null for whoever lacks plans.view. */
+export interface AttendedPatientsReport {
+  data: {
+    patient: NamedRef;
+    mobile: string | null;
+    professional: NamedRef;
+    appointments: number;
+    last_attended_on: string;
+    items: { plan_id: string; plan_number: string; description: string; units: number }[] | null;
+  }[];
+  totals: { lines: number; patients: number; appointments: number };
+  meta: ReportMeta;
+}
+
+export type ReportFormat = 'pdf' | 'print' | 'csv';
+export type PageOrientation = 'portrait' | 'landscape';
+export type RelativePeriod = 'current_month' | 'previous_month' | 'last_30_days';
+
+/** A saved filter (RN-REL-026): `filters` open the report today; `dropped` names the criteria that no longer exist. */
+export interface SavedFilter {
+  id: string;
+  report: ReportKey;
+  name: string;
+  orientation: PageOrientation;
+  period: RelativePeriod | null;
+  filters: ReportFilters;
+  dropped: string[];
+}
+
+export type SavedFilterInput = Omit<ReportFilters, 'page' | 'generation'> & { report: ReportKey; name: string; orientation: PageOrientation; period?: RelativePeriod };
+
+/** One of the last reports the user generated (RN-REL-026). */
+export interface RecentReport {
+  report: ReportKey;
+  format: ReportFormat | 'screen';
+  rows: number;
+  generated_at: string;
+  filters: ReportFilters;
+  dropped: string[];
+}
+
 /** An item to save (T-271): an existing one by id, a new one by procedure_id; omitted values stay. */
 export interface TreatmentPlanItemInput {
   id?: string;
@@ -1242,6 +1395,10 @@ type PlanItemPath = PathParams<{ plan: string; item: string }>;
 type ExecutionPath = PathParams<{ plan: string; execution: string }>;
 /** A PDF answer (ADR-0008): read it with parseAs: 'blob'. */
 type Pdf = { headers: Record<string, unknown>; content: { 'application/pdf': Blob } };
+type ReportParams = QueryParams<ReportFilters>;
+/** The file of a report: the PDF, or the CSV with the same shape of answer. */
+type ReportFileParams = QueryParams<ReportFilters & { format: ReportFormat; orientation?: PageOrientation }>;
+type SavedFilterPath = PathParams<{ filter: string }>;
 type FilePath = PathParams<{ file: string }>;
 type ProcedureGroupPath = PathParams<{ group: string }>;
 type ProcedurePath = PathParams<{ procedure: string }>;
@@ -1508,6 +1665,24 @@ export interface ApiPaths {
   '/anamnesis-link/submit': {
     parameters: NoParams;
     post: Send<AnamnesisInput & { token: string }, { 201: Json<{ data: { first_name: string; clinic_name: string } }> }>;
+  };
+  '/dashboard': { parameters: QueryParams<{ professional?: string }>; get: Get<{ 200: Json<{ data: Dashboard }> }, QueryParams<{ professional?: string }>> };
+  '/reports/overdue': { parameters: ReportParams; get: Get<{ 200: Json<OverdueReport> }, ReportParams> };
+  '/reports/overdue/export': { parameters: ReportFileParams; get: Get<{ 200: Pdf }, ReportFileParams> };
+  '/reports/payments': { parameters: ReportParams; get: Get<{ 200: Json<PaymentsReport> }, ReportParams> };
+  '/reports/payments/export': { parameters: ReportFileParams; get: Get<{ 200: Pdf }, ReportFileParams> };
+  '/reports/birthdays': { parameters: ReportParams; get: Get<{ 200: Json<BirthdaysReport> }, ReportParams> };
+  '/reports/birthdays/export': { parameters: ReportFileParams; get: Get<{ 200: Pdf }, ReportFileParams> };
+  '/reports/patients-to-return': { parameters: ReportParams; get: Get<{ 200: Json<PatientsToReturnReport> }, ReportParams> };
+  '/reports/patients-to-return/export': { parameters: ReportFileParams; get: Get<{ 200: Pdf }, ReportFileParams> };
+  '/reports/attended-patients': { parameters: ReportParams; get: Get<{ 200: Json<AttendedPatientsReport> }, ReportParams> };
+  '/reports/attended-patients/export': { parameters: ReportFileParams; get: Get<{ 200: Pdf }, ReportFileParams> };
+  '/recent-reports': { parameters: NoParams; get: Get<{ 200: Json<{ data: RecentReport[] }> }> };
+  '/saved-filters': { parameters: NoParams; get: Get<{ 200: Json<{ data: SavedFilter[] }> }>; post: Send<SavedFilterInput, { 201: Json<{ data: SavedFilter }> }> };
+  '/saved-filters/{filter}': {
+    parameters: SavedFilterPath;
+    put: Send<SavedFilterInput, { 200: Json<{ data: SavedFilter }> }, SavedFilterPath>;
+    delete: Bare<{ 204: Empty }, SavedFilterPath>;
   };
   '/plan-accounts': { parameters: QueryParams<PlanAccountFilters>; get: Get<{ 200: Json<PlanAccountPage> }, QueryParams<PlanAccountFilters>> };
   '/patients/{patient}/treatment-plans': {

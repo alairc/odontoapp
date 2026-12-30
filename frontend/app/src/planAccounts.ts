@@ -22,6 +22,17 @@ export interface ListFilters {
   to: string;
 }
 
+/** What a link may open the list with, as "Ver inadimplentes" of the dashboard does. */
+export interface PlansSearch {
+  situacao?: 'em-atraso';
+  responsavel?: string;
+}
+
+export const plansSearch = (search: Record<string, unknown>): PlansSearch => ({
+  ...(search.situacao === 'em-atraso' ? { situacao: 'em-atraso' as const } : {}),
+  ...(typeof search.responsavel === 'string' && search.responsavel !== '' ? { responsavel: search.responsavel } : {}),
+});
+
 export const NO_FILTERS: ListFilters = { search: '', number: '', patient: null, responsibleId: '', tableId: '', dateOf: 'due', period: '', from: '', to: '' };
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];

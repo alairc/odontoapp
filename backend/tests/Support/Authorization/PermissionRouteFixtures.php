@@ -14,7 +14,10 @@ use Tests\Support\Authorization\Fixtures\CreateProcedureFixture;
 use Tests\Support\Authorization\Fixtures\CreateProcedureGroupFixture;
 use Tests\Support\Authorization\Fixtures\EmptyCallFixture;
 use Tests\Support\Authorization\Fixtures\InviteUserFixture;
+use Tests\Support\Authorization\Fixtures\PaymentsReportFixture;
 use Tests\Support\Authorization\Fixtures\RegisterPatientFixture;
+use Tests\Support\Authorization\Fixtures\ReportExportFixture;
+use Tests\Support\Authorization\Fixtures\ReportPeriodFixture;
 use Tests\Support\Isolation\CrossTenantFixture;
 use Tests\Support\Isolation\Fixtures\AddCatalogExamFixture;
 use Tests\Support\Isolation\Fixtures\AgendaBlocksFixture;
@@ -109,6 +112,14 @@ final class PermissionRouteFixtures
             'POST api/v1/users/invitations' => InviteUserFixture::class,
             'GET api/v1/users/{user}/permissions' => UserPermissionsFixture::class,
             'GET api/v1/users' => EmptyCallFixture::class,
+            'GET api/v1/reports/overdue/export' => ReportExportFixture::class,
+            'GET api/v1/reports/payments/export' => ReportExportFixture::class,
+            'GET api/v1/reports/birthdays/export' => ReportExportFixture::class,
+            'GET api/v1/reports/patients-to-return/export' => ReportExportFixture::class,
+            'GET api/v1/reports/attended-patients/export' => ReportExportFixture::class,
+            'GET api/v1/reports/birthdays' => ReportPeriodFixture::class,
+            'GET api/v1/reports/patients-to-return' => EmptyCallFixture::class,
+            'GET api/v1/reports/attended-patients' => ReportPeriodFixture::class,
             'DELETE api/v1/users/{user}' => RemoveUserFixture::class,
             'DELETE api/v1/users/invitations/{invitation}' => PendingInvitationFixture::class,
             'POST api/v1/users/invitations/{invitation}/resend' => PendingInvitationFixture::class,
@@ -204,6 +215,8 @@ final class PermissionRouteFixtures
             'POST api/v1/treatment-plans/{plan}/payments/{payment}/reversal' => ReversalFixture::class,
             'GET api/v1/patients/{patient}/receivables' => PatientReceivablesFixture::class,
             'GET api/v1/plan-accounts' => EmptyCallFixture::class,
+            'GET api/v1/reports/overdue' => EmptyCallFixture::class,
+            'GET api/v1/reports/payments' => PaymentsReportFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'DELETE api/v1/exam-files/{file}' => ExamFileFixture::class,

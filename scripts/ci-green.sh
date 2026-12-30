@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# The last commit with a green `make ci` (D-089), kept in the local Git reference
+# The last commit with a green `make ci` or `make ci-full` (ADR-0019), kept in the local Git reference
 # refs/ci/last-green: shared by every worktree, never pushed.
 #   start    remembers the commit a `make ci` begins on
 #   record   the run ended green: moves the reference to that commit
-#   changed  prints the backend files changed since the last green run
+#   changed  prints the backend files changed since the last green run; without one in
+#            this branch, since it left origin/main, which only takes green branches
 # `record` refuses to move when the tree changed meanwhile: what ran is not what is there.
 set -euo pipefail
 
@@ -26,10 +27,11 @@ case "${1:-}" in
     echo "ci-green: último make ci verde em $(git rev-parse --short HEAD)"
     ;;
   changed)
-    base=$(git rev-parse --verify --quiet "$ref^{commit}") \
-      || { echo "ci-green: nenhum make ci verde registrado; use make ci (mutação completa)" >&2; exit 1; }
-    git merge-base --is-ancestor "$base" HEAD \
-      || { echo "ci-green: o último verde ($(git rev-parse --short "$base")) não está nesta branch; use make ci (mutação completa)" >&2; exit 1; }
+    base=$(git rev-parse --verify --quiet "$ref^{commit}" || true)
+    if [[ -z "$base" ]] || ! git merge-base --is-ancestor "$base" HEAD; then
+      base=$(git merge-base origin/main HEAD 2>/dev/null) \
+        || { echo "ci-green: nenhum verde registrado nem origin/main nesta cópia; rode git fetch ou make ci-full" >&2; exit 1; }
+    fi
     echo "ci-green: mudanças desde $(git rev-parse --short "$base")" >&2
     # Committed, uncommitted and new files.
     { git diff --name-only --no-renames --relative=backend "$base" -- backend

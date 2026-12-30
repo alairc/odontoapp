@@ -3,21 +3,28 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { initials, roleLabel, useCurrentUser, useLogout } from '../currentUser';
 import { useMyPermissions } from '../patients';
 import { PLANS_VIEW } from '../plans';
+import { REPORTS_FINANCIAL, REPORTS_VIEW } from '../reports';
 import { Brand, Icon } from './brand';
 import { GlobalSearch, useSearchShortcut } from './GlobalSearch';
 
 
 /**
- * Items of the sidebar. Only what exists: the other modules (Painel,
- * Relatórios) enter with their screens. An item with `permission` shows only
- * for whoever has the key (RN-PLA-005); the server still decides.
+ * Items of the sidebar. An item with `permissions` shows only for whoever has
+ * one of the keys (RN-PLA-005); `professional` opens it to any professional,
+ * who always has their own numbers (RN-REL-003). The server still decides.
  */
-export const NAV_ITEMS: readonly { label: string; to: '/agenda' | '/pacientes' | '/planos' | '/configuracoes/usuarios'; section: string; icon: string; permission?: string }[] = [
+export const NAV_ITEMS: readonly { label: string; to: '/agenda' | '/painel' | '/pacientes' | '/planos' | '/relatorios' | '/configuracoes/usuarios'; section: string; icon: string; permissions?: readonly string[]; professional?: true }[] = [
   {
     label: 'Agenda',
     to: '/agenda',
     section: '/agenda',
     icon: 'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4',
+  },
+  {
+    label: 'Painel',
+    to: '/painel',
+    section: '/painel',
+    icon: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
   },
   {
     label: 'Pacientes',
@@ -30,7 +37,15 @@ export const NAV_ITEMS: readonly { label: string; to: '/agenda' | '/pacientes' |
     to: '/planos',
     section: '/planos',
     icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',
-    permission: PLANS_VIEW,
+    permissions: [PLANS_VIEW],
+  },
+  {
+    label: 'Relatórios',
+    to: '/relatorios',
+    section: '/relatorios',
+    icon: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+    permissions: [REPORTS_VIEW, REPORTS_FINANCIAL],
+    professional: true,
   },
   {
     label: 'Configurações',
@@ -46,6 +61,7 @@ const SEARCH_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 function Sidebar({ id, open, onClose, onSearch }: { id: string; open: boolean; onClose: () => void; onSearch: () => void }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const keys = useMyPermissions().data ?? [];
+  const professional = useCurrentUser().data?.user.kind === 'professional';
 
   return (
     <nav
@@ -73,16 +89,16 @@ function Sidebar({ id, open, onClose, onSearch }: { id: string; open: boolean; o
           onSearch();
         }}
         aria-keyshortcuts="Control+K Meta+K"
-        className="flex min-h-11 items-center gap-2.5 rounded-[10px] border border-white/24 bg-white/8 pl-3 pr-2.5 text-left text-sm text-surface hover:bg-white/16 wide:min-h-10"
+        className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-[10px] border border-white/24 bg-white/8 pl-3 pr-2.5 text-left text-sm text-surface hover:bg-white/16 wide:min-h-10"
       >
         <Icon path={SEARCH_ICON} />
         Buscar paciente
-        <kbd aria-hidden="true" className="ml-auto rounded-[6px] border border-white/30 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-on-dark">
+        <kbd aria-hidden="true" className="ml-auto rounded-[6px] border border-white/30 px-1 py-0.5 font-sans text-[11px] font-semibold text-on-dark">
           Ctrl K
         </kbd>
       </button>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {NAV_ITEMS.filter((item) => item.permission === undefined || keys.includes(item.permission)).map((item) => {
+        {NAV_ITEMS.filter((item) => item.permissions === undefined || item.permissions.some((key) => keys.includes(key)) || (item.professional === true && professional)).map((item) => {
           const current = pathname.startsWith(item.section);
 
           return (

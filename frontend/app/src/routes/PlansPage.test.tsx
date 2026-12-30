@@ -78,7 +78,7 @@ function answer(request: Request, pages?: number): PlanAccountPage {
   };
 }
 
-function renderPlans({ keys = ['plans.view', 'payments.manage'], user = MARIA, handlers = {} }: { keys?: string[]; user?: typeof MARIA; handlers?: Handlers } = {}) {
+function renderPlans({ path = '/planos', keys = ['plans.view', 'payments.manage'], user = MARIA, handlers = {} }: { path?: string; keys?: string[]; user?: typeof MARIA; handlers?: Handlers } = {}) {
   const fake = fakeApi({
     'GET /me': meResponse(user),
     'GET /me/permissions': () => Response.json({ data: keys }),
@@ -88,7 +88,7 @@ function renderPlans({ keys = ['plans.view', 'payments.manage'], user = MARIA, h
     'GET /plan-accounts': (request) => Response.json(answer(request)),
     ...handlers,
   });
-  render(<App history={createMemoryHistory({ initialEntries: ['/planos'] })} api={fake.api} />);
+  render(<App history={createMemoryHistory({ initialEntries: [path] })} api={fake.api} />);
   const queries = () => fake.requests.filter((request) => new URL(request.url).pathname.endsWith('/plan-accounts')).map((request) => Object.fromEntries(new URL(request.url).searchParams));
 
   return { ...fake, queries };
@@ -130,6 +130,26 @@ describe('RN-FIN-023: list of plans and accounts to receive', () => {
     expect(screen.getByText('2 planos · falta pagar')).toBeInTheDocument();
     expect(queries()).toEqual(expect.arrayContaining([{}, { status: 'open' }]));
     expect(screen.queryByText('Novo plano')).not.toBeInTheDocument();
+  });
+
+  it('RN-REL-001: the link of the dashboard opens on the overdue plans of the responsible', async () => {
+    const { queries } = renderPlans({ path: `/planos?situacao=em-atraso&responsavel=${RAFAEL.user_id}` });
+
+    expect(await screen.findByText('1 plano · vencido')).toBeInTheDocument();
+    expect(card('Em atraso')).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByText('Dentista: Dr. Rafael Couto')).toBeInTheDocument();
+    expect(queries()).toEqual(expect.arrayContaining([{ status: 'overdue', responsible_id: RAFAEL.user_id }]));
+
+    await userEvent.click(card('Em aberto'));
+    expect(await screen.findByText('2 planos · falta pagar')).toBeInTheDocument();
+  });
+
+  it('RN-FIN-023: an unknown value in the address opens the list as always', async () => {
+    const { queries } = renderPlans({ path: '/planos?situacao=qualquer&responsavel=' });
+
+    await row('2026-014');
+    expect(card('Em aberto')).toHaveAttribute('aria-pressed', 'true');
+    expect(queries()).toEqual(expect.arrayContaining([{}, { status: 'open' }]));
   });
 
   it('RN-FIN-020: the cards filter by situation and change the value and the total', async () => {

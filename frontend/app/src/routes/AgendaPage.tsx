@@ -1,6 +1,7 @@
 import type { AgendaAppointment, AgendaDay, AgendaPreferences, AgendaView, Appointment, Professional, WaitlistRequest } from '@odontoapp/api-client';
 import { Button, Card, ErrorBox, Notice } from '@odontoapp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
   addDays,
@@ -9,6 +10,7 @@ import {
   CONFIGURE,
   dayLabel,
   isActive,
+  linkedPreferences,
   longDate,
   MANAGE,
   MAX_SIDE_BY_SIDE,
@@ -26,6 +28,7 @@ import {
   useWaitlist,
   weekdayOf,
   weekLabel,
+  type AgendaLink,
 } from '../agenda';
 import { dayIsOpen, freeSlotAt, occupiesTime } from '../agendaTimes';
 import { useApi } from '../api';
@@ -71,6 +74,7 @@ export function AgendaPage() {
   const me = useCurrentUser();
   const professionals = useProfessionals();
   const preferences = useAgendaPreferences();
+  const link = useSearch({ strict: false }) as AgendaLink;
 
   const failure = me.error ?? professionals.error ?? preferences.error;
   if (failure) {
@@ -93,7 +97,7 @@ export function AgendaPage() {
     );
   }
 
-  return <AgendaScreen userId={me.data.user.id} timeZone={me.data.timeZone} professionals={professionals.data} saved={preferences.data} />;
+  return <AgendaScreen userId={me.data.user.id} timeZone={me.data.timeZone} professionals={professionals.data} saved={linkedPreferences(preferences.data, link)} />;
 }
 
 type Entry = { professionalId: string; date: string; start: number | null; end?: number | null; patient?: ChosenPatient | null; waitlistRequestId?: string | null };

@@ -28,6 +28,15 @@ interface PriceTables
      */
     public function table(Uuid $tableId): ?array;
 
+    /**
+     * The names of the given tables of the clinic, active or not, for the
+     * lines of a report (ADR-0018); the others are left out.
+     *
+     * @param  list<Uuid>  $tableIds
+     * @return array<string, string> table id => name
+     */
+    public function names(array $tableIds): array;
+
     /** The id of the clinic's Particular table, which a new plan suggests (RN-CAT-014). */
     public function particularId(): ?string;
 }

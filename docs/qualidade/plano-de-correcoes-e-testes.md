@@ -44,7 +44,7 @@ As regras de negócio (o grosso das correções) ficam em **Unit**, rápidas e s
 | | | `RN-PRO-016: token de anamnese é aleatório, de uso único e expira em 72 h` | Unit |
 | S-06 exclusão por GET | API REST com `DELETE` | `S-06: nenhuma rota GET altera estado` (varredura das rotas) | Feature |
 | S-07 auto-registro aberto | RN-IAM-010, RN-IAM-005, RN-ASS-024 | `RN-IAM-010: não existe registro público de usuário avulso` · `convite expirado ou usado é recusado` | Feature / Unit |
-| | | `RN-ASS-024: conta criada pelo site não permite login até a aprovação no backoffice` | Feature |
+| | | `RN-ASS-024: cadastro do site não cria usuário até a aprovação no backoffice, e o login responde INVALID_CREDENTIALS` | Feature |
 | | | `RN-ASS-022: cadastro com CPF/CNPJ de conta existente é recusado com mensagem genérica` | Feature |
 
 ### 2.4 Regras novas de assinatura que exigem teste desde a fundação
@@ -59,6 +59,7 @@ Não corrigem falhas do legado, mas bloqueiam o acesso de clientes, então entra
 | RN-ASS-062/063 | `RN-ASS-062: conta inadimplente responde 402 em todo endpoint de negócio` (gerado da lista de rotas) · `RN-ASS-063: só titular e reports.financial veem as faturas` | Feature |
 | RN-ASS-064 | `RN-ASS-064: link de anamnese funciona com a conta inadimplente` | Feature |
 | RN-ASS-065 | `RN-ASS-065: pagamento registrado libera o acesso na requisição seguinte` | Feature |
+| RN-ASS-050/054 (D-094) | `RN-ASS-050: conta bloqueada não gera fatura` · `RN-ASS-050: ciclo do dia 31 volta ao dia 31` · `RN-ASS-054: estorno depois da carência bloqueia a conta` | Unit + Feature |
 | RN-ASS-007/008/009 | `RN-ASS-007..009: limites de dentistas, usuários e armazenamento` (dataset) | Unit |
 | S-08 permissões não aplicadas | RN-IAM-020 a RN-IAM-026 | `RN-IAM-020: <ação> sem <permissão> responde 403` (dataset com todas as permissões do catálogo: o usuário de teste tem tudo menos a permissão da linha) | Feature |
 | | | `RN-IAM-021: usuário novo recebe todas as permissões; permissão nova é concedida a todos` | Unit |

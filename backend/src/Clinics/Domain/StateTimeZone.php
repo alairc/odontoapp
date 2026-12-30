@@ -10,30 +10,23 @@ namespace OdontoApp\Clinics\Domain;
  */
 final class StateTimeZone
 {
-    private const array ZONES = [
-        'AC' => 'America/Rio_Branco',
-        'AL' => 'America/Maceio',
-        'AM' => 'America/Manaus',
-        'AP' => 'America/Belem',
-        'BA' => 'America/Bahia',
-        'CE' => 'America/Fortaleza',
-        'MA' => 'America/Fortaleza',
-        'MS' => 'America/Campo_Grande',
-        'MT' => 'America/Cuiaba',
-        'PA' => 'America/Belem',
-        'PB' => 'America/Fortaleza',
-        'PE' => 'America/Recife',
-        'PI' => 'America/Fortaleza',
-        'RN' => 'America/Fortaleza',
-        'RO' => 'America/Porto_Velho',
-        'RR' => 'America/Boa_Vista',
-        'SE' => 'America/Maceio',
-        'TO' => 'America/Araguaina',
-    ];
-
     /** Null for the states on the default time zone, and for an unknown one. */
     public static function of(string $state): ?string
     {
-        return self::ZONES[strtoupper(trim($state))] ?? null;
+        return match (strtoupper(trim($state))) {
+            'AC' => 'America/Rio_Branco',
+            'AL', 'SE' => 'America/Maceio',
+            'AM' => 'America/Manaus',
+            'AP', 'PA' => 'America/Belem',
+            'BA' => 'America/Bahia',
+            'CE', 'MA', 'PB', 'PI', 'RN' => 'America/Fortaleza',
+            'MS' => 'America/Campo_Grande',
+            'MT' => 'America/Cuiaba',
+            'PE' => 'America/Recife',
+            'RO' => 'America/Porto_Velho',
+            'RR' => 'America/Boa_Vista',
+            'TO' => 'America/Araguaina',
+            default => null,
+        };
     }
 }

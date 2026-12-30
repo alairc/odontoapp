@@ -43,7 +43,7 @@ beforeEach(function (): void {
     $this->server->down = false;
     $this->plan = PlanInput::create();
     $this->post = fn (array $overrides = []) => $this->postJson('/api/v1/public/signups', [...SignupInput::body($this->plan, $overrides), 'captcha' => SignupInput::captcha()]);
-    $this->confirm = fn (string $signup, ?string $token = null) => $this->postJson("/api/v1/public/signups/{$signup}/confirmation", ['token' => $token ?? SignupInput::token($this->server)]);
+    $this->confirm = fn (string $signup, ?string $token = null) => $this->postJson('/api/v1/public/signups/confirmation', ['signup_id' => $signup, 'token' => $token ?? SignupInput::token($this->server)]);
     $this->stored = static fn (): array => DB::connection('pgsql_backoffice')->table('subscriptions.signups')->orderBy('requested_at')->orderByRaw('ctid')->get()->all();
     $this->violations = static fn ($response): array => array_map(static fn (array $v): array => [$v['code'], $v['field']], $response->json('violations'));
 });
@@ -73,9 +73,11 @@ test('RN-ASS-020: a sign-up is a request: no clinic, no user, and a link to conf
         'signup_id' => $signup, 'plan_id' => $this->plan->value, 'status' => 'unconfirmed', 'document' => '11222333000181',
         'titular_name' => 'Maria Teles', 'titular_email' => SignupInput::EMAIL, 'titular_mobile' => '11987654321',
         'terms_version' => config('site.terms_version'), 'privacy_version' => config('site.privacy_version'), 'terms_accepted_ip' => '127.0.0.1', 'confirmed_at' => null,
-    ])->and(json_decode($row->clinic, true))->toMatchArray([
-        'tradeName' => 'Clínica Sorriso Vivo', 'municipalRegistration' => '1.234.567-8', 'invoiceEmail' => SignupInput::EMAIL, 'timeZone' => 'America/Sao_Paulo',
-    ])->and(json_decode($row->clinic, true)['commercialAddress']['number'])->toBe('200')
+    ])->and(json_decode($row->clinic, true))->toEqual([
+        'contractorType' => 'company', 'legalName' => 'Clínica Sorriso Vivo Ltda.', 'document' => '11222333000181', 'municipalRegistration' => '1.234.567-8',
+        'tradeName' => 'Clínica Sorriso Vivo', 'commercialPhone' => '1134567890', 'invoiceEmail' => SignupInput::EMAIL, 'timeZone' => 'America/Sao_Paulo',
+        'fiscalAddress' => ClinicInput::address(['cep' => '01310100']), 'commercialAddress' => ClinicInput::address(['cep' => '01310100', 'number' => '200']),
+    ])->and($row->clinic)->toContain('Clínica')
         ->and(DB::connection('pgsql_backoffice')->table('clinics.backoffice_accounts')->count())->toBe(0);
 
     $mail = $this->server->taken[0];
@@ -112,7 +114,7 @@ test('RN-ASS-021: a wrong, old or unknown link confirms nothing', function (): v
     ($this->confirm)($signup, 'errado')->assertStatus(422)->assertJsonPath('code', 'SIGNUP_LINK_INVALID');
     ($this->confirm)('01936c00-0000-7000-8000-00000000dead', $first)->assertStatus(422)->assertJsonPath('code', 'SIGNUP_LINK_INVALID');
 
-    $this->postJson("/api/v1/public/signups/{$signup}/confirmation-email")->assertOk()->assertExactJson(['data' => ['emailed' => true]]);
+    $this->postJson('/api/v1/public/signups/confirmation-email', ['signup_id' => $signup])->assertOk()->assertExactJson(['data' => ['emailed' => true]]);
     ($this->confirm)($signup, $first)->assertStatus(422)->assertJsonPath('code', 'SIGNUP_LINK_INVALID');
 
     $this->clock->advance('PT24H');
@@ -123,8 +125,8 @@ test('RN-ASS-021: a wrong, old or unknown link confirms nothing', function (): v
 test('RN-ASS-021: another link goes only to a request waiting for it, and says when the e-mail did not go out', function (): void {
     $signup = ($this->post)()->json('data.signup_id');
     $this->server->down = true;
-    $this->postJson("/api/v1/public/signups/{$signup}/confirmation-email")->assertOk()->assertExactJson(['data' => ['emailed' => false]]);
-    $this->postJson('/api/v1/public/signups/01936c00-0000-7000-8000-00000000dead/confirmation-email')->assertNotFound()->assertJsonPath('code', 'SIGNUP_NOT_FOUND');
+    $this->postJson('/api/v1/public/signups/confirmation-email', ['signup_id' => $signup])->assertOk()->assertExactJson(['data' => ['emailed' => false]]);
+    $this->postJson('/api/v1/public/signups/confirmation-email', ['signup_id' => '01936c00-0000-7000-8000-00000000dead'])->assertNotFound()->assertJsonPath('code', 'SIGNUP_NOT_FOUND');
 });
 
 test('CA-ASS-011: every broken field comes back at once, before the captcha', function (): void {
@@ -144,6 +146,34 @@ test('RN-ASS-026: an empty request says what is missing in each part', function 
 
     expect($violations)->toContain(['SUBSCRIPTION_PLAN_REQUIRED', 'plan_id'], ['FISCAL_ADDRESS_REQUIRED', 'fiscal_address'], ['TERMS_NOT_ACCEPTED', 'terms_version'], ['TERMS_NOT_ACCEPTED', 'privacy_version'])
         ->and(array_column($violations, 1))->toContain('titular.name', 'titular.email', 'titular.mobile')->not->toContain('invoice_email');
+});
+
+test('RN-ASS-026: a field of the wrong shape or too long is refused in every field at once', function (): void {
+    $address = ClinicInput::address();
+    $long = str_repeat('a', 301);
+    $texts = ['plan_id', 'contractor_type', 'legal_name', 'document', 'municipal_registration', 'trade_name', 'commercial_phone', 'invoice_email', 'terms_version', 'privacy_version'];
+    $send = fn (mixed $value) => $this->postJson('/api/v1/public/signups', [
+        ...array_fill_keys($texts, $value),
+        'fiscal_address' => [...$address, 'cep' => $value], 'commercial_address' => [...$address, 'city' => $value],
+        'titular' => ['name' => $value, 'email' => 'a@b.example', 'mobile' => '1'], 'captcha' => ['challenge' => is_string($value) ? str_repeat('a', 501) : $value, 'solution' => '1'],
+    ])->assertStatus(422);
+    $fields = [...$texts, 'fiscal_address.cep', 'commercial_address.city', 'titular.name', 'captcha.challenge'];
+
+    expect(array_values(array_unique(array_column($send(['lista'])->json('violations'), 'field'))))->toEqualCanonicalizing($fields)
+        ->and(array_column(($send($long))->json('violations'), 'code'))->toBe(array_fill(0, 14, 'MAX'));
+
+    $response = $this->postJson('/api/v1/public/signups', ['fiscal_address' => 'texto', 'commercial_address' => 'texto', 'titular' => 'texto', 'captcha' => 'texto'])->assertStatus(422);
+    expect(array_column($response->json('violations'), 'field'))->toEqualCanonicalizing(['fiscal_address', 'commercial_address', 'titular', 'captcha']);
+});
+
+test('RN-ASS-026: blanks count as empty, and an empty address is a single error', function (): void {
+    $blank = array_fill_keys(['cep', 'street', 'number', 'complement', 'district', 'city', 'state'], ' ');
+    $response = ($this->post)(['plan_id' => ' ', 'commercial_phone' => '  ', 'invoice_email' => '  ', 'fiscal_address' => $blank, 'commercial_address' => $blank, 'trade_name' => ' '])->assertStatus(422);
+
+    expect(($this->violations)($response))->toEqualCanonicalizing([
+        ['SUBSCRIPTION_PLAN_REQUIRED', 'plan_id'], ['PHONE_REQUIRED', 'commercial_phone'], ['TRADE_NAME_REQUIRED', 'trade_name'],
+        ['FISCAL_ADDRESS_REQUIRED', 'fiscal_address'], ['BUSINESS_ADDRESS_REQUIRED', 'commercial_address'],
+    ]);
 });
 
 test('RN-ASS-026: a wrong part of an address, and a wrong invoice e-mail, keep their own error', function (): void {
@@ -193,6 +223,14 @@ test('CA-ASS-018: a request without a confirmed e-mail holds no document; confir
     expect(array_column(($this->stored)(), 'status'))->toBe(['unconfirmed', 'pending']);
 });
 
+test('RN-ASS-022: an account born between the request and the confirmation refuses the link', function (): void {
+    $signup = ($this->post)()->json('data.signup_id');
+    ClinicInput::register(ClinicInput::company());
+
+    ($this->confirm)($signup)->assertConflict()->assertJsonPath('code', 'SIGNUP_NOT_POSSIBLE');
+    expect(($this->stored)()[0]->status)->toBe('unconfirmed');
+});
+
 test('CA-ASS-016: a document or an e-mail of an account gets the same generic refusal (RN-ASS-022)', function (): void {
     IdentityInput::mailer();
     IdentityInput::account();
@@ -212,6 +250,7 @@ test('CA-ASS-016: a document or an e-mail of an account gets the same generic re
 test('RN-ASS-023: without a solved captcha there is no sign-up', function (): void {
     $this->postJson('/api/v1/public/signups', SignupInput::body($this->plan))->assertStatus(422)->assertJsonPath('code', 'CAPTCHA_REQUIRED');
     $captcha = SignupInput::captcha();
+    $this->postJson('/api/v1/public/signups', [...SignupInput::body($this->plan), 'captcha' => ['challenge' => $captcha['challenge']]])->assertStatus(422)->assertJsonPath('code', 'CAPTCHA_REQUIRED');
     $this->postJson('/api/v1/public/signups', [...SignupInput::body($this->plan), 'captcha' => ['challenge' => $captcha['challenge'], 'solution' => 'x']])->assertStatus(422)->assertJsonPath('code', 'CAPTCHA_INVALID');
     $this->getJson('/api/v1/public/captcha')->assertOk()->assertJsonStructure(['data' => ['challenge', 'difficulty']]);
 
@@ -226,13 +265,13 @@ test('RN-ASS-023: 20 tries an hour by IP, and 5 links an hour by request', funct
     $this->postJson('/api/v1/public/signups', [])->assertStatus(429);
 
     foreach (range(1, 5) as $try) {
-        $this->postJson("/api/v1/public/signups/{$signup}/confirmation-email")->assertOk();
+        $this->postJson('/api/v1/public/signups/confirmation-email', ['signup_id' => $signup])->assertOk();
     }
-    $this->postJson("/api/v1/public/signups/{$signup}/confirmation-email")->assertStatus(429);
-    $this->postJson('/api/v1/public/signups/'.strtoupper($signup).'/confirmation-email')->assertStatus(429);
+    $this->postJson('/api/v1/public/signups/confirmation-email', ['signup_id' => $signup])->assertStatus(429);
+    $this->postJson('/api/v1/public/signups/confirmation-email', ['signup_id' => strtoupper($signup)])->assertStatus(429);
 });
 
-test('S-07: before the approval, the login of the titular answers like any wrong password (CA-ASS-001, RN-ASS-024)', function (): void {
+test('RN-ASS-024: before the approval, the login of the titular answers like any wrong password (CA-ASS-001, S-07)', function (): void {
     ($this->confirm)(($this->post)()->json('data.signup_id'))->assertNoContent();
 
     $this->postJson('/api/v1/auth/login', ['email' => SignupInput::EMAIL, 'password' => IdentityInput::PASSWORD])->assertStatus(422)->assertJsonPath('code', 'INVALID_CREDENTIALS');

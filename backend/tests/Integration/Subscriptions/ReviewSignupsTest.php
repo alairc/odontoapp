@@ -64,6 +64,15 @@ test('RN-ASS-033: 30 days in analysis expire like a refusal, with the standard m
     expect(SignupInput::request($this->plan)->value)->not->toBe($signup);
 });
 
+test('RN-ASS-033: every request past its deadline expires in the same run', function (): void {
+    SignupInput::pending($this->server, $this->plan);
+    SignupInput::pending($this->server, $this->plan, ['document' => ClinicInput::OTHER_CNPJ, 'titular' => ['name' => 'Rafael Couto', 'email' => 'rafael@vivo.example', 'mobile' => '11987654322']]);
+    $this->clock->setTo('2027-04-15 10:00:00');
+
+    expect(($this->run)())->toStartWith('subscriptions:review-signups: 2 expirado(s)')
+        ->and(array_column(($this->rows)(), 'version'))->toBe([3, 3]);
+});
+
 test('RN-ASS-032: 90 days after the decision only the record stays, without personal data', function (): void {
     $rejected = SignupInput::pending($this->server, $this->plan);
     AsOperator::run(static fn () => OnBackofficeRole::run(static fn () => app(Signups::class)->reject($rejected, 'Telefone não atende')));

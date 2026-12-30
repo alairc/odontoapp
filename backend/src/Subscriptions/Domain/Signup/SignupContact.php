@@ -42,6 +42,6 @@ final readonly class SignupContact
     {
         $phone = new Phone($value);
 
-        return $phone->isMobile() ? $phone : throw DomainException::businessRule('MOBILE_INVALID', 'Celular inválido. Informe o DDD e o número, com o 9.');
+        return $phone->isMobile() ? $phone : throw DomainException::businessRule('MOBILE_INVALID', 'Informe um celular com DDD e 9 dígitos.');
     }
 }

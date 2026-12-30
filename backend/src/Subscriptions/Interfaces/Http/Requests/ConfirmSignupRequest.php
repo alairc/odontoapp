@@ -13,6 +13,6 @@ final class ConfirmSignupRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['token' => ['required', 'string', 'max:100']];
+        return ['signup_id' => ['required', 'uuid'], 'token' => ['required', 'string', 'max:100']];
     }
 }

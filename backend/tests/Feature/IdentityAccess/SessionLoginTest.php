@@ -303,7 +303,7 @@ test('RN-IAM-010: no one creates their own user: the only writes without login a
         'api/v1/invitations/accept',
         'api/v1/invitations/inspect',
         'api/v1/public/signups',
-        'api/v1/public/signups/{signup}/confirmation',
-        'api/v1/public/signups/{signup}/confirmation-email',
+        'api/v1/public/signups/confirmation',
+        'api/v1/public/signups/confirmation-email',
     ]);
 });

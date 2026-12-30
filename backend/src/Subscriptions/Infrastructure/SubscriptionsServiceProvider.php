@@ -20,6 +20,7 @@ use OdontoApp\Subscriptions\Application\Port\TrialDocuments;
 use OdontoApp\Subscriptions\Application\RequestSignup\LegalTexts;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountInvoices;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
+use OdontoApp\Subscriptions\Contracts\Accounts\PlanChanges;
 use OdontoApp\Subscriptions\Contracts\Accounts\Signups;
 use OdontoApp\Subscriptions\Contracts\Accounts\SubscriptionPlans;
 use OdontoApp\Subscriptions\Contracts\Limits\ClinicLimits;
@@ -27,10 +28,12 @@ use OdontoApp\Subscriptions\Contracts\SitePlans;
 use OdontoApp\Subscriptions\Domain\Billing\PaymentInstructionsRepository;
 use OdontoApp\Subscriptions\Domain\Invoice\InvoiceRepository;
 use OdontoApp\Subscriptions\Domain\Plan\SubscriptionPlanRepository;
+use OdontoApp\Subscriptions\Domain\PlanChange\PlanChangeRequestRepository;
 use OdontoApp\Subscriptions\Domain\Signup\SignupRepository;
 use OdontoApp\Subscriptions\Domain\Subscription\SubscriptionRepository;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountSubscriptions;
+use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresPlanChanges;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSignups;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSubscriptionPlans;
 use OdontoApp\Subscriptions\Infrastructure\Billing\IssueInvoicesCommand;
@@ -39,6 +42,7 @@ use OdontoApp\Subscriptions\Infrastructure\Billing\NoticeInvoiceMailer;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresClinicInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresInvoiceRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPaymentInstructionsRepository;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPlanChangeRequestRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSignupRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionPlanRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionRepository;
@@ -62,6 +66,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         SitePlans::class => PostgresSitePlans::class,
         ClinicLimits::class => PostgresClinicLimits::class,
         InvoiceRepository::class => PostgresInvoiceRepository::class,
+        PlanChangeRequestRepository::class => PostgresPlanChangeRequestRepository::class,
         PaymentInstructionsRepository::class => PostgresPaymentInstructionsRepository::class,
         ClinicInvoices::class => PostgresClinicInvoices::class,
         BillingGateway::class => ManualBillingGateway::class,
@@ -77,6 +82,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         AccountSubscriptions::class => PostgresAccountSubscriptions::class,
         AccountInvoices::class => PostgresAccountInvoices::class,
         Signups::class => PostgresSignups::class,
+        PlanChanges::class => PostgresPlanChanges::class,
     ];
 
     public function register(): void
@@ -104,7 +110,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         RateLimiter::for('site-signup', static fn (Request $request): Limit => Limit::perHour(self::SIGNUPS_PER_HOUR)->by($ip($request)));
         RateLimiter::for('site-resend', static fn (Request $request): array => [
             Limit::perHour(self::SIGNUPS_PER_HOUR)->by('ip:'.$ip($request)),
-            Limit::perHour(self::LINKS_PER_HOUR)->by('signup:'.strtolower((string) $request->route('signup'))),
+            Limit::perHour(self::LINKS_PER_HOUR)->by('signup:'.strtolower($request->string('signup_id')->toString())),
         ]);
 
         if (! $this->app->routesAreCached()) {

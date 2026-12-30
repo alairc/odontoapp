@@ -12,20 +12,19 @@ use OdontoApp\Shared\Domain\ValueObject\Email;
  */
 final class DisposableEmail
 {
-    private const array DOMAINS = [
-        '10minutemail.com', '33mail.com', 'burnermail.io', 'discard.email', 'dispostable.com', 'emailondeck.com',
-        'fakeinbox.com', 'getnada.com', 'grr.la', 'guerrillamail.com', 'guerrillamail.info', 'mail-temp.com', 'mail.tm',
-        'mailcatch.com', 'maildrop.cc', 'mailinator.com', 'mailnesia.com', 'minuteinbox.com', 'mohmal.com', 'moakt.com',
-        'sharklasers.com', 'spam4.me', 'temp-mail.org', 'tempail.com', 'tempmail.com', 'tempmail.net', 'tempmailo.com',
-        'throwawaymail.com', 'trashmail.com', 'yopmail.com', 'yopmail.fr',
-    ];
+    private const string DOMAINS = <<<'TEXT'
+        10minutemail.com 33mail.com burnermail.io discard.email dispostable.com emailondeck.com fakeinbox.com
+        getnada.com grr.la guerrillamail.com guerrillamail.info mail-temp.com mail.tm mailcatch.com maildrop.cc
+        mailinator.com mailnesia.com minuteinbox.com mohmal.com moakt.com sharklasers.com spam4.me temp-mail.org
+        tempail.com tempmail.com tempmail.net tempmailo.com throwawaymail.com trashmail.com yopmail.com yopmail.fr
+        TEXT;
 
     /** The domain itself or a subdomain of it. */
     public static function matches(Email $email): bool
     {
         $domain = substr((string) strrchr($email->value, '@'), 1);
 
-        foreach (self::DOMAINS as $disposable) {
+        foreach (preg_split('/\s+/', self::DOMAINS) ?: [] as $disposable) {
             if ($domain === $disposable || str_ends_with($domain, ".{$disposable}")) {
                 return true;
             }

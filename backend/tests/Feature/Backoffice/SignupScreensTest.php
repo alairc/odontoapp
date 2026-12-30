@@ -107,7 +107,14 @@ test('RN-ASS-030: the oldest request comes first, with its alerts', function ():
 
     Livewire::test(SignupsPage::class)
         ->assertSeeInOrder(['Clínica Sorriso Vivo', 'Odonto Couto'])
-        ->assertSee('11.222.333/0001-81')->assertSee('E-mail descartável')->assertSee('2 dias')->assertSee('1 dia')->assertSee('Expira em 31/03/2027');
+        ->assertSee('Expira em 31/03/2027')->assertSee(SignupInput::EMAIL)->assertSee('Clínica Sorriso Vivo Ltda.')
+        ->assertTableColumnStateSet('document', '11.222.333/0001-81', $this->signup->value)
+        ->assertTableColumnStateSet('titular', 'Maria Teles', $this->signup->value)
+        ->assertTableColumnStateSet('plan', 'Essencial', $this->signup->value)
+        ->assertTableColumnStateSet('waiting', '2 dias', $this->signup->value)
+        ->assertTableColumnStateSet('waiting', '1 dia', $second->value)
+        ->assertTableColumnStateSet('alerts', ['E-mail descartável'], $second->value)
+        ->assertDontSeeHtml('fi-color-danger');
 });
 
 test('RN-ASS-030: the page shows what the clinic typed', function (): void {
@@ -116,8 +123,10 @@ test('RN-ASS-030: the page shows what the clinic typed', function (): void {
         'Plano pedido: Essencial', 'Esperando há: Hoje', 'E-mail confirmado em 01/03/2027 09:00', 'Sem decisão, expira em 31/03/2027',
         'Pessoa jurídica (CNPJ)', '11.222.333/0001-81', 'Clínica Sorriso Vivo Ltda.', 'Inscrição municipal: 1.234.567-8',
         'E-mail para nota fiscal: '.SignupInput::EMAIL, 'Rua das Acácias, 100', 'Rua das Acácias, 200', 'Maria Teles', 'Celular: 11987654321',
-        'Termos de Uso ('.config('site.terms_version').')',
-    ]);
+        'Telefone comercial: 1134567890',
+        'Aceitou os Termos de Uso ('.config('site.terms_version').') e a Política de Privacidade ('.config('site.privacy_version').') em 01/03/2027 09:00',
+    ])->assertSeeInOrder(['Endereço fiscal: Rua das Acácias, 100', 'Endereço comercial: Rua das Acácias, 200']);
+    expect(($this->page)()->instance()->getBreadcrumbs())->toBe([SignupsPage::getUrl() => 'Cadastros', 0 => 'Clínica Sorriso Vivo']);
 
     Livewire::test(SignupPage::class, ['signupId' => '01936c00-0000-7000-8000-00000000dead'])->assertNotFound();
     Livewire::test(SignupPage::class, ['signupId' => 'quebrado'])->assertNotFound();
@@ -131,6 +140,14 @@ test('RN-ASS-030: the alerts tell what changed since the sign-up', function (): 
 
     expect(app(GetSignup::class)->handle($this->signup)->alerts)->toBe(['document_in_use', 'email_in_use', 'trial_used', 'plan_inactive']);
     ($this->page)()->assertSee(['CPF ou CNPJ já tem conta', 'E-mail do titular já tem usuário', 'Já usou o período de teste', 'Plano pedido foi desativado']);
+});
+
+test('RN-ASS-031: the approval starts with the plan asked for; the refusal warns about the data', function (): void {
+    OnBackofficeRole::enter();
+
+    ($this->page)()->mountAction('approve')->assertActionDataSet(['plan_id' => $this->plan->value, 'kind' => 'professional'])
+        ->assertMountedActionModalSee('Número do CRO');
+    ($this->page)()->mountAction('reject')->assertMountedActionModalSee('Só a equipe vê. Não escreva nome, documento nem e-mail. Até 500 caracteres.');
 });
 
 test('RN-ASS-031: the final plan may be another one', function (): void {
@@ -193,10 +210,10 @@ test('RN-ASS-033: more than 20 days waiting stands out', function (): void {
     expect($late())->toBeFalse();
     $this->clock->setTo('2027-03-22 12:00:00');
     expect($late())->toBeTrue();
-    Livewire::test(SignupsPage::class)->assertSee('21 dias');
+    Livewire::test(SignupsPage::class)->assertSee('21 dias')->assertSeeHtml('fi-color-danger');
 });
 
-test('CA-ASS-006: the same CNPJ gets no second trial: the first cycle starts on the approval (RN-ASS-041)', function (): void {
+test('RN-ASS-041: the same CNPJ gets no second trial: the first cycle starts on the approval (CA-ASS-006)', function (): void {
     $first = AccountInput::create(titular: AccountInput::titular(['email' => 'antiga@sorriso.example']));
     // The first account changed its document, so the CNPJ is free again.
     DB::connection('pgsql_backoffice')->table('subscriptions.signups')->delete();

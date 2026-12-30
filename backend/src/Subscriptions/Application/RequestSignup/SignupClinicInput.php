@@ -18,13 +18,6 @@ use OdontoApp\Subscriptions\Domain\Signup\SignupClinic;
  */
 final readonly class SignupClinicInput
 {
-    /** field => [code of the account rule, code of the sign-up, message] */
-    private const array NAMED = [
-        'legal_name' => ['TEXT_REQUIRED', 'COMPANY_NAME_REQUIRED', 'Informe a razão social.'],
-        'trade_name' => ['TEXT_REQUIRED', 'TRADE_NAME_REQUIRED', 'Informe o nome fantasia.'],
-        'municipal_registration' => ['TEXT_REQUIRED', 'MUNICIPAL_REGISTRATION_REQUIRED', 'Informe a inscrição municipal.'],
-    ];
-
     public function __construct(private AccountRegistration $registration) {}
 
     /**
@@ -97,8 +90,12 @@ final readonly class SignupClinicInput
                 continue;
             }
 
-            [$code, $newCode, $message] = self::NAMED[$field] ?? ['', '', ''];
-            $named[] = $violation->code === $code ? new Violation($newCode, $message, $field) : $violation;
+            $named[] = match ([$field, $violation->code]) {
+                ['legal_name', 'TEXT_REQUIRED'] => new Violation('COMPANY_NAME_REQUIRED', 'Informe a razão social.', $field),
+                ['trade_name', 'TEXT_REQUIRED'] => new Violation('TRADE_NAME_REQUIRED', 'Informe o nome fantasia.', $field),
+                ['municipal_registration', 'TEXT_REQUIRED'] => new Violation('MUNICIPAL_REGISTRATION_REQUIRED', 'Informe a inscrição municipal.', $field),
+                default => $violation,
+            };
         }
 
         return array_values($named);

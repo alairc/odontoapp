@@ -26,7 +26,7 @@ final class Subscription extends AggregateRoot
     private function __construct(
         private readonly Uuid $id,
         private readonly Uuid $clinicId,
-        private readonly Uuid $planId,
+        private Uuid $planId,
         private int $planVersion,
         private TrialPeriod $trial,
         private DateTimeImmutable $firstCycleOn,
@@ -53,10 +53,7 @@ final class Subscription extends AggregateRoot
      */
     public static function start(Uuid $id, Uuid $clinicId, SubscriptionPlan $plan, DateTimeImmutable $approvedAt, DateTimeImmutable $now, string $document, bool $hadTrial): self
     {
-        if (! $plan->isActive()) {
-            throw DomainException::businessRule('SUBSCRIPTION_PLAN_UNAVAILABLE', 'Este plano está desativado. Escolha outro.');
-        }
-
+        self::assertAvailable($plan);
         $trial = $hadTrial ? TrialPeriod::endingOn(TrialPeriod::day($now)->modify('-1 day')) : TrialPeriod::of($approvedAt);
 
         $firstCycleOn = max($trial->dayAfter(), TrialPeriod::day($now));
@@ -128,6 +125,32 @@ final class Subscription extends AggregateRoot
         $this->updatedAt = $now;
 
         return $newPriceFrom;
+    }
+
+    /**
+     * The account goes to another plan, asked for by its titular (RN-ASS-070,
+     * RN-ASS-071): the limits change now and the price in the next invoice, on
+     * the day it already had. That is why the 30 days of RN-ASS-005 do not apply.
+     *
+     * @param  int  $version  the one the titular saw, which may not be the current one any more
+     *
+     * @throws DomainException SUBSCRIPTION_PLAN_UNAVAILABLE
+     */
+    public function changePlan(SubscriptionPlan $plan, int $version, DateTimeImmutable $now): void
+    {
+        self::assertAvailable($plan);
+        $this->planId = $plan->id();
+        $this->planVersion = $version;
+        $this->billedVersion = $version;
+        $this->newPriceFrom = null;
+        $this->updatedAt = $now;
+    }
+
+    private static function assertAvailable(SubscriptionPlan $plan): void
+    {
+        if (! $plan->isActive()) {
+            throw DomainException::businessRule('SUBSCRIPTION_PLAN_UNAVAILABLE', 'Este plano está desativado. Escolha outro.');
+        }
     }
 
     /** The version whose price an invoice issued on this day takes (RN-ASS-005). */

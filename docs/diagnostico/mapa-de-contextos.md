@@ -15,7 +15,7 @@ Proposta de **bounded contexts** para o novo sistema, derivada das tabelas, tela
 | `TreatmentPlans` | `treatment` | Plano de tratamento / orçamento e seus itens | PRD-006 |
 | `Receivables` | `receivables` | Parcelas, pagamentos, inadimplência | PRD-006 |
 | `Reporting` | `reporting` | Painel e relatórios, alimentados por projeções (read models) a partir de eventos | PRD-007 |
-| `Notifications` | `notifications` | E-mails (e futuramente WhatsApp/SMS): reset de senha, link de anamnese, lembretes | Futuro |
+| `Notifications` | `notifications` | Avisos por e-mail da plataforma, com registro e novas tentativas (PRD-010, ADR-0012). E-mail com link secreto sai pelo módulo dono | Fase 9 |
 | `Subscriptions` | `subscriptions` | Planos de assinatura, cadastro pelo site, aprovação no backoffice, assinatura da clínica, limites, suspensão | PRD-009 (**novo**, não existe no legado) |
 | `Backoffice` | `backoffice` | Operadores do backoffice, 2FA, auditoria imutável do backoffice (ADR-0001, ADR-0016) | PRD-008 |
 

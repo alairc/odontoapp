@@ -142,6 +142,7 @@ function LinkPanel({ patient, link, timeZone }: { patient: Patient; link: Patien
       {current !== null ? (
         <div role="status" className="flex flex-col gap-2.5">
           {current.emailed_to !== null ? <Notice tone="success">Link enviado para {current.emailed_to}.</Notice> : null}
+          {current.email_failed ? <ErrorBox title={patient.mobile !== null ? 'O link foi criado, mas o e-mail não saiu. Copie o link ou abra no WhatsApp.' : 'O link foi criado, mas o e-mail não saiu. Copie o link.'} /> : null}
           <label htmlFor="an-link-url" className="text-[13px] font-medium">
             Link de {first}, vale até {instantText(current.expires_at, timeZone)}
           </label>

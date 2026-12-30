@@ -49,7 +49,7 @@ beforeEach(function (): void {
 });
 
 test('RN-IAM-010: the titular is invited by e-mail with a single-use link valid for 72 hours, stored only as a hash', function (): void {
-    $invitationId = AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic)));
+    $invitationId = AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic)))->invitationId;
     $letter = $this->mailer->last();
 
     $row = InTenant::run($this->clinic, fn () => DB::table('identity.invitations')->where('invitation_id', $invitationId->value)->first());
@@ -74,7 +74,7 @@ test('RN-IAM-010: the titular is invited by e-mail with a single-use link valid 
 });
 
 test('RN-IAM-010: issuing an invitation is audited in the clinic, with the operator who invited', function (): void {
-    $invitationId = AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic)));
+    $invitationId = AsOperator::run(fn () => app(InviteTitular::class)->handle(IdentityInput::titular($this->clinic)))->invitationId;
 
     $audit = InTenant::run($this->clinic, fn () => DB::table('shared.audit_log')->where('action', 'identity.invitation_issued')->first());
 

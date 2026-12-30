@@ -23,11 +23,13 @@ use OdontoApp\Clinics\Infrastructure\Accounts\PostgresClinicAccounts;
 use OdontoApp\IdentityAccess\Application\ChangeTitular\ChangeTitular;
 use OdontoApp\IdentityAccess\Application\InviteTitular\InviteTitular;
 use OdontoApp\IdentityAccess\Application\Port\PermissionStore;
+use OdontoApp\IdentityAccess\Application\Port\TitularChangeMailer;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMembers;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
 use OdontoApp\IdentityAccess\Contracts\Accounts\TitularData;
 use OdontoApp\IdentityAccess\Infrastructure\Accounts\PostgresAccountMembers;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresTitularRoster;
+use OdontoApp\Notifications\Infrastructure\Delivery\EmailDispatcher;
 use OdontoApp\Shared\Application\Audit\AuditReason;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\ErrorKind;
@@ -44,6 +46,7 @@ use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\IdentityAccess\Members;
 use Tests\Support\IdentityAccess\RecordingTitularChangeMailer;
 use Tests\Support\IdentityAccess\Violated;
+use Tests\Support\Mail\BrokenMailServer;
 use Tests\Support\Subscriptions\PlanInput;
 use Tests\Support\Tenancy\InTenant;
 
@@ -163,7 +166,7 @@ test('RN-BKO-020: when the invitation fails after the account was saved, the acc
             $this->real->checkTitular($titular);
         }
 
-        public function inviteTitular(Uuid $clinicId, TitularData $titular): void
+        public function inviteTitular(Uuid $clinicId, TitularData $titular): bool
         {
             throw DomainException::conflict('EMAIL_IN_USE', 'Este e-mail já é usado em outra conta.');
         }
@@ -193,6 +196,37 @@ test('RN-BKO-020: when the invitation fails after the account was saved, the acc
     expect($created->invitationFailure?->errorCode)->toBe('EMAIL_IN_USE')
         ->and(($this->bo)(fn () => app(GetAccount::class)->handle($created->clinicId))->titular->state)->toBe(AccountTitular::NONE)
         ->and(array_column(($this->backofficeAudit)(), 0))->toBe(['backoffice.account_created', 'backoffice.account_plan_defined']);
+});
+
+test('RN-NOT-006: when the e-mail does not go out, the account and the invitation stay, and the operator is told', function (): void {
+    $this->invitations->works = false;
+    $planId = PlanInput::any()->value;
+    $created = ($this->bo)(fn () => app(CreateAccount::class)->handle(AccountInput::contractor(), AccountInput::profile(), AccountInput::titular(), $planId, AccountInput::IP));
+
+    expect($created->invitationFailure)->toBeNull()
+        ->and($created->emailed)->toBeFalse()
+        ->and(($this->bo)(fn () => app(GetAccount::class)->handle($created->clinicId))->titular->state)->toBe(AccountTitular::INVITED)
+        ->and(($this->bo)(fn () => app(ResendTitularInvitation::class)->handle($created->clinicId, AccountInput::titular(), AccountInput::IP)))->toBeFalse();
+
+    $this->invitations->works = true;
+    expect(($this->bo)(fn () => app(ResendTitularInvitation::class)->handle($created->clinicId, AccountInput::titular(), AccountInput::IP)))->toBeTrue();
+});
+
+test('RN-NOT-001: the change of titular records the two e-mails with it, even with the mail server down', function (): void {
+    $this->app->forgetInstance(TitularChangeMailer::class);
+    ['clinic' => $clinic, 'titular' => $maria] = ($this->withTitular)();
+    $rui = IdentityInput::professionalOf($clinic, $maria);
+    $server = BrokenMailServer::install();
+    $waiting = fn (): array => DB::connection(EmailDispatcher::CONNECTION)->table('notifications.email_notices')->where('status', 'pending')->orderBy('recipient_email')->pluck('recipient_email')->all();
+
+    ($this->bo)(fn () => app(ChangeAccountTitular::class)->handle($clinic, $rui, 'Pedido da clínica', AccountInput::IP));
+    app(EmailDispatcher::class)->sendDue(50);
+    expect($waiting())->toBe([IdentityInput::TITULAR_EMAIL, 'rui.dentista@sorriso.example']);
+
+    $server->down = false;
+    $this->clock->advance('PT5M');
+
+    expect(app(EmailDispatcher::class)->sendDue(50))->toBe(2)->and($waiting())->toBe([]);
 });
 
 test('RN-BKO-021: the list searches by name, by the document typed and by the e-mail of the titular, 25 a page', function (): void {

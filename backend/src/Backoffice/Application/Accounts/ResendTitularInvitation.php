@@ -26,13 +26,17 @@ final readonly class ResendTitularInvitation
     ) {}
 
     /**
+     * @return bool false when the e-mail did not go out (RN-NOT-006)
+     *
      * @throws DomainException OPERATOR_REQUIRED, VALIDATION_FAILED, CLINIC_NOT_FOUND, TITULAR_ALREADY_EXISTS or EMAIL_IN_USE
      */
-    public function handle(Uuid $clinicId, TitularData $titular, string $ip): void
+    public function handle(Uuid $clinicId, TitularData $titular, string $ip): bool
     {
         $operator = $this->operators->operatorId();
 
-        $this->members->inviteTitular($clinicId, $titular);
+        $emailed = $this->members->inviteTitular($clinicId, $titular);
         $this->audit->record('backoffice.titular_invited', $operator, $ip, $clinicId, metadata: ['resent' => true]);
+
+        return $emailed;
     }
 }

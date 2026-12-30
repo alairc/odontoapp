@@ -32,7 +32,7 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  * (72 hours) and revokes the patient's open link, if any (one open link per
  * patient, D-081). The URL comes back only now, since only the token's hash is
  * kept; it may also go by e-mail to the patient's address (RN-PRO-018), after
- * the link is stored.
+ * the link is stored; when it does not go out, the link stays valid (RN-NOT-006).
  */
 #[RequiresPermission(Permissions::CLINICAL_WRITE)]
 final readonly class IssueAnamnesisLink
@@ -51,7 +51,7 @@ final readonly class IssueAnamnesisLink
     ) {}
 
     /**
-     * @return array{id: string, url: string, issued_at: string, expires_at: string, emailed_to: string|null}
+     * @return array{id: string, url: string, issued_at: string, expires_at: string, emailed_to: string|null, email_failed: bool}
      *
      * @throws DomainException FORBIDDEN, PATIENT_NOT_FOUND, ANAMNESIS_LINK_EMAIL_MISSING (on send_email) or VERSION_CONFLICT
      */
@@ -88,22 +88,21 @@ final readonly class IssueAnamnesisLink
             ]));
         });
 
-        if ($email !== null) {
-            $this->mailer->send(new AnamnesisLinkLetter(
-                $email,
-                AnamnesisLinkSettings::firstName($contact['name']),
-                $this->clinics->find($this->tenant->clinicId())->tradeName ?? '',
-                $this->settings->url($token->value),
-                $link->expiresAt(),
-            ));
-        }
+        $emailed = $email !== null && $this->mailer->send(new AnamnesisLinkLetter(
+            $email,
+            AnamnesisLinkSettings::firstName($contact['name']),
+            $this->clinics->find($this->tenant->clinicId())->tradeName ?? '',
+            $this->settings->url($token->value),
+            $link->expiresAt(),
+        ));
 
         return [
             'id' => $link->id()->value,
             'url' => $this->settings->url($token->value),
             'issued_at' => $link->issuedAt()->format(DateTimeInterface::ATOM),
             'expires_at' => $link->expiresAt()->format(DateTimeInterface::ATOM),
-            'emailed_to' => $email,
+            'emailed_to' => $emailed ? $email : null,
+            'email_failed' => $email !== null && ! $emailed,
         ];
     }
 }

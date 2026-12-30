@@ -26,9 +26,11 @@ interface AccountMembers
     /**
      * Invites the titular; a pending invitation of the titular stops working.
      *
+     * @return bool false when the e-mail did not go out: the invitation is valid, and inviting again sends another (RN-NOT-006)
+     *
      * @throws DomainException OPERATOR_REQUIRED, VALIDATION_FAILED, CLINIC_NOT_FOUND, TITULAR_ALREADY_EXISTS or EMAIL_IN_USE
      */
-    public function inviteTitular(Uuid $clinicId, TitularData $titular): void;
+    public function inviteTitular(Uuid $clinicId, TitularData $titular): bool;
 
     /**
      * Makes another user of the account its titular (RN-BKO-025, RN-IAM-014).

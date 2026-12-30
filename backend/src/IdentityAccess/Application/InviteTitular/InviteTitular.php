@@ -6,6 +6,7 @@ namespace OdontoApp\IdentityAccess\Application\InviteTitular;
 
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
 use OdontoApp\IdentityAccess\Application\Invitation\InvitationIssuer;
+use OdontoApp\IdentityAccess\Application\Invitation\SentInvitation;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLetter;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
@@ -19,7 +20,6 @@ use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
-use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
 /**
  * Invites the titular of an account (RN-IAM-010, RN-IAM-014), from the
@@ -47,11 +47,9 @@ final readonly class InviteTitular
     ) {}
 
     /**
-     * @return Uuid the invitation's ID
-     *
      * @throws DomainException OPERATOR_REQUIRED, VALIDATION_FAILED, CLINIC_NOT_FOUND, TITULAR_ALREADY_EXISTS or EMAIL_IN_USE
      */
-    public function handle(InviteTitularCommand $command): Uuid
+    public function handle(InviteTitularCommand $command): SentInvitation
     {
         $operator = $this->operators->operatorId();
 
@@ -77,9 +75,7 @@ final readonly class InviteTitular
             }),
         );
 
-        $this->mailer->send($letter);
-
-        return $letter->invitationId;
+        return new SentInvitation($letter->invitationId, $this->mailer->send($letter));
     }
 
     public static function titularExists(): DomainException

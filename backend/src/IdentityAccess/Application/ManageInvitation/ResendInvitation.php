@@ -6,6 +6,7 @@ namespace OdontoApp\IdentityAccess\Application\ManageInvitation;
 
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
 use OdontoApp\IdentityAccess\Application\Invitation\InvitationIssuer;
+use OdontoApp\IdentityAccess\Application\Invitation\SentInvitation;
 use OdontoApp\IdentityAccess\Application\Plan\SeatGuard;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLetter;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
@@ -43,11 +44,9 @@ final readonly class ResendInvitation
     ) {}
 
     /**
-     * @return Uuid the new invitation's ID
-     *
      * @throws DomainException FORBIDDEN, INVITATION_NOT_FOUND, INVITATION_ALREADY_USED, PLAN_LIMIT_REACHED, EMAIL_IN_USE or VERSION_CONFLICT
      */
-    public function handle(Actor $actor, Uuid $invitationId): Uuid
+    public function handle(Actor $actor, Uuid $invitationId): SentInvitation
     {
         $this->authorizer->check($actor, Permissions::of(Permissions::USERS_CREATE));
 
@@ -66,9 +65,7 @@ final readonly class ResendInvitation
             return $this->issuer->issue($clinic->clinicId, $clinic->tradeName, $old->email(), $old->profile(), false, $actor->userId);
         });
 
-        $this->mailer->send($letter);
-
-        return $letter->invitationId;
+        return new SentInvitation($letter->invitationId, $this->mailer->send($letter));
     }
 
     /**

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace OdontoApp\ClinicalRecords\Infrastructure\Mail;
 
-use Illuminate\Contracts\Mail\Mailer;
-use Illuminate\Mail\Message;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkLetter;
 use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkMailer;
+use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
 
 /**
  * Sends the anamnesis link as plain text, right away (not queued): the token
@@ -16,9 +15,9 @@ use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkMailer;
  */
 final readonly class MailAnamnesisLinkMailer implements AnamnesisLinkMailer
 {
-    public function __construct(private Mailer $mailer) {}
+    public function __construct(private PlainTextMail $mail) {}
 
-    public function send(AnamnesisLinkLetter $letter): void
+    public function send(AnamnesisLinkLetter $letter): bool
     {
         $expires = $letter->expiresAt->format('d/m/Y \à\s H:i');
 
@@ -33,10 +32,6 @@ final readonly class MailAnamnesisLinkMailer implements AnamnesisLinkMailer
             Se você não esperava esta mensagem, ignore este e-mail.
             TEXT;
 
-        $this->mailer->send([], [], static function (Message $message) use ($letter, $text): void {
-            $message->to($letter->email, $letter->firstName)
-                ->subject("Questionário de saúde da {$letter->clinicName}")
-                ->text($text);
-        });
+        return $this->mail->send('clinical.anamnesis_link', $letter->email, $letter->firstName, "Questionário de saúde da {$letter->clinicName}", $text);
     }
 }

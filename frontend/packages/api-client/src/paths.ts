@@ -119,6 +119,12 @@ export interface ChangeKindRequest {
   cro_state?: string | null;
 }
 
+/** An invitation made or made again; emailed is false when its e-mail did not go out (RN-NOT-006). */
+export interface SentInvitation {
+  invitation_id: string;
+  emailed: boolean;
+}
+
 /** POST /users/invitations (RN-IAM-010, RN-IAM-016). */
 export interface InviteUserRequest {
   name: string;
@@ -784,6 +790,8 @@ export interface IssuedAnamnesisLink {
   issued_at: string;
   expires_at: string;
   emailed_to: string | null;
+  /** The e-mail was asked for and did not go out; the link works (RN-NOT-006). */
+  email_failed: boolean;
 }
 
 /** POST anamnesis-link/inspect: what the patient's page shows (RN-PRO-016). */
@@ -1453,9 +1461,9 @@ export interface ApiPaths {
   '/users': { parameters: NoParams; get: Get<{ 200: Json<{ data: { users: Member[]; invitations: PendingInvitation[] } }> }> };
   '/users/{user}': { parameters: UserPath; delete: Bare<{ 204: Empty }, UserPath> };
   '/users/{user}/reactivation': { parameters: UserPath; post: Bare<{ 204: Empty }, UserPath> };
-  '/users/invitations': { parameters: NoParams; post: Send<InviteUserRequest, { 201: Json<{ data: { invitation_id: string } }> }> };
+  '/users/invitations': { parameters: NoParams; post: Send<InviteUserRequest, { 201: Json<{ data: SentInvitation }> }> };
   '/users/invitations/{invitation}': { parameters: InvitationPath; delete: Bare<{ 204: Empty }, InvitationPath> };
-  '/users/invitations/{invitation}/resend': { parameters: InvitationPath; post: Bare<{ 201: Json<{ data: { invitation_id: string } }> }, InvitationPath> };
+  '/users/invitations/{invitation}/resend': { parameters: InvitationPath; post: Bare<{ 201: Json<{ data: SentInvitation }> }, InvitationPath> };
   '/users/{user}/permissions': {
     parameters: UserPath;
     get: Get<{ 200: Json<{ data: UserPermissions }> }, UserPath>;

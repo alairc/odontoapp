@@ -19,8 +19,8 @@ final readonly class ResendInvitationController
 
     public function __invoke(string $invitation): JsonResponse
     {
-        $invitationId = $this->resendInvitation->handle($this->actor->get(), new Uuid($invitation));
+        $sent = $this->resendInvitation->handle($this->actor->get(), new Uuid($invitation));
 
-        return new JsonResponse(['data' => ['invitation_id' => $invitationId->value]], 201);
+        return new JsonResponse(['data' => ['invitation_id' => $sent->invitationId->value, 'emailed' => $sent->emailed]], 201);
     }
 }

@@ -57,14 +57,14 @@ final readonly class CreateAccount
         $planFailure = $this->startSubscription($clinicId, $plan, $operator, $ip);
 
         try {
-            $this->members->inviteTitular($clinicId, $titular);
+            $emailed = $this->members->inviteTitular($clinicId, $titular);
         } catch (DomainException $failure) {
             return new CreatedAccount($clinicId, $failure, $planFailure);
         }
 
         $this->audit->record('backoffice.titular_invited', $operator, $ip, $clinicId);
 
-        return new CreatedAccount($clinicId, planFailure: $planFailure);
+        return new CreatedAccount($clinicId, planFailure: $planFailure, emailed: $emailed);
     }
 
     /** The plan was deactivated since the check: the account stays "sem plano", and the operator picks another. */

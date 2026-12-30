@@ -6,5 +6,6 @@ namespace OdontoApp\ClinicalRecords\Application\Anamnesis\Port;
 
 interface AnamnesisLinkMailer
 {
-    public function send(AnamnesisLinkLetter $letter): void;
+    /** @return bool false when the e-mail did not go out; the link stays valid (RN-NOT-006) */
+    public function send(AnamnesisLinkLetter $letter): bool;
 }

@@ -50,7 +50,7 @@ use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelSessionAuthenticator;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\SessionCurrentActor;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailInvitationMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailPasswordResetMailer;
-use OdontoApp\IdentityAccess\Infrastructure\Mail\MailTitularChangeMailer;
+use OdontoApp\IdentityAccess\Infrastructure\Mail\NoticeTitularChangeMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresClinicProfessionals;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresCredentialDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationLocator;
@@ -70,6 +70,7 @@ use OdontoApp\Receivables\Contracts\Permissions as ReceivablesPermissions;
 use OdontoApp\Reporting\Contracts\Permissions as ReportingPermissions;
 use OdontoApp\Scheduling\Contracts\Permissions as SchedulingPermissions;
 use OdontoApp\Shared\Domain\Time\Clock;
+use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
 use OdontoApp\TreatmentPlans\Contracts\Permissions as TreatmentPlansPermissions;
 
 /**
@@ -104,7 +105,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         Authorizer::class => PermissionAuthorizer::class,
         // The use cases behind it take the operator of each request.
         AccountMembers::class => PostgresAccountMembers::class,
-        TitularChangeMailer::class => MailTitularChangeMailer::class,
+        TitularChangeMailer::class => NoticeTitularChangeMailer::class,
     ];
 
     public function register(): void
@@ -138,12 +139,12 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(PasswordResetMailer::class, static fn (Application $app): MailPasswordResetMailer => new MailPasswordResetMailer(
-            $app->make('mailer'),
+            $app->make(PlainTextMail::class),
             (string) $app->make('config')->get('app.url'),
         ));
 
         $this->app->bind(InvitationMailer::class, static fn (Application $app): MailInvitationMailer => new MailInvitationMailer(
-            $app->make('mailer'),
+            $app->make(PlainTextMail::class),
             (string) $app->make('config')->get('app.url'),
         ));
     }

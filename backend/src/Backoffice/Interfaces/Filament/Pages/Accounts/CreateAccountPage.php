@@ -77,12 +77,12 @@ final class CreateAccountPage extends Page
             return;
         }
 
-        if ($created->invitationFailure === null) {
+        if ($created->invitationFailure === null && $created->emailed) {
             Notification::make()->title('Conta criada. O convite foi enviado ao titular.')->success()->send();
         } else {
             Notification::make()
                 ->title('Conta criada, mas o convite do titular não foi enviado.')
-                ->body("{$created->invitationFailure->getMessage()} Use \"Reenviar convite\" na conta.")
+                ->body(trim("{$created->invitationFailure?->getMessage()} Use \"Reenviar convite\" na conta."))
                 ->warning()
                 ->persistent()
                 ->send();

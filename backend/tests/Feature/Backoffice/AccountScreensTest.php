@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Field;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use OdontoApp\Backoffice\Application\Accounts\ListAccounts;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountForm;
@@ -12,6 +16,7 @@ use OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts\AccountPage;
 use OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts\AccountsPage;
 use OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts\CreateAccountPage;
 use OdontoApp\Backoffice\Interfaces\Http\Middleware\GuardBackofficeHost;
+use OdontoApp\Clinics\Contracts\Accounts\ContractorData;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\Time\FrozenClock;
 use Tests\Support\Backoffice\AccountInput;
@@ -57,6 +62,20 @@ beforeEach(function (): void {
         'same_address' => true,
         'titular' => ['name' => 'Maria Teles', 'email' => IdentityInput::TITULAR_EMAIL, 'kind' => 'professional', 'agenda_color' => 'blue', 'cro_number' => '12345', 'cro_state' => 'SP'],
     ];
+    // Every section heading and text of the page, in the order of the screen.
+    $this->texts = static fn (Testable $page): array => array_values(array_filter(array_map(
+        static fn (object $component): ?string => match (true) {
+            $component instanceof Section => '# '.$component->getHeading(),
+            $component instanceof Text => (string) $component->getContent(),
+            default => null,
+        },
+        $page->instance()->getSchema('content')->getFlatComponents(),
+    ), is_string(...)));
+    // The label of every visible field of a schema, by its state path.
+    $this->labels = static fn (Testable $page, string $schema): array => array_map(
+        static fn (Field $field): string => (string) $field->getLabel(),
+        $page->instance()->getSchema($schema)->getFlatFields(),
+    );
 });
 
 test('RN-BKO-020: the operator creates an account on the screen; a blank invoice e-mail is the titular\'s', function (): void {
@@ -79,6 +98,193 @@ test('RN-BKO-020: the operator creates an account on the screen; a blank invoice
         ->assertSee('Endereço comercial: Rua das Acácias, 100, Sala 2')
         ->assertActionVisible('resendInvitation')
         ->assertActionHidden('changeTitular');
+});
+
+test('RN-BKO-021: the page of a company shows its registration, its titular and its users', function (): void {
+    $clinic = AccountInput::create(profile: AccountInput::profile([
+        'commercialAddress' => ClinicInput::address(['street' => 'Avenida Central', 'number' => '2000', 'complement' => null]),
+    ]));
+    OnBackofficeRole::enter();
+
+    $page = Livewire::test(AccountPage::class, ['clinicId' => $clinic->value]);
+
+    expect(($this->texts)($page))->toBe([
+        '# Contratante',
+        'Tipo: Pessoa jurídica (CNPJ)',
+        'CPF/CNPJ: 11.222.333/0001-81',
+        'Razão social: Clínica Sorriso Exemplo Ltda.',
+        'Inscrição municipal: 1.234.567-8',
+        '# Perfil',
+        'Telefone comercial: 1134567890',
+        'E-mail para nota fiscal: financeiro@sorriso.example',
+        'Fuso horário: Brasília (America/Sao_Paulo)',
+        'Cadastro: 13/12/2026 07:00',
+        'Endereço fiscal: Rua das Acácias, 100, Sala 2 · Jardim Exemplo · São Paulo/SP · CEP 01310100',
+        'Endereço comercial: Avenida Central, 2000 · Jardim Exemplo · São Paulo/SP · CEP 01310100',
+        '# Titular',
+        'Situação: Convite enviado',
+        'Maria Teles · '.IdentityInput::TITULAR_EMAIL,
+        'Convite válido até 16/12/2026 07:00',
+        '# Usuários (0)',
+        'Nenhum usuário ainda.',
+    ])->and($page->instance()->getBreadcrumbs())->toBe([AccountsPage::getUrl() => 'Contas', 0 => 'Clínica Sorriso']);
+});
+
+test('RN-BKO-021: the page of a person shows the CPF, the dash of what is missing and who is the titular', function (): void {
+    $clinic = AccountInput::create(AccountInput::contractor(['type' => 'individual', 'legalName' => 'Maria Teles', 'document' => ClinicInput::CPF, 'municipalRegistration' => null]));
+    $maria = IdentityInput::accept($this->invitations->last()->token);
+    IdentityInput::professionalOf($clinic, $maria);
+    OnBackofficeRole::enter();
+
+    $texts = ($this->texts)(Livewire::test(AccountPage::class, ['clinicId' => $clinic->value]));
+
+    expect(array_slice($texts, 0, 5))->toBe([
+        '# Contratante',
+        'Tipo: Pessoa física (CPF)',
+        'CPF/CNPJ: 529.982.247-25',
+        'Nome completo: Maria Teles',
+        'Inscrição municipal: —',
+    ])->and(array_slice($texts, array_search('# Titular', $texts, true), 4))->toBe([
+        '# Titular',
+        'Situação: Ativo',
+        'Maria Teles · '.IdentityInput::TITULAR_EMAIL,
+        '# Usuários (2)',
+    ])->and(array_slice($texts, -2))->toEqualCanonicalizing([
+        'Maria Teles · '.IdentityInput::TITULAR_EMAIL.' · Profissional · titular',
+        'Rui Almeida · rui.dentista@sorriso.example · Profissional',
+    ]);
+});
+
+test('RN-BKO-022: the modals open filled with the data of the account', function (): void {
+    $clinic = AccountInput::create();
+    OnBackofficeRole::enter();
+    $page = static fn (): Testable => Livewire::test(AccountPage::class, ['clinicId' => $clinic->value]);
+
+    $page()->mountAction('editProfile')->assertActionDataSet([
+        'trade_name' => 'Clínica Sorriso',
+        'invoice_email' => 'financeiro@sorriso.example',
+        'time_zone' => 'America/Sao_Paulo',
+        'same_address' => true,
+    ])->callMountedAction()->assertHasNoErrors()->assertNotified('Dados salvos.');
+
+    $page()->mountAction('changeContractor')->assertActionDataSet([
+        'contractor_type' => 'company',
+        'legal_name' => 'Clínica Sorriso Exemplo Ltda.',
+        'municipal_registration' => '1.234.567-8',
+    ])->assertMountedActionModalSee('Fica na auditoria. Até 500 caracteres.');
+});
+
+test('RN-BKO-020: the new account starts as a company in Brasília time, with one address and a professional titular', function (): void {
+    OnBackofficeRole::enter();
+
+    $page = Livewire::test(CreateAccountPage::class)
+        ->assertSchemaStateSet(['contractor_type' => 'company', 'time_zone' => 'America/Sao_Paulo', 'same_address' => true, 'titular.kind' => 'professional'], 'form')
+        ->assertSee('Criar conta')
+        ->assertSee('Cancelar');
+
+    expect(array_values(($this->labels)($page, 'form')))->toBe([
+        'Tipo', 'CNPJ', 'Razão social', 'Inscrição municipal',
+        'Nome fantasia', 'Telefone comercial', 'E-mail para nota fiscal', 'Fuso horário',
+        'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF',
+        'Igual ao endereço fiscal',
+        'Nome', 'E-mail', 'Tipo', 'Cor da agenda', 'Número do CRO', 'UF do CRO',
+    ]);
+
+    // A person, another commercial address, a titular who does not attend.
+    $page->fillForm(['contractor_type' => 'individual', 'same_address' => false, 'titular' => ['kind' => 'collaborator']]);
+
+    expect(array_values(($this->labels)($page, 'form')))->toBe([
+        'Tipo', 'CPF', 'Nome completo', 'Inscrição municipal',
+        'Nome fantasia', 'Telefone comercial', 'E-mail para nota fiscal', 'Fuso horário',
+        'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF',
+        'Igual ao endereço fiscal',
+        'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF',
+        'Nome', 'E-mail', 'Tipo',
+    ]);
+});
+
+test('RN-BKO-020: a blank invoice e-mail is the titular\'s and the operator is told the invitation went out', function (): void {
+    OnBackofficeRole::enter();
+
+    Livewire::test(CreateAccountPage::class)
+        ->fillForm([...$this->form, 'invoice_email' => '   '])
+        ->call('create')
+        ->assertHasNoErrors()
+        ->assertNotified('Conta criada. O convite foi enviado ao titular.');
+
+    $clinicId = app(ListAccounts::class)->handle('', 1)->items[0]->clinicId;
+
+    Livewire::test(AccountPage::class, ['clinicId' => $clinicId])->assertSee('E-mail para nota fiscal: '.IdentityInput::TITULAR_EMAIL);
+});
+
+test('RN-GER-008: with one address the errors of the commercial address show under the fiscal one', function (): void {
+    $address = static fn (string $from, string $to): array => [
+        $from => "form.{$to}.cep",
+        "{$from}.cep" => "form.{$to}.cep",
+        "{$from}.street" => "form.{$to}.street",
+        "{$from}.number" => "form.{$to}.number",
+        "{$from}.complement" => "form.{$to}.complement",
+        "{$from}.district" => "form.{$to}.district",
+        "{$from}.city" => "form.{$to}.city",
+        "{$from}.state" => "form.{$to}.state",
+    ];
+    $account = [
+        'contractor_type' => 'form.contractor_type',
+        'legal_name' => 'form.legal_name',
+        'document' => 'form.document',
+        'municipal_registration' => 'form.municipal_registration',
+        'trade_name' => 'form.trade_name',
+        'commercial_phone' => 'form.commercial_phone',
+        'invoice_email' => 'form.invoice_email',
+        'time_zone' => 'form.time_zone',
+    ];
+    $titular = static fn (string $path): array => [
+        'name' => "{$path}.name",
+        'email' => "{$path}.email",
+        'kind' => "{$path}.kind",
+        'agenda_color' => "{$path}.agenda_color",
+        'cro_number' => "{$path}.cro_number",
+        'cro_state' => "{$path}.cro_state",
+    ];
+
+    expect(AccountForm::errorFields('form'))->toBe([
+        ...$account, ...$address('fiscal_address', 'fiscal_address'), ...$address('commercial_address', 'commercial_address'), ...$titular('form.titular'),
+    ])->and(AccountForm::errorFields('form', true, ''))->toBe([
+        ...$account, ...$address('fiscal_address', 'fiscal_address'), ...$address('commercial_address', 'fiscal_address'), ...$titular('form'),
+    ]);
+});
+
+test('RN-BKO-022: the form of an account goes to the modules trimmed, blank as absent, and comes back the same', function (): void {
+    $contractor = AccountInput::contractor();
+    $profile = AccountInput::profile(['commercialAddress' => ClinicInput::address(['number' => '200'])]);
+    $filled = AccountForm::fill($contractor, $profile);
+
+    expect(AccountForm::contractor($filled))->toEqual($contractor)
+        ->and(AccountForm::profile($filled))->toEqual($profile)
+        ->and($filled['same_address'])->toBeFalse()
+        ->and(AccountForm::fill($contractor, AccountInput::profile())['same_address'])->toBeTrue()
+        ->and(AccountForm::contractor(['document' => ['a', 'list'], 'municipal_registration' => '  ']))->toEqual(new ContractorData('', '', '', null))
+        ->and(AccountForm::contractor(['municipal_registration' => ' 123 '])->municipalRegistration)->toBe('123');
+
+    unset($filled['same_address']);
+    expect(AccountForm::profile($filled)->commercialAddress['number'])->toBe('200');
+});
+
+test('RN-BKO-021: a row of the list shows the titular, how many users and the day of the registration', function (): void {
+    $clinic = AccountInput::create();
+    OnBackofficeRole::enter();
+    $list = Livewire::test(AccountsPage::class);
+
+    foreach (['titular' => 'Maria Teles', 'titular_state' => 'invited', 'users_count' => 0, 'registered_at' => '13/12/2026'] as $column => $value) {
+        $list->assertTableColumnStateSet($column, $value, $clinic->value);
+    }
+});
+
+test('RN-BKO-021: a document out of the size of its type shows as it is', function (): void {
+    expect(AccountView::document('individual', '529'))->toBe('529')
+        ->and(AccountView::document('company', '52998224725'))->toBe('52998224725')
+        ->and(AccountView::document('company', '12ABC34501DE35'))->toBe('12.ABC.345/01DE-35')
+        ->and(AccountView::contractorType('other'))->toBe('other');
 });
 
 test('RN-GER-008: the screen shows every broken field at once, each under its field', function (): void {

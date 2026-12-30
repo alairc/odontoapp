@@ -201,6 +201,19 @@ test('RN-IAM-035: requests are limited per IP, whatever the e-mail', function ()
     expect($this->resets->letters)->toHaveCount(1);
 });
 
+test('RN-IAM-035: the limit of one IP does not stop the same e-mail at another IP', function (): void {
+    $from = fn (string $ip): TestResponse => $this->withServerVariables(['REMOTE_ADDR' => $ip])
+        ->postJson('/api/v1/auth/password/forgot', ['email' => IdentityInput::TITULAR_EMAIL]);
+
+    foreach (range(1, 5) as $_) {
+        $from('198.51.100.7')->assertStatus(202);
+    }
+
+    $from('198.51.100.7')->assertStatus(429);
+    $from('198.51.100.8')->assertStatus(202);
+    expect($this->resets->letters)->toHaveCount(6);
+});
+
 test('RN-IAM-035: an account that is not active still gets the link; login stays blocked', function (): void {
     FixedAccountStatus::bind(AccountStatus::Suspended);
 

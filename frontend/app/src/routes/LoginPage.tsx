@@ -68,6 +68,7 @@ export function LoginPage() {
   };
 
   const login = useMutation({
+    meta: { login: true },
     mutationFn: async (credentials: Credentials) => {
       await api.prepareSession();
       const send = (captcha?: LoginRequest['captcha']) => api.POST('/auth/login', { body: captcha ? { ...credentials, captcha } : credentials });

@@ -941,6 +941,70 @@ export interface PlanUsage {
   exam_storage: { used_bytes: number; limit_bytes: number | null; near_limit: boolean };
 }
 
+/** GET subscription/status (RN-ASS-062): the financial part only for whoever sees the invoices, the trial only for the titular. */
+export interface SubscriptionStatus {
+  status: 'trial' | 'active' | 'delinquent' | 'suspended';
+  trial: { ends_on: string; days_left: number } | null;
+  overdue: { due_on: string; days_overdue: number; regularize_by: string } | null;
+  sees_invoices: boolean;
+  payment_instructions: string | null;
+  support_email: string | null;
+}
+
+export type BillingPeriod = 'monthly' | 'yearly';
+
+/** GET subscription (RN-ASS-072), for the titular only; null without a plan. */
+export interface ClinicSubscription {
+  plan_id: string;
+  plan_name: string;
+  /** The price of the next invoice. */
+  price_cents: number;
+  billing_period: BillingPeriod;
+  /** Already announced, for the invoices issued from that day (RN-ASS-005). */
+  new_price: { price_cents: number; from: string } | null;
+  next_invoice_on: string;
+}
+
+/** GET subscription/invoices (RN-ASS-057, RN-ASS-062), the newest first. */
+export interface ClinicInvoice {
+  invoice_id: string;
+  number: number;
+  plan_name: string;
+  period_starts_on: string;
+  period_ends_on: string;
+  amount_cents: number;
+  issued_on: string;
+  due_on: string;
+  state: 'open' | 'in_grace' | 'delinquent' | 'paid' | 'cancelled';
+  days_overdue: number;
+  paid_on: string | null;
+  fiscal_note: { number: string; issued_on: string; files: ('pdf' | 'xml')[] } | null;
+}
+
+/** GET subscription/plan-changes (RN-ASS-070), the newest first. */
+export interface PlanChange {
+  request_id: string;
+  plan_id: string;
+  plan_name: string;
+  price_cents: number;
+  billing_period: BillingPeriod;
+  status: 'open' | 'confirmed' | 'rejected' | 'replaced';
+  requested_at: string;
+  decided_at: string | null;
+}
+
+/** GET public/plans (RN-ASS-003): the plans anyone may hire, the cheapest first. A null limit is unlimited. */
+export interface SitePlan {
+  plan_id: string;
+  name: string;
+  description: string;
+  price_cents: number;
+  billing_period: BillingPeriod;
+  max_professionals: number | null;
+  max_users: number | null;
+  max_exam_storage_gb: number | null;
+}
+
 /** GET removed-professional-appointments (RN-AGE-047, T-187). */
 export interface RemovedProfessionalAppointments {
   professional_id: string;
@@ -1422,6 +1486,7 @@ type ReportParams = QueryParams<ReportFilters>;
 /** The file of a report: the PDF, or the CSV with the same shape of answer. */
 type ReportFileParams = QueryParams<ReportFilters & { format: ReportFormat; orientation?: PageOrientation }>;
 type SavedFilterPath = PathParams<{ filter: string }>;
+type FiscalNotePath = PathParams<{ invoice: string; kind: 'pdf' | 'xml' }>;
 type FilePath = PathParams<{ file: string }>;
 type ProcedureGroupPath = PathParams<{ group: string }>;
 type ProcedurePath = PathParams<{ procedure: string }>;
@@ -1671,6 +1736,16 @@ export interface ApiPaths {
   '/exam-files/{file}': { parameters: FilePath; delete: Bare<{ 200: Json<{ data: ExamRequest }> }, FilePath> };
   '/exam-storage': { parameters: NoParams; get: Get<{ 200: Json<{ data: ExamStorage }> }> };
   '/subscription/usage': { parameters: NoParams; get: Get<{ 200: Json<{ data: PlanUsage }> }> };
+  '/subscription': { parameters: NoParams; get: Get<{ 200: Json<{ data: ClinicSubscription | null }> }> };
+  '/subscription/status': { parameters: NoParams; get: Get<{ 200: Json<{ data: SubscriptionStatus }> }> };
+  '/subscription/invoices': { parameters: NoParams; get: Get<{ 200: Json<{ data: ClinicInvoice[] }> }> };
+  '/subscription/invoices/{invoice}/fiscal-note/{kind}/link': { parameters: FiscalNotePath; get: Get<{ 200: Json<{ data: FileLink }> }, FiscalNotePath> };
+  '/subscription/plan-changes': {
+    parameters: NoParams;
+    get: Get<{ 200: Json<{ data: PlanChange[] }> }>;
+    post: Send<{ plan_id: string }, { 201: Json<{ data: { request_id: string } }> }>;
+  };
+  '/public/plans': { parameters: NoParams; get: Get<{ 200: Json<{ data: SitePlan[]; meta: { terms_version: string; privacy_version: string } }> }> };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
   '/patients/{patient}/anamnesis': {
     parameters: PatientPath;

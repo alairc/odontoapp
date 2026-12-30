@@ -199,6 +199,7 @@
 | D-090 | 2026-12-27 | Painel e relatórios: números lidos por contrato do módulo dono, sem projeção (ADR-0018); financeiro da clínica com `reports.financial`, e Profissional sem a chave vê só os próprios números; aniversariantes com todos os pacientes ativos; na v1 só um relatório novo, recebimentos por período; recebido = pagamentos não estornados, com as devoluções à parte; painel com vencimentos em 7 dias e comparação com o mês anterior (P-15); CPF mascarado nos inadimplentes e fora dos demais; limites do PDF e do CSV; auditoria sem nome de paciente; regras dos filtros salvos; etapas R-1 a R-7, depois da TP-7 | PRD-007 (RN-REL-001 a 005, 010 a 012, 020 a 026), PRD-001 §2.3, ADR-0018, `docs/progresso/p-6.md` |
 | D-091 | 2026-12-27 | Lista de planos: o período de vencimento traz só os planos com parcela em aberto (não paga ou paga em parte) que vence nele, como no protótipo PlanosLista | PRD-006 (RN-FIN-023); completa a D-052 |
 | D-092 | 2026-12-28 | `make ci` com mutação só do que mudou desde o último verde, também no fim de fase e na PR; GitHub sem mutação (`make ci-tests`); mutação completa (`make ci-full`) só a pedido, sem travar entrega; mínimo de 80% mantido | ADR-0019, `Makefile`; substitui a D-089 no que ela dizia da mutação completa e do `ci-changed` |
+| D-093 | 2026-12-30 | Notificações: a base de e-mails abre a fase de assinaturas, sem fase própria; e-mail sem segredo é registrado e tem até 5 tentativas em 6 h, com chave única e 180 dias de guarda, sem o texto; e-mail com link secreto sai na hora e, se falhar, a ação vale e a tela avisa; textos fixos; nenhuma permissão nova; lembrete continua manual (D-048), com botão que abre o WhatsApp com o texto pronto | PRD-010, ADR-0012, RN-AGE-031, RN-IAM-010, RN-IAM-035, RN-PRO-018, `docs/progresso/p-7.md` |
 
 ## Versões fixadas
 
@@ -591,7 +592,7 @@ Decisões pequenas, tomadas durante a implementação, sem mudar ADR.
 - [x] Plano de correções e testes (falha → RN → teste Pest)
 - [x] Respostas às questões críticas e revisão dos PRDs (as restantes ficam para o desenvolvimento, D-024)
 - [x] PRD de `Subscriptions` (PRD-009)
-- [ ] PRD de `Notifications`
+- [x] PRD de `Notifications` (PRD-010, D-093)
 
 ### Fase 1 — Fundação técnica
 - [x] ADR-0001 a ADR-0006, 0015 e 0016 detalhados e aceitos
@@ -885,3 +886,4 @@ Decididas durante o desenvolvimento, antes do módulo correspondente (D-024).
 - 2026-12-28 — PR #5 (fases 6 e 7) na `main` (`ee4458c`), depois do `make ci` completo verde em `34d5974`; `origin/main` mesclada na `feat/fase-5-prontuario` (janela A), sem mudança de arquivo. Próximo passo: R-7, que fecha a fase 8.
 - 2026-12-29 — R-7 integrada (janela A) e fase 8 fechada: 5 testes E2E do painel e dos relatórios; T-334 (mutante coberto por testes demais não rodava nenhum); `make ci` passa a mutar só o que mudou (D-092, ADR-0019); completo verde em `864f782` (mutação 83,66%) e no formato novo em `f6fd93f`; handoff em `docs/progresso/r-7.md`.
 - 2026-12-30 — PR #6 (fase 8, RP-1, T-314, ajustes visuais e novo `make ci`) na `main` (`e3bf225`), com `make ci` verde em `f6fd93f`; `origin/main` mesclada na `feat/fase-5-prontuario` (janela A, `027a78d`), sem mudança de arquivo. Próximo passo: propor ao dono do produto a próxima fase.
+- 2026-12-30 — P-7 integrada (janela B): pontos sem RN do `Notifications` decididos (D-093); ADR-0012 aceito e PRD-010 novo; etapas N-1 (base de e-mails) e N-2 (botão do WhatsApp) no quadro; só documento; handoff em `docs/progresso/p-7.md`.

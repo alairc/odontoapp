@@ -50,7 +50,7 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 | RN-PRO-015 | Cada versão da anamnese guarda o **aceite** do paciente (declaração de que as informações são verdadeiras), com data, hora e origem. Pelo link, o próprio paciente marca o aceite, obrigatório para enviar. Na clínica, quem preenche registra que o paciente declarou. Sem assinatura desenhada na v1. | Nova (D-045) |
 | RN-PRO-016 | **Link de anamnese online**: token opaco, aleatório, de **uso único**, ligado a paciente e clínica, válido por 72 horas (configuração do sistema, sem tela para a clínica na v1), que pode ser revogado. O link mostra só o primeiro nome do paciente. A página do link é uma rota pública do app, com limite de tentativas. | Corrigida (legado: JWT de 1 h com segredo fixo, reutilizável) (D-077) |
 | RN-PRO-017 | Ao enviar pelo link, a resposta é salva como nova versão (RN-PRO-012) e o link expira. Link expirado ou usado mostra "Este link expirou" sem revelar dados. | Corrigida (legado não salvava) |
-| RN-PRO-018 | O link pode ser enviado por e-mail ou copiado para WhatsApp. | Nova (legado: só abria em nova aba) |
+| RN-PRO-018 | O link pode ser enviado por e-mail ou copiado para WhatsApp. Se o e-mail não sair, o link vale e a tela pede para copiar ou abrir no WhatsApp (RN-NOT-006). | Nova (legado: só abria em nova aba) |
 
 ## 3. Exames
 

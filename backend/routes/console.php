@@ -11,3 +11,6 @@ Schedule::command('outbox:relay')->everyFiveSeconds();
 // E-mail notices: the ones due go out from the notifications queue; old records are deleted (ADR-0012).
 Schedule::job(new SendDueEmails)->everyTenSeconds();
 Schedule::command('notifications:purge')->dailyAt('06:00');
+
+// Invoices: every hour, since the day starts at different times in the time zones of the clinics (RN-ASS-050).
+Schedule::command('subscriptions:issue-invoices')->hourlyAt(5)->withoutOverlapping(30);

@@ -7,11 +7,16 @@ namespace OdontoApp\Subscriptions\Infrastructure\Persistence;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\JoinClause;
 use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\ValueObject\Money;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\Shared\Infrastructure\Persistence\Timestamp;
+use OdontoApp\Subscriptions\Domain\Plan\BillingPeriod;
+use OdontoApp\Subscriptions\Domain\Plan\PlanVersion;
 use OdontoApp\Subscriptions\Domain\Plan\SubscriptionPlan;
 use OdontoApp\Subscriptions\Domain\Plan\SubscriptionPlanRepository;
 use OdontoApp\Subscriptions\Domain\ValueObject\PlanDefinition;
+use OdontoApp\Subscriptions\Domain\ValueObject\PlanLimits;
+use OdontoApp\Subscriptions\Domain\ValueObject\PlanTerms;
 use stdClass;
 
 /** subscriptions.plans and plan_versions, on the backoffice role: odonto_app has no grant on them. */
@@ -44,6 +49,21 @@ final readonly class PostgresSubscriptionPlanRepository implements SubscriptionP
             Timestamp::parse($row->created_at),
             Timestamp::parse($row->updated_at),
             $row->version,
+        );
+    }
+
+    public function version(Uuid $planId, int $number): PlanVersion
+    {
+        $row = $this->db->connection()->table(self::VERSIONS)->where('plan_id', $planId->value)->where('number', $number)->first();
+
+        if (! $row instanceof stdClass) {
+            throw DomainException::notFound('SUBSCRIPTION_PLAN_NOT_FOUND', 'Plano não encontrado.');
+        }
+
+        return new PlanVersion(
+            $row->number,
+            new PlanTerms(Money::fromCents($row->price_cents), BillingPeriod::from($row->billing_period), new PlanLimits($row->max_professionals, $row->max_users, $row->max_exam_storage_gb)),
+            Timestamp::parse($row->created_at),
         );
     }
 

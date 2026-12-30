@@ -67,4 +67,14 @@ final class AccountView
     {
         return AccountForm::KINDS[$kind] ?? $kind;
     }
+
+    /**
+     * @param  array{cep: string, street: string, number: string, complement: ?string, district: string, city: string, state: string}  $address
+     */
+    public static function address(array $address): string
+    {
+        $complement = $address['complement'] === null || $address['complement'] === '' ? '' : ", {$address['complement']}";
+
+        return "{$address['street']}, {$address['number']}{$complement} · {$address['district']} · {$address['city']}/{$address['state']} · CEP {$address['cep']}";
+    }
 }

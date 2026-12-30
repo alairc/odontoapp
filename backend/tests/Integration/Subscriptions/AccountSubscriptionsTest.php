@@ -124,6 +124,13 @@ test('RN-ASS-025: when the plan is deactivated after the check, the account stay
 
         public function extendTrial(Uuid $clinicId, string $endsOn, string $reason): void {}
 
+        public function moveToCurrentVersion(Uuid $clinicId): void {}
+
+        public function outdated(Uuid $planId): array
+        {
+            return [];
+        }
+
         public function of(array $clinicIds): array
         {
             return $this->real->of($clinicIds);

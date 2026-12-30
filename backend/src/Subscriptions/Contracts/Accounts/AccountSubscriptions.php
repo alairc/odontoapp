@@ -39,6 +39,16 @@ interface AccountSubscriptions
     public function extendTrial(Uuid $clinicId, string $endsOn, string $reason): void;
 
     /**
+     * The account takes the current version of its plan, with the new price 30 days later (RN-ASS-005).
+     *
+     * @throws DomainException OPERATOR_REQUIRED, CLINIC_NOT_FOUND, SUBSCRIPTION_NOT_FOUND or SUBSCRIPTION_ALREADY_CURRENT
+     */
+    public function moveToCurrentVersion(Uuid $clinicId): void;
+
+    /** @return list<Uuid> the accounts still in an older version of the plan */
+    public function outdated(Uuid $planId): array;
+
+    /**
      * @param  list<Uuid>  $clinicIds
      * @return array<string, AccountSubscription> by clinic_id; an account without plan is absent
      */

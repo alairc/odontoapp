@@ -527,7 +527,7 @@ Pelo HTTP, o host do backoffice responde **404** a IP fora da lista e a rota que
 
 ### Subscriptions (PRD-009, ADR-0013)
 
-Estes códigos aparecem nas telas do backoffice, não na API (S-1).
+Quase todos aparecem só nas telas do backoffice. Os que a API devolve dizem isso na origem.
 
 | `code` | Tipo | Mensagem | Origem |
 |---|---|---|---|
@@ -546,6 +546,27 @@ Estes códigos aparecem nas telas do backoffice, não na API (S-1).
 | `TRIAL_END_INVALID` | `BusinessRule` | Informe a nova data de fim do teste. | Campo `trial_ends_on` em branco ou com data que não existe (RN-ASS-043) |
 | `TRIAL_END_NOT_LATER` | `BusinessRule` | A nova data precisa ser depois de dd/mm/aaaa. | Campo `trial_ends_on` igual ou anterior ao fim atual (RN-ASS-043) |
 | `TRIAL_ENDED` | `Conflict` | O período de teste desta conta já terminou. | Prorrogar depois do último dia, no fuso da clínica (RN-ASS-043) |
+| `INVOICE_NOT_FOUND` | `NotFound` | Fatura não encontrada. | Fatura inexistente ou de outra conta (RN-BKO-029) |
+| `INVOICE_NOT_OPEN` | `Conflict` | Só uma fatura em aberto recebe pagamento. (ou desconto, ou é cancelada) | Fatura já paga ou cancelada (RN-ASS-053, RN-ASS-054) |
+| `INVOICE_NOT_PAID` | `Conflict` | Esta fatura não tem pagamento para estornar. | Estorno sem pagamento (RN-ASS-054) |
+| `INVOICE_CANCELLED` | `Conflict` | Esta fatura foi cancelada: não recebe nota fiscal. | Nota em fatura cancelada (RN-ASS-057) |
+| `PAYMENT_DATE_INVALID` | `BusinessRule` | Informe a data do pagamento. | Campo `paid_on` (RN-ASS-053) |
+| `PAYMENT_DATE_IN_FUTURE` | `BusinessRule` | A data do pagamento não pode ser futura. | Campo `paid_on`, no fuso da clínica (RN-ASS-053) |
+| `PAYMENT_METHOD_REQUIRED` | `BusinessRule` | Escolha a forma de pagamento. | Campo `method` (RN-ASS-053) |
+| `PAYMENT_AMOUNT_INVALID` | `BusinessRule` | Informe o valor recebido em reais, por exemplo 199,90. | Campo `amount` em branco, zero ou ilegível (RN-ASS-053) |
+| `PAYMENT_AMOUNT_MISMATCH` | `BusinessRule` | O valor recebido precisa ser igual ao da fatura. Se o combinado foi menor, conceda antes o desconto. | Campo `amount` (RN-ASS-053) |
+| `DISCOUNT_INVALID` | `BusinessRule` | Informe o desconto em reais, por exemplo 50,00. | Campo `discount` (RN-ASS-054) |
+| `DISCOUNT_TOO_HIGH` | `BusinessRule` | O desconto precisa ser menor que o preço. Para isentar, cancele a fatura. | Campo `discount` (RN-ASS-054) |
+| `FISCAL_NOTE_DATE_INVALID` | `BusinessRule` | Informe a data da nota. | Campo `issued_on` (RN-ASS-057) |
+| `FISCAL_NOTE_DATE_IN_FUTURE` | `BusinessRule` | A data da nota não pode ser futura. | Campo `issued_on` (RN-ASS-057) |
+| `FISCAL_FILE_TOO_LARGE` | `BusinessRule` | O arquivo pode ter no máximo 5 MB. | Campos `pdf` e `xml` (RN-ASS-057) |
+| `FISCAL_FILE_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie um arquivo PDF. / Envie um arquivo XML. | Campos `pdf` e `xml`, pelo conteúdo (RN-ASS-057) |
+| `FISCAL_NOTE_NOT_FOUND` | `NotFound` | Nota fiscal não encontrada. | API: fatura de outra conta, sem nota ou sem o arquivo pedido (RN-ASS-057) |
+| `FISCAL_NOTE_LINK_INVALID` | `NotAllowed` | O link da nota expirou ou não é válido. Baixe a nota de novo. | API: link de download vencido ou alterado (RN-ASS-057) |
+| `PAYMENT_INSTRUCTIONS_REQUIRED` | `BusinessRule` | Escreva as instruções de pagamento. | Campo `instructions` (RN-ASS-052) |
+| `PAYMENT_INSTRUCTIONS_TOO_LONG` | `BusinessRule` | Use no máximo 2.000 caracteres. | Campo `instructions` (RN-ASS-052) |
+| `SUBSCRIPTION_ALREADY_CURRENT` | `Conflict` | Esta conta já está na versão atual do plano. | Passar de versão de novo (RN-ASS-005) |
+| `ACCOUNTS_REQUIRED` | `BusinessRule` | Escolha ao menos uma conta. | Campo `accounts` em "Passar contas para a versão atual" (RN-ASS-005) |
 
 ### Borda HTTP
 

@@ -261,3 +261,10 @@ RN-ASS-012 o titular vê o uso de cada limite, com aviso acima de 80%
 RN-ASS-025 conta criada no backoffice exige plano; a antiga aparece sem plano
 RN-ASS-040 60 dias de teste contados da aprovação, no fuso da clínica
 RN-ASS-043 prorrogar o teste, com motivo
+RN-ASS-050 fatura automática por ciclo, no fuso da clínica; conta bloqueada não gera
+RN-ASS-051 a fatura copia plano, preço e dados fiscais do dia da emissão
+RN-ASS-052 e-mail da fatura ao titular, com as instruções de pagamento
+RN-ASS-053 pagamento do valor inteiro da fatura
+RN-ASS-054 desconto, cancelamento e estorno, com motivo; nada é apagado
+RN-ASS-056 uma fatura por ciclo, mesmo rodando a rotina de novo
+RN-ASS-057 nota fiscal com PDF e XML até 5 MB, baixada pelo titular

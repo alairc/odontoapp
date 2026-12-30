@@ -23,8 +23,16 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
 
     public function get(): Subscription
     {
-        $row = $this->db->connection()->table(self::TABLE)->first();
+        return self::restore($this->db->connection()->table(self::TABLE)->first());
+    }
 
+    public function getForUpdate(): Subscription
+    {
+        return self::restore($this->db->connection()->table(self::TABLE)->lockForUpdate()->first());
+    }
+
+    private static function restore(?object $row): Subscription
+    {
         if (! $row instanceof stdClass) {
             throw DomainException::notFound('SUBSCRIPTION_NOT_FOUND', 'Esta conta ainda não tem plano.');
         }
@@ -36,6 +44,9 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
             $row->plan_version,
             TrialPeriod::endingOn(Timestamp::parse($row->trial_ends_on)),
             Timestamp::parse($row->first_cycle_on),
+            Timestamp::parse($row->next_cycle_on),
+            $row->billed_plan_version,
+            Timestamp::parseNullable($row->new_price_from),
             Timestamp::parse($row->created_at),
             Timestamp::parse($row->updated_at),
             $row->version,
@@ -48,6 +59,10 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
         $row = [
             'trial_ends_on' => $subscription->trial()->endsOn->format('Y-m-d'),
             'first_cycle_on' => $subscription->firstCycleOn()->format('Y-m-d'),
+            'plan_version' => $subscription->planVersion(),
+            'next_cycle_on' => $subscription->nextCycleOn()->format('Y-m-d'),
+            'billed_plan_version' => $subscription->billedVersion(),
+            'new_price_from' => $subscription->newPriceFrom()?->format('Y-m-d'),
             'version' => $subscription->version() + 1,
             'updated_at' => Timestamp::of($subscription->updatedAt()),
         ];
@@ -59,7 +74,6 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
                     'subscription_id' => $subscription->id()->value,
                     'clinic_id' => $subscription->clinicId()->value,
                     'plan_id' => $subscription->planId()->value,
-                    'plan_version' => $subscription->planVersion(),
                     'created_at' => Timestamp::of($subscription->createdAt()),
                 ]);
             } catch (UniqueConstraintViolationException) {

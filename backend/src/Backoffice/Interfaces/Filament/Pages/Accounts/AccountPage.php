@@ -25,6 +25,7 @@ use OdontoApp\Backoffice\Application\Accounts\UpdateAccountProfile;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountForm;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountView;
 use OdontoApp\Backoffice\Interfaces\Filament\Concerns\ConfirmsStepUp;
+use OdontoApp\Backoffice\Interfaces\Filament\Pages\Invoices\InvoicesPage;
 use OdontoApp\Backoffice\Interfaces\Filament\Plans\PlanSelect;
 use OdontoApp\Backoffice\Interfaces\Filament\Plans\PlanView;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMember;
@@ -79,6 +80,7 @@ final class AccountPage extends Page
             $this->changeTitularAction(),
             $this->definePlanAction(),
             $this->extendTrialAction(),
+            Action::make('invoices')->label('Ver faturas')->color('gray')->url(fn (): string => InvoicesPage::getUrl(['conta' => $this->clinicId])),
         ];
     }
 
@@ -101,8 +103,8 @@ final class AccountPage extends Page
                 Text::make('E-mail para nota fiscal: '.$profile->invoiceEmail),
                 Text::make('Fuso horário: '.(AccountForm::TIME_ZONES[$profile->timeZone ?? ''] ?? (string) $profile->timeZone)),
                 Text::make('Cadastro: '.AccountView::dateTime($account->registeredAt)),
-                Text::make('Endereço fiscal: '.self::address($profile->fiscalAddress))->columnSpanFull(),
-                Text::make('Endereço comercial: '.self::address($profile->commercialAddress))->columnSpanFull(),
+                Text::make('Endereço fiscal: '.AccountView::address($profile->fiscalAddress))->columnSpanFull(),
+                Text::make('Endereço comercial: '.AccountView::address($profile->commercialAddress))->columnSpanFull(),
             ]),
             Section::make('Assinatura')->columns(2)->schema($this->subscriptionTexts()),
             Section::make('Titular')->columns(2)->schema([
@@ -293,6 +295,10 @@ final class AccountPage extends Page
             Text::make(PlanView::limits($subscription->maxProfessionals, $subscription->maxUsers, $subscription->maxExamStorageGb))->columnSpanFull(),
             Text::make(($this->details()->inTrial ? 'Em teste até ' : 'Teste encerrado em ').$subscription->trialEndsOn->format('d/m/Y')),
             Text::make('Primeiro ciclo a partir de '.$subscription->firstCycleOn->format('d/m/Y')),
+            Text::make('Próxima fatura em '.$subscription->nextCycleOn->format('d/m/Y')),
+            ...($subscription->newPriceFrom === null ? [] : [
+                Text::make('Até '.$subscription->newPriceFrom->modify('-1 day')->format('d/m/Y').', as faturas saem com o preço anterior: '.PlanView::price($subscription->billedPriceCents, $subscription->billedPeriod)),
+            ]),
         ];
     }
 
@@ -348,15 +354,5 @@ final class AccountPage extends Page
             // A typed URL with a broken id: as an account that does not exist.
             throw new NotFoundHttpException;
         }
-    }
-
-    /**
-     * @param  array{cep: string, street: string, number: string, complement: ?string, district: string, city: string, state: string}  $address
-     */
-    private static function address(array $address): string
-    {
-        $complement = $address['complement'] === null || $address['complement'] === '' ? '' : ", {$address['complement']}";
-
-        return "{$address['street']}, {$address['number']}{$complement} · {$address['district']} · {$address['city']}/{$address['state']} · CEP {$address['cep']}";
     }
 }

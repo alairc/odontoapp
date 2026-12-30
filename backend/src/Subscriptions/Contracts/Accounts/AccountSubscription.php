@@ -13,6 +13,8 @@ final readonly class AccountSubscription
     /**
      * @param  int  $planVersion  the version hired; the plan may have a newer one (RN-ASS-005)
      * @param  DateTimeImmutable  $trialEndsOn  the last day, midnight UTC
+     * @param  DateTimeImmutable  $nextCycleOn  the day of the next invoice (RN-ASS-050)
+     * @param  DateTimeImmutable|null  $newPriceFrom  until this day the invoices take the billed price; null when it is the one of the version (RN-ASS-005)
      */
     public function __construct(
         public Uuid $clinicId,
@@ -27,6 +29,10 @@ final readonly class AccountSubscription
         public ?int $maxExamStorageGb,
         public DateTimeImmutable $trialEndsOn,
         public DateTimeImmutable $firstCycleOn,
+        public DateTimeImmutable $nextCycleOn,
+        public ?DateTimeImmutable $newPriceFrom,
+        public int $billedPriceCents,
+        public string $billedPeriod,
     ) {}
 
     /** @param  DateTimeImmutable  $today  in the time zone of the clinic */

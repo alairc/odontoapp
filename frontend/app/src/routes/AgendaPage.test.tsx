@@ -271,7 +271,7 @@ describe('RN-AGE-030: the details of an appointment', () => {
       const link = await screen.findByRole('link', { name: 'Lembrar pelo WhatsApp' });
       const url = new URL(link.getAttribute('href') ?? '');
       expect(url.origin + url.pathname).toBe('https://wa.me/5511987654321');
-      expect(url.searchParams.get('text')).toBe('Olá, Carlos. Lembramos da sua consulta na Clínica Sorriso Vivo em 09/12/2026, às 13:00, com Dra. Maria Teles. Podemos confirmar?');
+      expect(url.searchParams.get('text')).toBe('Olá, Carlos. Aqui é da equipe Clínica Sorriso Vivo. Lembramos da sua consulta em 09/12/2026, às 13:00, com Dra. Maria Teles. Podemos confirmar?');
       expect(link).toHaveAttribute('target', '_blank');
       await userEvent.click(link);
       expect(screen.getByRole('switch', { name: 'Lembrete feito' })).toHaveAttribute('aria-checked', 'false');

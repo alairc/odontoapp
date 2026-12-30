@@ -302,5 +302,5 @@ export function useWaitlist() {
 export function reminderText({ patientName, clinicName, professionalName, date, start }: { patientName: string; clinicName: string; professionalName: string; date: string; start: string }): string {
   const first = patientName.trim().split(/\s+/)[0] ?? patientName;
 
-  return `Olá, ${first}. Lembramos da sua consulta na ${clinicName} em ${shortDate(date)}, às ${start}, com ${professionalName}. Podemos confirmar?`;
+  return `Olá, ${first}. Aqui é da equipe ${clinicName}. Lembramos da sua consulta em ${shortDate(date)}, às ${start}, com ${professionalName}. Podemos confirmar?`;
 }

@@ -12,7 +12,7 @@
 | P-02 | Remarcar arrastando o atendimento na grade | É o gesto que a recepção espera de uma agenda moderna. A regra de conflito continua a mesma. | Nenhum |
 | P-03 | Lista de espera para encaixe | Hoje vira observação solta ("avisar se vagar horário mais cedo"). Com a lista, o sistema mostra quem quer o horário quando alguém cancela. | Nenhum. **Aprovada (D-053).** |
 | P-04 | Marca de chegada do paciente (sala de espera) | O dentista vê quem já chegou sem perguntar à recepção. | Mexe nos status da RN-AGE-030; seria uma marca, como o lembrete da D-048, e não um status novo. |
-| P-05 | Confirmação de consulta por WhatsApp ou SMS com link | É o recurso que mais reduz faltas nos sistemas do mercado. | D-048: na v1 o lembrete é só uma marca manual. Proposta para depois da v1. |
+| P-05 | Confirmação de consulta por WhatsApp ou SMS com link | É o recurso que mais reduz faltas nos sistemas do mercado. | D-048: na v1 o lembrete é só uma marca manual. Proposta para depois da v1. Primeiro passo na v1: botão que abre o WhatsApp com o texto pronto (D-093). |
 
 ## Paciente e prontuário
 

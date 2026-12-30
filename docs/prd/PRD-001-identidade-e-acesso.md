@@ -36,7 +36,7 @@ Módulos: `IdentityAccess`, `Clinics`. Sigla: `RN-IAM`.
 |---|---|---|
 | RN-IAM-001 | Cada conta (clínica) é isolada: todo acesso a dado de negócio é filtrado pela conta do usuário, na persistência e também no banco (defesa em profundidade). Recurso de outra conta responde "não encontrado". | Corrigida (S-02) |
 | RN-IAM-002 | A conta tem: tipo de contratante (PJ ou PF), razão social (PJ) ou nome completo (PF), nome fantasia, CNPJ (PJ) ou CPF (PF), inscrição municipal (obrigatória só para PJ), telefone comercial, endereço fiscal, endereço comercial, e-mail para nota (RN-ASS-026), fuso horário (padrão `America/Sao_Paulo`) e logotipo. O nome fantasia e o endereço comercial aparecem na aplicação e nos documentos aos pacientes; a cidade/UF do endereço comercial define os feriados estaduais e municipais da agenda (RN-ASS-029). | Nova (D-011, D-012, D-013) |
-| RN-IAM-003 | A conta nasce de duas formas: (a) **cadastro no site**, em que o cliente escolhe um plano de assinatura e informa os dados da clínica e do titular; (b) **criação pelo backoffice**. Nos dois casos ela fica **pendente** até ser aprovada no backoffice (PRD-009). | Nova (D-005) |
+| RN-IAM-003 | A conta nasce de duas formas: (a) **cadastro no site**, em que o cliente escolhe um plano de assinatura e informa os dados da clínica e do titular; (b) **criação pelo backoffice**. No site, o cadastro é um **pedido** pendente, e a conta só nasce quando ele é aprovado; pelo backoffice, ela já nasce aprovada (PRD-009, RN-ASS-020, 025 e 031). | Nova (D-005) + Ajustada (D-094) |
 | RN-IAM-004 | Na **aprovação** da conta são copiados os dados iniciais padrão: tabela "Particular", grupos e procedimentos, modelos de evolução, grupos de exame, modelos de receita. | Nova |
 | RN-IAM-005 | Conta **ativa** (em teste ou paga) permite login normalmente. Conta **inadimplente** permite login, mas só para a tela de inadimplência (RN-ASS-062). Conta pendente, recusada, suspensa ou encerrada não permite login: mostra a situação e como falar com o suporte, sem revelar dados. Os dados são sempre preservados. | Nova (D-008) |
 | RN-IAM-006 | Não existe usuário com acesso a mais de uma conta "por ser admin", nem login "mestre". Operadores do backoffice **não** têm login na aplicação das clínicas. | Nova (D-002) |
@@ -126,7 +126,7 @@ Toda checagem passa por um único ponto (`Authorizer::check(usuário, permissão
 - CA-IAM-003: depois que um Profissional desmarca `plans.delete_any` de uma recepcionista, a próxima tentativa dela de excluir plano de outro responsável recebe 403 com `missing_permission = plans.delete_any`, sem novo login.
 - CA-IAM-004: um Colaborador que tenta alterar permissões de outro usuário recebe `PERMISSION_MANAGEMENT_NOT_ALLOWED`.
 - CA-IAM-005: a tentativa de alterar as próprias permissões ou as do titular falha com `PERMISSION_CHANGE_NOT_ALLOWED`.
-- CA-IAM-006: em conta pendente ou suspensa, o login responde `ACCOUNT_NOT_ACTIVE` com a situação, para todos os usuários, inclusive o titular.
+- CA-IAM-006: em conta suspensa ou encerrada, o login responde `ACCOUNT_NOT_ACTIVE` com a situação, para todos os usuários, inclusive o titular.
 - CA-IAM-007: não há rota pública de registro de usuário avulso.
 - CA-IAM-008: um Profissional que tenta alterar as permissões de outro Profissional, ou mudá-lo para Colaborador, recebe `PERMISSION_MANAGEMENT_NOT_ALLOWED`; o titular consegue.
 - CA-IAM-009 (**fora da v1**, D-059): com 2FA ativo, senha certa e código errado não abrem sessão; um código de recuperação funciona uma única vez.

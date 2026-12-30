@@ -13,6 +13,7 @@ use Illuminate\Support\ServiceProvider;
 use OdontoApp\Notifications\Contracts\PlatformEmailNotices;
 use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
 use OdontoApp\Subscriptions\Application\Port\AccountStandings;
+use OdontoApp\Subscriptions\Application\Port\AccountUsageStore;
 use OdontoApp\Subscriptions\Application\Port\BillingGateway;
 use OdontoApp\Subscriptions\Application\Port\ClinicInvoices;
 use OdontoApp\Subscriptions\Application\Port\HiredPlans;
@@ -26,7 +27,9 @@ use OdontoApp\Subscriptions\Contracts\Access\AccountAccess;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountInvoices;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituations;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountUsage;
 use OdontoApp\Subscriptions\Contracts\Accounts\PlanChanges;
+use OdontoApp\Subscriptions\Contracts\Accounts\PlatformRevenue;
 use OdontoApp\Subscriptions\Contracts\Accounts\Signups;
 use OdontoApp\Subscriptions\Contracts\Accounts\SubscriptionPlans;
 use OdontoApp\Subscriptions\Contracts\Limits\ClinicLimits;
@@ -41,7 +44,9 @@ use OdontoApp\Subscriptions\Domain\Subscription\SubscriptionRepository;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountSituations;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountSubscriptions;
+use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountUsage;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresPlanChanges;
+use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresPlatformRevenue;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSignups;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSubscriptionPlans;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\StandingAccountAccess;
@@ -50,6 +55,7 @@ use OdontoApp\Subscriptions\Infrastructure\Billing\IssueInvoicesCommand;
 use OdontoApp\Subscriptions\Infrastructure\Billing\ManualBillingGateway;
 use OdontoApp\Subscriptions\Infrastructure\Billing\NoticeInvoiceMailer;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresAccountStandings;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresAccountUsageStore;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresClinicInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresHiredPlans;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresInvoiceRepository;
@@ -62,6 +68,7 @@ use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSuspensionReposit
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresTrialDocuments;
 use OdontoApp\Subscriptions\Infrastructure\Signup\ReviewSignupsCommand;
 use OdontoApp\Subscriptions\Infrastructure\Signup\SiteSignupMailer;
+use OdontoApp\Subscriptions\Infrastructure\Usage\CountUsageCommand;
 
 /** Wiring of the Subscriptions module (ADR-0001 §8, ADR-0013). */
 final class SubscriptionsServiceProvider extends ServiceProvider
@@ -90,6 +97,8 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         InvoiceMailer::class => NoticeInvoiceMailer::class,
         SignupRepository::class => PostgresSignupRepository::class,
         TrialDocuments::class => PostgresTrialDocuments::class,
+        AccountUsageStore::class => PostgresAccountUsageStore::class,
+        AccountUsage::class => PostgresAccountUsage::class,
     ];
 
     /** @var array<class-string, class-string> */
@@ -101,6 +110,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         Signups::class => PostgresSignups::class,
         AccountSituations::class => PostgresAccountSituations::class,
         PlanChanges::class => PostgresPlanChanges::class,
+        PlatformRevenue::class => PostgresPlatformRevenue::class,
     ];
 
     public function register(): void
@@ -121,7 +131,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([IssueInvoicesCommand::class, CheckAccountsCommand::class, ReviewSignupsCommand::class]);
+            $this->commands([IssueInvoicesCommand::class, CheckAccountsCommand::class, ReviewSignupsCommand::class, CountUsageCommand::class]);
         }
 
         $ip = static fn (Request $request): string => (string) $request->ip();

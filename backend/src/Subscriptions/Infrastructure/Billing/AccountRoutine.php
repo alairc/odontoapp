@@ -31,19 +31,40 @@ final readonly class AccountRoutine
      */
     public function run(callable $accounts, callable $work): int
     {
-        return $this->db->usingConnection(self::CONNECTION, function () use ($accounts, $work): int {
-            $failed = 0;
+        return $this->db->usingConnection(self::CONNECTION, fn (): int => $this->each($accounts($this->db->connection()), $work));
+    }
 
-            foreach ($accounts($this->db->connection()) as $clinicId) {
-                try {
-                    $work(new Uuid($clinicId));
-                } catch (Throwable $error) {
-                    report($error);
-                    $failed++;
-                }
+    /**
+     * For work on the data of the clinics themselves, which odonto_backoffice may
+     * not touch (ADR-0016 §7): it only tells which accounts there are, and the
+     * work runs on the role of the application.
+     *
+     * @param  callable(Connection): iterable<string>  $accounts  the clinic_ids to go through
+     * @param  callable(Uuid): void  $work
+     * @return int how many accounts failed
+     */
+    public function runAsApplication(callable $accounts, callable $work): int
+    {
+        return $this->each($this->db->usingConnection(self::CONNECTION, fn (): iterable => $accounts($this->db->connection())), $work);
+    }
+
+    /**
+     * @param  iterable<string>  $clinicIds
+     * @param  callable(Uuid): void  $work
+     */
+    private function each(iterable $clinicIds, callable $work): int
+    {
+        $failed = 0;
+
+        foreach ($clinicIds as $clinicId) {
+            try {
+                $work(new Uuid($clinicId));
+            } catch (Throwable $error) {
+                report($error);
+                $failed++;
             }
+        }
 
-            return $failed;
-        });
+        return $failed;
     }
 }

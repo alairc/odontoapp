@@ -9,8 +9,9 @@ use OdontoApp\Clinics\Contracts\Accounts\AccountRecord;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituationRecord;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscription;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountUsageRecord;
 
-/** One line of the list of accounts (RN-BKO-021): registration data, titular, number of users, plan and situation. */
+/** One line of the list of accounts (RN-BKO-021): registration data, titular, plan, situation and use. */
 final readonly class AccountListItem
 {
     public function __construct(
@@ -27,9 +28,11 @@ final readonly class AccountListItem
         /** Null: "sem plano" (RN-ASS-025). */
         public ?string $planName,
         public AccountSituationRecord $situation,
+        /** Null: created after the last daily count. */
+        public ?AccountUsageRecord $usage,
     ) {}
 
-    public static function of(AccountRecord $account, AccountTitular $titular, ?AccountSubscription $subscription, AccountSituationRecord $situation): self
+    public static function of(AccountRecord $account, AccountTitular $titular, ?AccountSubscription $subscription, AccountSituationRecord $situation, ?AccountUsageRecord $usage): self
     {
         return new self(
             $account->clinicId->value,
@@ -44,6 +47,7 @@ final readonly class AccountListItem
             $account->registeredAt,
             $subscription?->planName,
             $situation,
+            $usage,
         );
     }
 }

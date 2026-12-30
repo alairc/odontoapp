@@ -47,7 +47,7 @@ RN-BKO-015 segredo TOTP criptografado com chave fora do banco
 RN-BKO-016 ação sensível pede novo código após 15 min
 # Fase 2, entrega 5 (contas no backoffice).
 RN-BKO-020 criar conta: contratante, perfil e convite do titular
-RN-BKO-021 lista e busca de contas; reenvio do convite do titular
+RN-BKO-021 lista, busca e filtro de contas, com o uso; reenvio do convite do titular
 RN-BKO-022 edição do perfil e troca do contratante (com motivo e 2FA)
 RN-BKO-023 suspender e reativar conta, com motivo; suspender encerra as sessões
 RN-BKO-025 troca de titular entre usuários da conta, com motivo e 2FA
@@ -300,3 +300,5 @@ RN-ASS-032 recusar exige motivo interno; dados apagados em 90 dias
 RN-ASS-033 expira em 30 dias; destaque depois de 20
 RN-ASS-034 aprovação e recusa na auditoria do backoffice
 RN-ASS-041 um só período de teste por CPF ou CNPJ
+RN-BKO-027 o backoffice só lê totais, nunca dados de pacientes
+RN-BKO-030 painel do backoffice: pedidos, testes, carência, inadimplentes e receita prevista

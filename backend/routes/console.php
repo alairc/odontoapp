@@ -20,3 +20,6 @@ Schedule::command('subscriptions:review-signups')->dailyAt('06:15');
 
 // End of the trial, grace and block: only the notices; the access comes from the dates (RN-ASS-042, RN-ASS-060, RN-ASS-061).
 Schedule::command('subscriptions:check-accounts')->hourlyAt(15)->withoutOverlapping(30);
+
+// The use of each account for the backoffice, once a day, in the small hours of Brasília (RN-BKO-021).
+Schedule::command('subscriptions:count-usage')->dailyAt('06:30')->withoutOverlapping(60);

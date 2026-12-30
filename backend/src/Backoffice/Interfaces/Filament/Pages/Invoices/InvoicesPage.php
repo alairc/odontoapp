@@ -47,6 +47,10 @@ final class InvoicesPage extends Page implements HasTable
     #[Url(as: 'conta')]
     public string $clinicId = '';
 
+    /** The state the list opens with. */
+    #[Url(as: 'situacao')]
+    public string $state = '';
+
     public function mount(): void
     {
         $this->clinic();
@@ -74,7 +78,8 @@ final class InvoicesPage extends Page implements HasTable
 
                 return new LengthAwarePaginator(array_map(static fn (InvoiceRecord $invoice): array => self::row($invoice, $list), $list->invoices), $list->total, $list->perPage, $list->page);
             })
-            ->filters([SelectFilter::make('state')->label('Situação')->options(InvoiceView::STATES)])
+            ->filters([SelectFilter::make('state')->label('Situação')->options(InvoiceView::STATES)
+                ->default(isset(InvoiceView::STATES[$this->state]) ? $this->state : null)])
             ->paginated([ListInvoices::PER_PAGE])
             ->defaultPaginationPageOption(ListInvoices::PER_PAGE)
             ->columns([

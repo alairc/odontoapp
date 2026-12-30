@@ -15,6 +15,7 @@ use OdontoApp\Shared\Infrastructure\Persistence\Timestamp;
 use OdontoApp\Subscriptions\Application\DecideSignup\ApproveSignup;
 use OdontoApp\Subscriptions\Application\DecideSignup\RejectSignup;
 use OdontoApp\Subscriptions\Application\Port\TrialDocuments;
+use OdontoApp\Subscriptions\Contracts\Accounts\SignupQueue;
 use OdontoApp\Subscriptions\Contracts\Accounts\SignupRecord;
 use OdontoApp\Subscriptions\Contracts\Accounts\Signups;
 use OdontoApp\Subscriptions\Domain\Signup\DisposableEmail;
@@ -40,6 +41,14 @@ final readonly class PostgresSignups implements Signups
     public function pending(): array
     {
         return array_values(array_map($this->record(...), $this->rows()->orderBy('s.confirmed_at')->orderBy('s.signup_id')->get()->all()));
+    }
+
+    public function queue(): SignupQueue
+    {
+        $pending = $this->db->connection()->table(PostgresSignupRepository::TABLE)->where('status', SignupStatus::Pending->value);
+        $late = $this->clock->now()->modify('-'.(SignupRecord::DAYS_ON_TIME + 1).' days');
+
+        return new SignupQueue((clone $pending)->count(), $pending->where('confirmed_at', '<=', Timestamp::of($late))->count());
     }
 
     public function findPending(Uuid $signupId): ?SignupRecord

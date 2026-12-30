@@ -20,6 +20,9 @@ final readonly class SignupRecord
 
     public const string PLAN_INACTIVE = 'plan_inactive';
 
+    /** RN-ASS-033: more full days than these waiting stands out. */
+    public const int DAYS_ON_TIME = 20;
+
     /**
      * @param  string  $contractorType  company or individual
      * @param  array{cep: string, street: string, number: string, complement: ?string, district: string, city: string, state: string}  $fiscalAddress
@@ -57,6 +60,6 @@ final readonly class SignupRecord
     /** RN-ASS-033: more than 20 days waiting. */
     public function isLate(): bool
     {
-        return $this->daysPending > 20;
+        return $this->daysPending > self::DAYS_ON_TIME;
     }
 }

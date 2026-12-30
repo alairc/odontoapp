@@ -15,6 +15,7 @@ use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituations;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountUsage;
 
 /** One account, with its titular, users, plan and situation (RN-BKO-021 to RN-BKO-023, RN-ASS-025). */
 #[RequiresOperator]
@@ -25,6 +26,7 @@ final readonly class GetAccount
         private AccountMembers $members,
         private AccountSubscriptions $subscriptions,
         private AccountSituations $situations,
+        private AccountUsage $usage,
         private OperatorGate $operators,
         private Clock $clock,
     ) {}
@@ -45,6 +47,6 @@ final readonly class GetAccount
         $subscription = $this->subscriptions->of([$clinicId])[$clinicId->value] ?? null;
         $today = $this->clock->inTimeZone(new DateTimeZone($account->profile->timeZone ?? Clock::DEFAULT_TIME_ZONE))->today();
 
-        return new AccountDetails($account, $titular, $this->members->members($clinicId), $subscription, $subscription?->inTrialOn($today) ?? false, $this->situations->find($clinicId));
+        return new AccountDetails($account, $titular, $this->members->members($clinicId), $subscription, $subscription?->inTrialOn($today) ?? false, $this->situations->find($clinicId), $this->usage->of([$clinicId])[$clinicId->value] ?? null);
     }
 }

@@ -43,7 +43,7 @@ final class PlanChangesPage extends Page implements HasTable
 
     protected static ?string $title = 'Trocas de plano';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     public function table(Table $table): Table
     {

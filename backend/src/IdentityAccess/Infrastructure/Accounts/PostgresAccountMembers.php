@@ -15,6 +15,7 @@ use OdontoApp\IdentityAccess\Application\Port\TitularRoster;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMembers;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
 use OdontoApp\IdentityAccess\Contracts\Accounts\TitularData;
+use OdontoApp\IdentityAccess\Contracts\Accounts\TitularWelcome;
 use OdontoApp\Shared\Application\Authorization\OperatorGate;
 use OdontoApp\Shared\Application\Tenancy\Tenant;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
@@ -53,7 +54,7 @@ final readonly class PostgresAccountMembers implements AccountMembers
         }
     }
 
-    public function inviteTitular(Uuid $clinicId, TitularData $titular): bool
+    public function inviteTitular(Uuid $clinicId, TitularData $titular, ?TitularWelcome $welcome = null): bool
     {
         return $this->inviteTitular->handle(new InviteTitularCommand(
             $clinicId,
@@ -63,6 +64,7 @@ final readonly class PostgresAccountMembers implements AccountMembers
             $titular->agendaColor,
             $titular->croNumber,
             $titular->croState,
+            $welcome,
         ))->emailed;
     }
 

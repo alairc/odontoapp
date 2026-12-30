@@ -33,6 +33,7 @@ final class Subscription extends AggregateRoot
         private DateTimeImmutable $nextCycleOn,
         private int $billedVersion,
         private ?DateTimeImmutable $newPriceFrom,
+        private readonly ?string $trialDocument,
         private readonly DateTimeImmutable $createdAt,
         private DateTimeImmutable $updatedAt,
         private ?DateTimeImmutable $delinquencyAnnouncedOn = null,
@@ -42,19 +43,24 @@ final class Subscription extends AggregateRoot
      * The trial counts from the approval (RN-ASS-040). An account older than the
      * trial that only now gets a plan starts its first cycle today, never in the past.
      *
+     * A document has one trial (RN-ASS-041): with it already used, there is none, and
+     * the first cycle starts today.
+     *
      * @param  DateTimeImmutable  $approvedAt  in the time zone of the clinic, like $now
+     * @param  string  $document  the CPF or CNPJ of the account
+     * @param  bool  $hadTrial  in this account or another
      *
      * @throws DomainException SUBSCRIPTION_PLAN_UNAVAILABLE
      */
-    public static function start(Uuid $id, Uuid $clinicId, SubscriptionPlan $plan, DateTimeImmutable $approvedAt, DateTimeImmutable $now): self
+    public static function start(Uuid $id, Uuid $clinicId, SubscriptionPlan $plan, DateTimeImmutable $approvedAt, DateTimeImmutable $now, string $document, bool $hadTrial): self
     {
         self::assertAvailable($plan);
-        $trial = TrialPeriod::of($approvedAt);
+        $trial = $hadTrial ? TrialPeriod::endingOn(TrialPeriod::day($now)->modify('-1 day')) : TrialPeriod::of($approvedAt);
 
         $firstCycleOn = max($trial->dayAfter(), TrialPeriod::day($now));
         $version = $plan->current()->number;
 
-        return new self($id, $clinicId, $plan->id(), $version, $trial, $firstCycleOn, $firstCycleOn, $version, null, $now, $now);
+        return new self($id, $clinicId, $plan->id(), $version, $trial, $firstCycleOn, $firstCycleOn, $version, null, $hadTrial ? null : $document, $now, $now);
     }
 
     /** Rebuilds a stored subscription (repository only). */
@@ -68,12 +74,13 @@ final class Subscription extends AggregateRoot
         DateTimeImmutable $nextCycleOn,
         int $billedVersion,
         ?DateTimeImmutable $newPriceFrom,
+        ?string $trialDocument,
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
         int $version,
         ?DateTimeImmutable $delinquencyAnnouncedOn = null,
     ): self {
-        $subscription = new self($id, $clinicId, $planId, $planVersion, $trial, $firstCycleOn, $nextCycleOn, $billedVersion, $newPriceFrom, $createdAt, $updatedAt, $delinquencyAnnouncedOn);
+        $subscription = new self($id, $clinicId, $planId, $planVersion, $trial, $firstCycleOn, $nextCycleOn, $billedVersion, $newPriceFrom, $trialDocument, $createdAt, $updatedAt, $delinquencyAnnouncedOn);
         $subscription->restoreVersion($version);
 
         return $subscription;
@@ -220,6 +227,12 @@ final class Subscription extends AggregateRoot
     public function trial(): TrialPeriod
     {
         return $this->trial;
+    }
+
+    /** The document whose only trial was this one; null when the account started without a trial (RN-ASS-041). */
+    public function trialDocument(): ?string
+    {
+        return $this->trialDocument;
     }
 
     public function firstCycleOn(): DateTimeImmutable

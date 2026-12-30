@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts;
 
 use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
@@ -16,6 +15,7 @@ use OdontoApp\Backoffice\Application\Accounts\CreateAccount;
 use OdontoApp\Backoffice\Application\Accounts\CreatedAccount;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountForm;
 use OdontoApp\Backoffice\Interfaces\Filament\Concerns\ShowsDomainErrors;
+use OdontoApp\Backoffice\Interfaces\Filament\Concerns\TellsCreatedAccount;
 use OdontoApp\Backoffice\Interfaces\Filament\Plans\PlanSelect;
 
 /**
@@ -28,6 +28,7 @@ use OdontoApp\Backoffice\Interfaces\Filament\Plans\PlanSelect;
 final class CreateAccountPage extends Page
 {
     use ShowsDomainErrors;
+    use TellsCreatedAccount;
 
     protected static ?string $slug = 'contas/nova';
 
@@ -77,26 +78,7 @@ final class CreateAccountPage extends Page
             return;
         }
 
-        if ($created->invitationFailure === null && $created->emailed) {
-            Notification::make()->title('Conta criada. O convite foi enviado ao titular.')->success()->send();
-        } else {
-            Notification::make()
-                ->title('Conta criada, mas o convite do titular não foi enviado.')
-                ->body(trim("{$created->invitationFailure?->getMessage()} Use \"Reenviar convite\" na conta."))
-                ->warning()
-                ->persistent()
-                ->send();
-        }
-
-        if ($created->planFailure !== null) {
-            Notification::make()
-                ->title('A conta ficou sem plano.')
-                ->body("{$created->planFailure->getMessage()} Use \"Definir plano\" na conta.")
-                ->warning()
-                ->persistent()
-                ->send();
-        }
-
+        self::tellCreated($created, 'Conta criada.');
         $this->redirect(AccountPage::getUrl(['clinicId' => $created->clinicId->value]));
     }
 

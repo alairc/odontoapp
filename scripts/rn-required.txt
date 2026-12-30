@@ -281,3 +281,19 @@ RN-ASS-066 dias de inadimplência no backoffice, sem encerramento automático
 # Fase 9, S-10 (troca de plano).
 RN-ASS-070 o titular pede, o backoffice decide; um pedido em aberto por conta
 RN-ASS-071 limites na hora, preço na próxima fatura; no anual, na renovação
+
+# Fase 9, S-5 (cadastro pelo site).
+RN-ASS-020 o cadastro é um pedido, com os textos legais aceitos e sem senha
+RN-ASS-021 link de 24 h, de uso único e com reenvio; sem confirmação, apagado em 7 dias
+RN-ASS-022 documento ou e-mail já usado recusa com mensagem genérica
+RN-ASS-023 captcha e limite por IP
+RN-ASS-024 "em análise" por e-mail; antes da aprovação, a entrada responde como senha errada
+RN-ASS-026 dados obrigatórios, todas as violações de uma vez
+RN-ASS-027 inscrição municipal como texto
+RN-ASS-029 dois endereços independentes; o comercial dá o fuso da clínica
+RN-ASS-030 pedidos em análise, do mais antigo ao mais novo, com alertas
+RN-ASS-031 aprovar escolhe o plano final, cria a conta e manda as boas-vindas
+RN-ASS-032 recusar exige motivo interno; dados apagados em 90 dias
+RN-ASS-033 expira em 30 dias; destaque depois de 20
+RN-ASS-034 aprovação e recusa na auditoria do backoffice
+RN-ASS-041 um só período de teste por CPF ou CNPJ

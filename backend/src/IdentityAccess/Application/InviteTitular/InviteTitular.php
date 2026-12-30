@@ -75,7 +75,7 @@ final readonly class InviteTitular
             }),
         );
 
-        return new SentInvitation($letter->invitationId, $this->mailer->send($letter));
+        return new SentInvitation($letter->invitationId, $this->mailer->send($command->welcome === null ? $letter : $letter->asWelcome($command->welcome)));
     }
 
     public static function titularExists(): DomainException

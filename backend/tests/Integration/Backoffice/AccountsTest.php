@@ -27,6 +27,7 @@ use OdontoApp\IdentityAccess\Application\Port\TitularChangeMailer;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMembers;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
 use OdontoApp\IdentityAccess\Contracts\Accounts\TitularData;
+use OdontoApp\IdentityAccess\Contracts\Accounts\TitularWelcome;
 use OdontoApp\IdentityAccess\Infrastructure\Accounts\PostgresAccountMembers;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresTitularRoster;
 use OdontoApp\Notifications\Infrastructure\Delivery\EmailDispatcher;
@@ -166,7 +167,7 @@ test('RN-BKO-020: when the invitation fails after the account was saved, the acc
             $this->real->checkTitular($titular);
         }
 
-        public function inviteTitular(Uuid $clinicId, TitularData $titular): bool
+        public function inviteTitular(Uuid $clinicId, TitularData $titular, ?TitularWelcome $welcome = null): bool
         {
             throw DomainException::conflict('EMAIL_IN_USE', 'Este e-mail já é usado em outra conta.');
         }

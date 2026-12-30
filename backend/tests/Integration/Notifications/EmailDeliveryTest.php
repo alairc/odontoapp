@@ -9,10 +9,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use OdontoApp\Notifications\Contracts\EmailNotice;
 use OdontoApp\Notifications\Contracts\EmailNotices;
+use OdontoApp\Notifications\Contracts\PlatformEmailNotices;
 use OdontoApp\Notifications\Infrastructure\Delivery\EmailDispatcher;
 use OdontoApp\Notifications\Infrastructure\Delivery\PurgeNoticesCommand;
 use OdontoApp\Notifications\Infrastructure\Delivery\SendDueEmails;
 use OdontoApp\Notifications\Infrastructure\Persistence\PostgresEmailNotices;
+use OdontoApp\Notifications\Infrastructure\Persistence\PostgresPlatformEmailNotices;
 use OdontoApp\Shared\Application\Tenancy\Tenant;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
@@ -23,7 +25,7 @@ use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\Support\Mail\BrokenMailServer;
 
-mutates(PostgresEmailNotices::class, EmailDispatcher::class, SendDueEmails::class, PurgeNoticesCommand::class, PlainTextMail::class);
+mutates(PostgresEmailNotices::class, PostgresPlatformEmailNotices::class, EmailDispatcher::class, SendDueEmails::class, PurgeNoticesCommand::class, PlainTextMail::class);
 
 /*
  * ADR-0012: the notice is recorded with its cause and sent by the notifications
@@ -194,16 +196,43 @@ test('RN-NOT-006: an address the mail library refuses is a failure, not an error
         ->and($this->server->attempts)->toBe(0);
 });
 
-test('ADR-0012: the application and the backoffice only insert notices; odonto_system reads, marks and deletes', function (): void {
+test('ADR-0012: a notice without an account has its own table, goes out in the same run and is kept 90 days (RN-ASS-032)', function (): void {
+    $platform = static fn (string $key): mixed => app(PlatformEmailNotices::class)->queue(new EmailNotice('testing.platform', $key, 'rafael.couto@vivo.example', 'Rafael Couto', 'Sem conta', 'Olá, Rafael.'));
+    $rows = static fn (): Collection => DB::connection(EmailDispatcher::CONNECTION)->table(PostgresPlatformEmailNotices::TABLE)->get();
+    $platform('cadastro:1');
+    $platform('cadastro:1');
+    ($this->queue)();
+
+    expect($rows())->toHaveCount(1)
+        ->and(app(EmailDispatcher::class)->sendDue(1))->toBe(1)
+        ->and(app(EmailDispatcher::class)->sendDue(50))->toBe(1)
+        ->and($this->server->taken[1]->getTo()[0]->getAddress())->toBe('rafael.couto@vivo.example')
+        ->and($rows()->sole())->toMatchObject(['status' => 'sent', 'recipient_name' => null, 'body' => null]);
+
+    $this->clock->advance('P90D');
+    expect(app(EmailDispatcher::class)->purge())->toBe(0);
+    $this->clock->advance('PT1S');
+    expect(app(EmailDispatcher::class)->purge())->toBe(1)->and($rows())->toBeEmpty()->and(($this->rows)())->toHaveCount(1);
+});
+
+test('RN-NOT-003: a failure in the notices of the accounts stops the run before the ones without an account', function (): void {
+    app(PlatformEmailNotices::class)->queue(new EmailNotice('testing.platform', 'cadastro:1', 'rafael.couto@vivo.example', 'Rafael Couto', 'Sem conta', 'Olá, Rafael.'));
+    ($this->queue)();
+    $this->server->down = true;
+
+    expect(($this->send)())->toBe(0)->and($this->server->attempts)->toBe(1);
+});
+
+test('ADR-0012: the application and the backoffice only insert notices; odonto_system reads, marks and deletes', function (string $table): void {
     $can = static fn (string $role): array => array_values(array_filter(
         ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'],
-        static fn (string $privilege): bool => DB::scalar('select has_table_privilege(?, ?, ?)', [$role, PostgresEmailNotices::TABLE, $privilege]),
+        static fn (string $privilege): bool => DB::scalar('select has_table_privilege(?, ?, ?)', [$role, $table, $privilege]),
     ));
 
     expect($can('odonto_app'))->toBe(['INSERT'])
         ->and($can('odonto_backoffice'))->toBe(['INSERT'])
         ->and($can('odonto_system'))->toBe(['SELECT', 'UPDATE', 'DELETE']);
-});
+})->with([PostgresEmailNotices::TABLE, PostgresPlatformEmailNotices::TABLE]);
 
 test('ADR-0012: the sending runs every ten seconds on the notifications queue, one at a time, and the purge once a day', function (): void {
     $events = collect(app(Schedule::class)->events());

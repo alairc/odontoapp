@@ -23,7 +23,7 @@ beforeEach(function (): void {
     $this->approved = new DateTimeImmutable('2027-03-01 09:00:00', new DateTimeZone('America/Sao_Paulo'));
     $this->plan = fn (int $id, array $data = []): SubscriptionPlan => SubscriptionPlan::create(($this->id)($id), PlanInput::definition($data), $this->approved);
     $this->essential = ($this->plan)(1);
-    $this->subscription = Subscription::start(($this->id)(10), ($this->id)(20), $this->essential, $this->approved, $this->approved);
+    $this->subscription = Subscription::start(($this->id)(10), ($this->id)(20), $this->essential, $this->approved, $this->approved, '11222333000181', false);
     $this->ask = fn (int $plan): PlanChangeRequest => PlanChangeRequest::ask(
         ($this->id)(30), $this->subscription, new RequestedPlan(($this->id)($plan), 3, 'Clínica', Money::fromCents(39990), BillingPeriod::Monthly), 512, ($this->id)(40), $this->approved,
     );

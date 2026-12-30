@@ -42,7 +42,7 @@ final class InvoicesPage extends Page implements HasTable
 
     protected static ?string $navigationLabel = 'Faturas';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     #[Url(as: 'conta')]
     public string $clinicId = '';

@@ -32,6 +32,8 @@ use OdontoApp\Backoffice\Interfaces\Filament\Pages\Plans\PlanChangesPage;
 use OdontoApp\Backoffice\Interfaces\Filament\Pages\Plans\PlanPage;
 use OdontoApp\Backoffice\Interfaces\Filament\Pages\Plans\PlansPage;
 use OdontoApp\Backoffice\Interfaces\Filament\Pages\SecondFactorChallenge;
+use OdontoApp\Backoffice\Interfaces\Filament\Pages\Signups\SignupPage;
+use OdontoApp\Backoffice\Interfaces\Filament\Pages\Signups\SignupsPage;
 use OdontoApp\Backoffice\Interfaces\Http\Middleware\RenewBackofficeSession;
 use OdontoApp\Backoffice\Interfaces\Http\Middleware\RestrictToAllowedIps;
 
@@ -53,7 +55,7 @@ final class BackofficePanelProvider extends PanelProvider
             ->colors(['primary' => Color::Teal])
             ->authGuard(LaravelOperatorSession::GUARD)
             ->login(OperatorLogin::class)
-            ->pages([Home::class, AccountsPage::class, CreateAccountPage::class, AccountPage::class, PlansPage::class, CreatePlanPage::class, PlanPage::class, InvoicesPage::class, InvoicePage::class, PlanChangesPage::class])
+            ->pages([Home::class, AccountsPage::class, CreateAccountPage::class, AccountPage::class, SignupsPage::class, SignupPage::class, PlansPage::class, CreatePlanPage::class, PlanPage::class, InvoicesPage::class, InvoicePage::class, PlanChangesPage::class])
             ->routes(static function (): void {
                 Route::name('auth.')->group(static function (): void {
                     Route::get('entrar/senha', ChangeProvisionalPasswordPage::class)->name('change-password');

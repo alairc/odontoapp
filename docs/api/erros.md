@@ -538,11 +538,11 @@ Quase todos aparecem só nas telas do backoffice. Os que a API devolve dizem iss
 | `PLAN_LIMIT_INVALID` | `BusinessRule` | Informe um número inteiro de 1 a 999.999, ou deixe em branco para ilimitado. | Campos `max_professionals`, `max_users` e `max_exam_storage_gb` (RN-ASS-004) |
 | `SUBSCRIPTION_PLAN_NOT_FOUND` | `NotFound` | Plano não encontrado. | Plano inexistente (RN-ASS-001) |
 | `SUBSCRIPTION_PLAN_UNCHANGED` | `Conflict` | Este plano já está ativo. / Este plano já está desativado. | Ativar ou desativar de novo (RN-ASS-006) |
-| `SUBSCRIPTION_PLAN_REQUIRED` | `BusinessRule` | Escolha o plano. | Campo `plan_id`: conta nova ou "Definir plano" sem escolher (RN-ASS-025) |
-| `SUBSCRIPTION_PLAN_UNAVAILABLE` | `BusinessRule` | Este plano está desativado. Escolha outro. | Plano desativado ou desconhecido (RN-ASS-006, CA-ASS-009) |
+| `SUBSCRIPTION_PLAN_REQUIRED` | `BusinessRule` | Escolha o plano. | Campo `plan_id`: conta nova ou "Definir plano" sem escolher (RN-ASS-025). API: pedido de troca sem plano (RN-ASS-070) |
+| `SUBSCRIPTION_PLAN_UNAVAILABLE` | `BusinessRule` | Este plano está desativado. Escolha outro. / Este plano não está disponível. Escolha outro. | Plano desativado ou desconhecido (RN-ASS-006, CA-ASS-009). API: pedido de troca para plano fora do site (RN-ASS-070) |
 | `SUBSCRIPTION_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um plano. | "Definir plano" em conta que já tem um (RN-ASS-025) |
-| `SUBSCRIPTION_NOT_FOUND` | `NotFound` | Esta conta ainda não tem plano. | Prorrogar o teste de conta sem plano (RN-ASS-043) |
-| `SUBSCRIPTION_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta vê a assinatura. | `GET /subscription/usage` por quem não é o titular, com qualquer permissão (RN-ASS-012, RN-ASS-072) |
+| `SUBSCRIPTION_NOT_FOUND` | `NotFound` | Esta conta ainda não tem plano. | Prorrogar o teste de conta sem plano (RN-ASS-043). API: pedir troca sem ter plano (RN-ASS-070) |
+| `SUBSCRIPTION_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta vê a assinatura. / Só o titular da conta pede a troca de plano. | `GET /subscription/usage` e `/subscription/plan-changes` por quem não é o titular, com qualquer permissão (RN-ASS-012, RN-ASS-072) |
 | `TRIAL_END_INVALID` | `BusinessRule` | Informe a nova data de fim do teste. | Campo `trial_ends_on` em branco ou com data que não existe (RN-ASS-043) |
 | `TRIAL_END_NOT_LATER` | `BusinessRule` | A nova data precisa ser depois de dd/mm/aaaa. | Campo `trial_ends_on` igual ou anterior ao fim atual (RN-ASS-043) |
 | `TRIAL_ENDED` | `Conflict` | O período de teste desta conta já terminou. | Prorrogar depois do último dia, no fuso da clínica (RN-ASS-043) |
@@ -567,6 +567,9 @@ Quase todos aparecem só nas telas do backoffice. Os que a API devolve dizem iss
 | `PAYMENT_INSTRUCTIONS_TOO_LONG` | `BusinessRule` | Use no máximo 2.000 caracteres. | Campo `instructions` (RN-ASS-052) |
 | `SUBSCRIPTION_ALREADY_CURRENT` | `Conflict` | Esta conta já está na versão atual do plano. | Passar de versão de novo (RN-ASS-005) |
 | `ACCOUNTS_REQUIRED` | `BusinessRule` | Escolha ao menos uma conta. | Campo `accounts` em "Passar contas para a versão atual" (RN-ASS-005) |
+| `PLAN_CHANGE_SAME_PLAN` | `BusinessRule` | Este já é o plano da conta. Escolha outro. | API: campo `plan_id` do pedido de troca (RN-ASS-070) |
+| `PLAN_CHANGE_NOT_FOUND` | `NotFound` | Pedido de troca de plano não encontrado. | Confirmar ou recusar pedido inexistente ou de outra conta (RN-ASS-070) |
+| `PLAN_CHANGE_NOT_OPEN` | `Conflict` | Este pedido já foi decidido ou trocado por outro. Recarregue a página. | Confirmar ou recusar de novo (RN-ASS-070) |
 
 ### Borda HTTP
 

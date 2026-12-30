@@ -11,15 +11,18 @@ use OdontoApp\Subscriptions\Application\Port\ClinicInvoices;
 use OdontoApp\Subscriptions\Application\Port\InvoiceMailer;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountInvoices;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
+use OdontoApp\Subscriptions\Contracts\Accounts\PlanChanges;
 use OdontoApp\Subscriptions\Contracts\Accounts\SubscriptionPlans;
 use OdontoApp\Subscriptions\Contracts\Limits\ClinicLimits;
 use OdontoApp\Subscriptions\Contracts\SitePlans;
 use OdontoApp\Subscriptions\Domain\Billing\PaymentInstructionsRepository;
 use OdontoApp\Subscriptions\Domain\Invoice\InvoiceRepository;
 use OdontoApp\Subscriptions\Domain\Plan\SubscriptionPlanRepository;
+use OdontoApp\Subscriptions\Domain\PlanChange\PlanChangeRequestRepository;
 use OdontoApp\Subscriptions\Domain\Subscription\SubscriptionRepository;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountSubscriptions;
+use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresPlanChanges;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSubscriptionPlans;
 use OdontoApp\Subscriptions\Infrastructure\Billing\IssueInvoicesCommand;
 use OdontoApp\Subscriptions\Infrastructure\Billing\ManualBillingGateway;
@@ -27,6 +30,7 @@ use OdontoApp\Subscriptions\Infrastructure\Billing\NoticeInvoiceMailer;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresClinicInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresInvoiceRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPaymentInstructionsRepository;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPlanChangeRequestRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionPlanRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionRepository;
 
@@ -40,6 +44,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         SitePlans::class => PostgresSitePlans::class,
         ClinicLimits::class => PostgresClinicLimits::class,
         InvoiceRepository::class => PostgresInvoiceRepository::class,
+        PlanChangeRequestRepository::class => PostgresPlanChangeRequestRepository::class,
         PaymentInstructionsRepository::class => PostgresPaymentInstructionsRepository::class,
         ClinicInvoices::class => PostgresClinicInvoices::class,
         BillingGateway::class => ManualBillingGateway::class,
@@ -52,6 +57,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         SubscriptionPlans::class => PostgresSubscriptionPlans::class,
         AccountSubscriptions::class => PostgresAccountSubscriptions::class,
         AccountInvoices::class => PostgresAccountInvoices::class,
+        PlanChanges::class => PostgresPlanChanges::class,
     ];
 
     public function boot(): void

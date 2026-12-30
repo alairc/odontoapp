@@ -18,5 +18,6 @@ final readonly class SitePlan
         public ?int $maxProfessionals,
         public ?int $maxUsers,
         public ?int $maxExamStorageGb,
+        public int $version,
     ) {}
 }

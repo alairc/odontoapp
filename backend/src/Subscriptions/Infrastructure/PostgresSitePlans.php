@@ -30,6 +30,7 @@ final readonly class PostgresSitePlans implements SitePlans
             $row->max_professionals,
             $row->max_users,
             $row->max_exam_storage_gb,
+            $row->version,
         ), $rows));
     }
 }

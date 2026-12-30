@@ -12,19 +12,24 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Notifications\Contracts\PlatformEmailNotices;
 use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
+use OdontoApp\Subscriptions\Application\Port\AccountStandings;
 use OdontoApp\Subscriptions\Application\Port\BillingGateway;
 use OdontoApp\Subscriptions\Application\Port\ClinicInvoices;
 use OdontoApp\Subscriptions\Application\Port\InvoiceMailer;
 use OdontoApp\Subscriptions\Application\Port\SignupMailer;
 use OdontoApp\Subscriptions\Application\Port\TrialDocuments;
 use OdontoApp\Subscriptions\Application\RequestSignup\LegalTexts;
+use OdontoApp\Subscriptions\Application\ShowSubscriptionStatus\ShowSubscriptionStatus;
+use OdontoApp\Subscriptions\Contracts\Access\AccountAccess;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountInvoices;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituations;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
 use OdontoApp\Subscriptions\Contracts\Accounts\PlanChanges;
 use OdontoApp\Subscriptions\Contracts\Accounts\Signups;
 use OdontoApp\Subscriptions\Contracts\Accounts\SubscriptionPlans;
 use OdontoApp\Subscriptions\Contracts\Limits\ClinicLimits;
 use OdontoApp\Subscriptions\Contracts\SitePlans;
+use OdontoApp\Subscriptions\Domain\Account\SuspensionRepository;
 use OdontoApp\Subscriptions\Domain\Billing\PaymentInstructionsRepository;
 use OdontoApp\Subscriptions\Domain\Invoice\InvoiceRepository;
 use OdontoApp\Subscriptions\Domain\Plan\SubscriptionPlanRepository;
@@ -32,13 +37,17 @@ use OdontoApp\Subscriptions\Domain\PlanChange\PlanChangeRequestRepository;
 use OdontoApp\Subscriptions\Domain\Signup\SignupRepository;
 use OdontoApp\Subscriptions\Domain\Subscription\SubscriptionRepository;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountInvoices;
+use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountSituations;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountSubscriptions;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresPlanChanges;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSignups;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSubscriptionPlans;
+use OdontoApp\Subscriptions\Infrastructure\Accounts\StandingAccountAccess;
+use OdontoApp\Subscriptions\Infrastructure\Billing\CheckAccountsCommand;
 use OdontoApp\Subscriptions\Infrastructure\Billing\IssueInvoicesCommand;
 use OdontoApp\Subscriptions\Infrastructure\Billing\ManualBillingGateway;
 use OdontoApp\Subscriptions\Infrastructure\Billing\NoticeInvoiceMailer;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresAccountStandings;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresClinicInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresInvoiceRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPaymentInstructionsRepository;
@@ -46,6 +55,7 @@ use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPlanChangeRequest
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSignupRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionPlanRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionRepository;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSuspensionRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresTrialDocuments;
 use OdontoApp\Subscriptions\Infrastructure\Signup\ReviewSignupsCommand;
 use OdontoApp\Subscriptions\Infrastructure\Signup\SiteSignupMailer;
@@ -66,6 +76,9 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         SitePlans::class => PostgresSitePlans::class,
         ClinicLimits::class => PostgresClinicLimits::class,
         InvoiceRepository::class => PostgresInvoiceRepository::class,
+        SuspensionRepository::class => PostgresSuspensionRepository::class,
+        AccountStandings::class => PostgresAccountStandings::class,
+        AccountAccess::class => StandingAccountAccess::class,
         PlanChangeRequestRepository::class => PostgresPlanChangeRequestRepository::class,
         PaymentInstructionsRepository::class => PostgresPaymentInstructionsRepository::class,
         ClinicInvoices::class => PostgresClinicInvoices::class,
@@ -82,6 +95,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         AccountSubscriptions::class => PostgresAccountSubscriptions::class,
         AccountInvoices::class => PostgresAccountInvoices::class,
         Signups::class => PostgresSignups::class,
+        AccountSituations::class => PostgresAccountSituations::class,
         PlanChanges::class => PostgresPlanChanges::class,
     ];
 
@@ -96,12 +110,13 @@ final class SubscriptionsServiceProvider extends ServiceProvider
             $app->make(PlatformEmailNotices::class),
             (string) $app->make('config')->get('site.url'),
         ));
+        $this->app->when(ShowSubscriptionStatus::class)->needs('$supportEmail')->giveConfig('platform.support_email');
     }
 
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([IssueInvoicesCommand::class, ReviewSignupsCommand::class]);
+            $this->commands([IssueInvoicesCommand::class, CheckAccountsCommand::class, ReviewSignupsCommand::class]);
         }
 
         $ip = static fn (Request $request): string => (string) $request->ip();

@@ -14,6 +14,7 @@ use OdontoApp\Subscriptions\Interfaces\Http\Controllers\RequestPlanChangeControl
 use OdontoApp\Subscriptions\Interfaces\Http\Controllers\RequestSignupController;
 use OdontoApp\Subscriptions\Interfaces\Http\Controllers\ResendSignupLinkController;
 use OdontoApp\Subscriptions\Interfaces\Http\Controllers\SitePlansController;
+use OdontoApp\Subscriptions\Interfaces\Http\Controllers\SubscriptionStatusController;
 
 /*
  * Routes of Subscriptions, under /api/v1 and the "api" group (ADR-0002 §2),
@@ -32,6 +33,7 @@ Route::withoutMiddleware([ResolveTenant::class])->prefix('public')->group(functi
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('subscription/status', SubscriptionStatusController::class);
     Route::get('subscription/usage', PlanUsageController::class);
     Route::get('subscription/plan-changes', PlanChangesController::class);
     Route::post('subscription/plan-changes', RequestPlanChangeController::class);

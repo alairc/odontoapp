@@ -17,6 +17,7 @@ use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\Subscriptions\Application\Port\BillingGateway;
 use OdontoApp\Subscriptions\Application\Port\InvoiceMailer;
+use OdontoApp\Subscriptions\Domain\Account\SuspensionRepository;
 use OdontoApp\Subscriptions\Domain\Invoice\Invoice;
 use OdontoApp\Subscriptions\Domain\Invoice\InvoiceRepository;
 use OdontoApp\Subscriptions\Domain\Plan\PlanVersion;
@@ -30,7 +31,7 @@ use OdontoApp\Subscriptions\Domain\ValueObject\TrialPeriod;
  * Issues the invoices an account is due today, in its time zone (RN-ASS-050),
  * and e-mails each one (RN-ASS-052). Running again issues nothing: the row of
  * the subscription is locked and each cycle starts once (RN-ASS-056). A cycle
- * that starts with the account blocked, or on a free plan (RN-ASS-002), passes
+ * that starts with the account delinquent or suspended, or on a free plan (RN-ASS-002), passes
  * without an invoice.
  */
 #[NoPermissionRequired(reason: 'Run only by the daily routine, with no user (RN-ASS-050).')]
@@ -42,6 +43,7 @@ final readonly class IssueAccountInvoices
         private SubscriptionRepository $subscriptions,
         private SubscriptionPlanRepository $plans,
         private InvoiceRepository $invoices,
+        private SuspensionRepository $suspensions,
         private BillingGateway $gateway,
         private InvoiceMailer $mailer,
         private TransactionManager $transactions,
@@ -85,7 +87,7 @@ final readonly class IssueAccountInvoices
 
     private function blockedOn(DateTimeImmutable $day): bool
     {
-        return array_any($this->invoices->all(), static fn (Invoice $invoice): bool => $invoice->blocksOn($day));
+        return $this->suspensions->coversDay($day) || array_any($this->invoices->all(), static fn (Invoice $invoice): bool => $invoice->blocksOn($day));
     }
 
     private function issue(Subscription $subscription, PlanVersion $version, BillingCycle $cycle, DateTimeImmutable $today, BilledAccount $account): void

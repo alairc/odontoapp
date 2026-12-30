@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\IdentityAccess;
 
+use DateTimeImmutable;
 use OdontoApp\IdentityAccess\Application\Port\SessionAuthenticator;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
@@ -12,6 +13,8 @@ final class RecordingSessionAuthenticator implements SessionAuthenticator
 {
     /** @var list<string> "start:<id>", "refresh:<id>" or "end" */
     public array $calls = [];
+
+    public ?DateTimeImmutable $startedAt = null;
 
     public static function bind(): self
     {
@@ -29,6 +32,11 @@ final class RecordingSessionAuthenticator implements SessionAuthenticator
     public function refresh(Uuid $userId): void
     {
         $this->calls[] = "refresh:{$userId->value}";
+    }
+
+    public function startedAt(): ?DateTimeImmutable
+    {
+        return $this->startedAt;
     }
 
     public function end(): void

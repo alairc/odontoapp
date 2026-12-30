@@ -5,24 +5,32 @@ declare(strict_types=1);
 namespace OdontoApp\Subscriptions\Application\ManageInvoices;
 
 use DateTimeImmutable;
-use OdontoApp\Clinics\Contracts\ClinicDirectory;
+use OdontoApp\Clinics\Contracts\Accounts\ClinicAccounts;
+use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMembers;
 use OdontoApp\Shared\Application\Audit\AuditEntry;
 use OdontoApp\Shared\Application\Audit\AuditTrail;
-use OdontoApp\Shared\Application\Tenancy\Tenant;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\Subscriptions\Application\AccountStanding\DelinquencyAnnouncer;
+use OdontoApp\Subscriptions\Application\IssueInvoices\BilledAccount;
 use OdontoApp\Subscriptions\Domain\Invoice\Invoice;
 use OdontoApp\Subscriptions\Domain\Invoice\InvoiceRepository;
 
-/** The way every change of an operator on an invoice goes: in the tenant, with the row locked, and audited. */
+/**
+ * The way every change of an operator on an invoice goes: in the tenant, with
+ * the row locked, and audited. A change that blocks or frees the account is told
+ * at once (RN-ASS-054, RN-ASS-065).
+ */
 final readonly class InvoiceDesk
 {
     public function __construct(
-        private ClinicDirectory $directory,
+        private ClinicAccounts $accounts,
+        private AccountMembers $members,
         private InvoiceRepository $invoices,
+        private DelinquencyAnnouncer $announcer,
         private TransactionManager $transactions,
         private AuditTrail $audit,
         private TenantContext $tenant,
@@ -37,17 +45,17 @@ final readonly class InvoiceDesk
      */
     public function change(Uuid $clinicId, Uuid $invoiceId, Uuid $operator, string $action, callable $change): void
     {
-        $timeZone = ($this->directory->find($clinicId)
-            ?? throw DomainException::notFound('CLINIC_NOT_FOUND', 'Clínica não encontrada.'))->timeZone;
+        $account = BilledAccount::find($clinicId, $this->accounts, $this->members);
 
         $this->tenant->run(
-            new Tenant($clinicId, $timeZone),
-            fn () => $this->transactions->transactional(function () use ($invoiceId, $operator, $action, $change, $timeZone): void {
+            $account->tenant,
+            fn () => $this->transactions->transactional(function () use ($invoiceId, $operator, $action, $change, $account): void {
                 $invoice = $this->invoices->getForUpdate($invoiceId);
-                $metadata = $change($invoice, $this->clock->inTimeZone($timeZone)->now());
+                $metadata = $change($invoice, $this->clock->inTimeZone($account->tenant->timeZone)->now());
                 $this->invoices->save($invoice);
 
                 $this->audit->record(new AuditEntry("subscriptions.{$action}", 'subscriptions.invoice', $invoice->id(), $operator, ['number' => $invoice->number(), ...$metadata]));
+                $this->announcer->announce($account->contact);
             }),
         );
     }

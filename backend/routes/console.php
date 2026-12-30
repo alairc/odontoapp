@@ -17,3 +17,6 @@ Schedule::command('subscriptions:issue-invoices')->hourlyAt(5)->withoutOverlappi
 
 // Sign-ups of the site: 30 days in analysis, 7 without a confirmed e-mail, 90 after a refusal (RN-ASS-021, 032 and 033).
 Schedule::command('subscriptions:review-signups')->dailyAt('06:15');
+
+// End of the trial, grace and block: only the notices; the access comes from the dates (RN-ASS-042, RN-ASS-060, RN-ASS-061).
+Schedule::command('subscriptions:check-accounts')->hourlyAt(15)->withoutOverlapping(30);

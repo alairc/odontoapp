@@ -50,6 +50,7 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
             Timestamp::parse($row->created_at),
             Timestamp::parse($row->updated_at),
             $row->version,
+            Timestamp::parseNullable($row->delinquency_announced_on),
         );
     }
 
@@ -64,6 +65,7 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
             'next_cycle_on' => $subscription->nextCycleOn()->format('Y-m-d'),
             'billed_plan_version' => $subscription->billedVersion(),
             'new_price_from' => $subscription->newPriceFrom()?->format('Y-m-d'),
+            'delinquency_announced_on' => $subscription->delinquencyAnnouncedOn()?->format('Y-m-d'),
             'version' => $subscription->version() + 1,
             'updated_at' => Timestamp::of($subscription->updatedAt()),
         ];

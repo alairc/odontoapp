@@ -14,13 +14,15 @@ use OdontoApp\Shared\Application\Tenancy\Tenant;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Time\Clock;
+use OdontoApp\Subscriptions\Contracts\Access\AccountAccess;
 use SensitiveParameter;
 
 /**
  * Opens an anamnesis link without a logged-in user (ADR-0004 §5): the token's
  * hash gives the link and clinic IDs, the clinic gives the time zone, and the
  * work runs inside that clinic's tenant, under RLS. A malformed, unknown,
- * expired, used or revoked link, or one of a removed patient, answers the same
+ * expired, used or revoked link, or one of a removed patient or of a suspended
+ * account (RN-ASS-064), answers the same
  * ANAMNESIS_LINK_EXPIRED (RN-PRO-017, D-081).
  */
 final readonly class AnamnesisLinks
@@ -30,6 +32,7 @@ final readonly class AnamnesisLinks
         private ClinicDirectory $clinics,
         private ClinicPatients $patients,
         private AnamnesisLinkRepository $links,
+        private AccountAccess $access,
         private TenantContext $tenant,
         private Clock $clock,
     ) {}
@@ -54,7 +57,8 @@ final readonly class AnamnesisLinks
             $link = $this->links->get($location->linkId);
             $contact = $this->patients->activeEmailContact($link->patientId());
 
-            if ($contact === null || ! $link->opensAt($this->clock->now())) {
+            // A delinquent account does not harm the patient; a suspended one does stop (RN-ASS-064).
+            if ($contact === null || $this->access->current()->suspended || ! $link->opensAt($this->clock->now())) {
                 throw AnamnesisLinkToken::expired();
             }
 

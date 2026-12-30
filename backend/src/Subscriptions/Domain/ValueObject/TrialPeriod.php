@@ -18,6 +18,11 @@ final readonly class TrialPeriod
 {
     public const int DAYS = 60;
 
+    /** RN-ASS-042: days left at each e-mail. */
+    public const int FIRST_NOTICE = 10;
+
+    public const int LAST_NOTICE = 3;
+
     public DateTimeImmutable $endsOn;
 
     private function __construct(DateTimeImmutable $endsOn)
@@ -44,6 +49,16 @@ final readonly class TrialPeriod
     public function dayAfter(): DateTimeImmutable
     {
         return $this->endsOn->modify('+1 day');
+    }
+
+    /** The e-mail due with these days left, FIRST_NOTICE or LAST_NOTICE; null when it is early. */
+    public static function noticeFor(int $daysLeft): ?int
+    {
+        return match (true) {
+            $daysLeft <= self::LAST_NOTICE => self::LAST_NOTICE,
+            $daysLeft <= self::FIRST_NOTICE => self::FIRST_NOTICE,
+            default => null,
+        };
     }
 
     /**

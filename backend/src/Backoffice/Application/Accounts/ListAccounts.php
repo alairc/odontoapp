@@ -11,6 +11,7 @@ use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
 use OdontoApp\Shared\Application\Authorization\OperatorGate;
 use OdontoApp\Shared\Application\Authorization\RequiresOperator;
 use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituations;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
 
 /**
@@ -30,6 +31,7 @@ final readonly class ListAccounts
         private ClinicAccounts $accounts,
         private AccountMembers $members,
         private AccountSubscriptions $subscriptions,
+        private AccountSituations $situations,
         private OperatorGate $operators,
     ) {}
 
@@ -50,12 +52,14 @@ final readonly class ListAccounts
         $clinicIds = array_map(static fn (AccountRecord $account) => $account->clinicId, $found->accounts);
         $titulars = $this->members->titulars($clinicIds);
         $subscriptions = $this->subscriptions->of($clinicIds);
+        $situations = $this->situations->of($clinicIds);
 
         $items = array_map(
             static fn (AccountRecord $account): AccountListItem => AccountListItem::of(
                 $account,
                 $titulars[$account->clinicId->value] ?? new AccountTitular($account->clinicId, 0, AccountTitular::NONE),
                 $subscriptions[$account->clinicId->value] ?? null,
+                $situations[$account->clinicId->value],
             ),
             $found->accounts,
         );

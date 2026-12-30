@@ -43,7 +43,7 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 
 - `title`: nome do status em pt-BR. `detail`: a mensagem para o usuário.
 - `violations` vem sempre, vazio quando o erro não é de campo.
-- `reasons` vem sempre, vazio quando não há motivo a detalhar. Cada motivo tem `code`, `message` e campos próprios do motivo, em `snake_case`. Hoje há um só: `MISSING_PERMISSION`, com `missing_permission` (a chave que falta). O front usa a chave para explicar a recusa (RN-IAM-020).
+- `reasons` vem sempre, vazio quando não há motivo a detalhar. Cada motivo tem `code`, `message` e campos próprios do motivo, em `snake_case`. Exemplos: `MISSING_PERMISSION`, com `missing_permission` (a chave que falta), e `ACCOUNT_STATUS`, com `status` (a situação da conta). O front usa a chave para explicar a recusa (RN-IAM-020).
 
 ```json
 {
@@ -476,7 +476,8 @@ PDF do plano e recibo (TP-5, D-088). O PDF do orçamento recebe as condições p
 | `INVALID_CREDENTIALS` | `BusinessRule` | E-mail ou senha incorretos. | Login. A mesma resposta para e-mail desconhecido e senha errada (RN-IAM-017) |
 | `CAPTCHA_REQUIRED` | `BusinessRule` | Confirme que você não é um robô para continuar. | Login após 3 falhas em 15 min sem o desafio (D-032). Violação no campo `captcha` |
 | `CAPTCHA_INVALID` | `BusinessRule` | O desafio de segurança expirou ou não foi resolvido. Tente de novo. | Desafio adulterado, vencido, não resolvido ou já usado (D-032). Violação no campo `captcha` |
-| `ACCOUNT_NOT_ACTIVE` | `NotAllowed` | Esta conta está {situação}. Fale com o suporte do OdontoApp. | Login com a senha certa em conta pendente, recusada, suspensa ou encerrada (RN-IAM-005, D-033) |
+| `ACCOUNT_NOT_ACTIVE` | `NotAllowed` | Esta conta está {situação}. Fale com o suporte do OdontoApp. | Login com a senha certa em conta pendente, recusada, suspensa ou encerrada, e qualquer requisição de conta suspensa, que encerra a sessão (RN-IAM-005, RN-BKO-023, D-033). `reasons[0]` é `ACCOUNT_STATUS`, com `status` |
+| `ACCOUNT_DELINQUENT` | `PaymentRequired` | O acesso desta conta está bloqueado por pendência financeira. Procure o titular da conta. | Conta inadimplente, em toda rota com login fora da lista aberta (RN-ASS-062, T-375). O front leva à tela de inadimplência |
 | `FORBIDDEN` | `NotAllowed` | Você não tem permissão para esta ação. | Falta a permissão que o caso de uso exige (RN-IAM-020, ADR-0015). `reasons[0]` é `MISSING_PERMISSION` com a chave em `missing_permission` |
 | `PERMISSION_UNKNOWN` | `BusinessRule` | Permissão desconhecida. | Chave fora do catálogo ao alterar permissões (RN-IAM-028). Violação no campo `permissions.N` |
 | `PERMISSION_CHANGE_NOT_ALLOWED` | `NotAllowed` | Ninguém altera as próprias permissões. / As permissões do titular não podem ser alteradas: ele tem todas, sempre. | As próprias permissões ou as do titular (RN-IAM-023, CA-IAM-005) |
@@ -567,6 +568,8 @@ Quase todos aparecem só nas telas do backoffice. Os que a API devolve dizem iss
 | `PAYMENT_INSTRUCTIONS_TOO_LONG` | `BusinessRule` | Use no máximo 2.000 caracteres. | Campo `instructions` (RN-ASS-052) |
 | `SUBSCRIPTION_ALREADY_CURRENT` | `Conflict` | Esta conta já está na versão atual do plano. | Passar de versão de novo (RN-ASS-005) |
 | `ACCOUNTS_REQUIRED` | `BusinessRule` | Escolha ao menos uma conta. | Campo `accounts` em "Passar contas para a versão atual" (RN-ASS-005) |
+| `ACCOUNT_ALREADY_SUSPENDED` | `Conflict` | Esta conta já está suspensa. | Suspender de novo (RN-BKO-023) |
+| `ACCOUNT_NOT_SUSPENDED` | `Conflict` | Esta conta não está suspensa. | Reativar conta que não está suspensa (RN-BKO-023) |
 | `PLAN_CHANGE_SAME_PLAN` | `BusinessRule` | Este já é o plano da conta. Escolha outro. | API: campo `plan_id` do pedido de troca (RN-ASS-070) |
 | `PLAN_CHANGE_NOT_FOUND` | `NotFound` | Pedido de troca de plano não encontrado. | Confirmar ou recusar pedido inexistente ou de outra conta (RN-ASS-070) |
 | `PLAN_CHANGE_NOT_OPEN` | `Conflict` | Este pedido já foi decidido ou trocado por outro. Recarregue a página. | Confirmar ou recusar de novo (RN-ASS-070) |

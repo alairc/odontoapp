@@ -295,7 +295,9 @@ test('ADR-0004: the application is refused by the database', function (string $s
     'the reason of a reversal' => ['select reversal_reason from subscriptions.invoice_payments'],
     'paying by itself' => ["update subscriptions.invoices set status = 'paid'"],
     'the view across accounts' => ['select invoice_id from subscriptions.backoffice_invoices'],
-    'the instructions' => ['select instructions from subscriptions.payment_instructions'],
+    'changing the instructions' => ["update subscriptions.payment_instructions set instructions = 'x'"],
+    'the reason of a suspension' => ['select reason from subscriptions.account_suspensions'],
+    'lifting a suspension by itself' => ['update subscriptions.account_suspensions set lifted_at = now()'],
 ]);
 
 test('RN-ASS-054: not even the backoffice deletes an invoice or a payment', function (string $table): void {

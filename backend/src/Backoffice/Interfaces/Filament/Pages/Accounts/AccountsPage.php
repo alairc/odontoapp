@@ -65,6 +65,9 @@ final class AccountsPage extends Page implements HasTable
                     ->formatStateUsing(static fn (string $state): string => AccountView::titularState($state))
                     ->color(static fn (string $state): string => AccountView::titularColor($state)),
                 TextColumn::make('plan')->label('Plano'),
+                TextColumn::make('situation')->label('Situação')->badge()
+                    ->color(static fn (array $record): string => $record['situation_color'])
+                    ->description(static fn (array $record): ?string => $record['overdue']),
                 TextColumn::make('users_count')->label('Usuários')->numeric(),
                 TextColumn::make('registered_at')->label('Cadastro'),
             ])
@@ -90,6 +93,9 @@ final class AccountsPage extends Page implements HasTable
             'titular_email' => $item->titularEmail,
             'titular_state' => $item->titularState,
             'plan' => $item->planName ?? 'Sem plano',
+            'situation' => AccountView::situation($item->situation),
+            'situation_color' => AccountView::situationColor($item->situation),
+            'overdue' => AccountView::overdue($item->situation),
             'users_count' => $item->usersCount,
             'registered_at' => AccountView::date($item->registeredAt),
         ];

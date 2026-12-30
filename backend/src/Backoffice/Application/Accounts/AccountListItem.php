@@ -7,9 +7,10 @@ namespace OdontoApp\Backoffice\Application\Accounts;
 use DateTimeImmutable;
 use OdontoApp\Clinics\Contracts\Accounts\AccountRecord;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituationRecord;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscription;
 
-/** One line of the list of accounts (RN-BKO-021): registration data, titular, number of users and plan. */
+/** One line of the list of accounts (RN-BKO-021): registration data, titular, number of users, plan and situation. */
 final readonly class AccountListItem
 {
     public function __construct(
@@ -25,9 +26,10 @@ final readonly class AccountListItem
         public DateTimeImmutable $registeredAt,
         /** Null: "sem plano" (RN-ASS-025). */
         public ?string $planName,
+        public AccountSituationRecord $situation,
     ) {}
 
-    public static function of(AccountRecord $account, AccountTitular $titular, ?AccountSubscription $subscription): self
+    public static function of(AccountRecord $account, AccountTitular $titular, ?AccountSubscription $subscription, AccountSituationRecord $situation): self
     {
         return new self(
             $account->clinicId->value,
@@ -41,6 +43,7 @@ final readonly class AccountListItem
             $titular->usersCount,
             $account->registeredAt,
             $subscription?->planName,
+            $situation,
         );
     }
 }

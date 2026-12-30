@@ -7,6 +7,7 @@ namespace OdontoApp\Backoffice\Interfaces\Filament\Accounts;
 use DateTimeImmutable;
 use DateTimeZone;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituationRecord;
 
 /** How the backoffice screens show the data of an account: labels and masks in pt-BR. */
 final class AccountView
@@ -32,6 +33,38 @@ final class AccountView
             AccountTitular::EXPIRED => 'warning',
             default => 'danger',
         };
+    }
+
+    /** The situation in a word (PRD-009 §8). */
+    public static function situation(AccountSituationRecord $situation): string
+    {
+        return match ($situation->state) {
+            AccountSituationRecord::TRIAL => 'Em teste',
+            AccountSituationRecord::DELINQUENT => 'Inadimplente',
+            AccountSituationRecord::SUSPENDED => 'Suspensa',
+            default => 'Ativa',
+        };
+    }
+
+    public static function situationColor(AccountSituationRecord $situation): string
+    {
+        return match ($situation->state) {
+            AccountSituationRecord::TRIAL => 'info',
+            AccountSituationRecord::DELINQUENT, AccountSituationRecord::SUSPENDED => 'danger',
+            default => $situation->graceEndsOn === null ? 'success' : 'warning',
+        };
+    }
+
+    /** What the overdue invoice does to the account (RN-ASS-060, RN-ASS-066); null without one. */
+    public static function overdue(AccountSituationRecord $situation): ?string
+    {
+        if ($situation->delinquentSince !== null) {
+            $days = $situation->daysDelinquent === 1 ? '1 dia' : "{$situation->daysDelinquent} dias";
+
+            return "Inadimplente há {$days}, desde {$situation->delinquentSince->format('d/m/Y')}";
+        }
+
+        return $situation->graceEndsOn === null ? null : "Fatura vencida: carência até {$situation->graceEndsOn->format('d/m/Y')}";
     }
 
     /** CPF 000.000.000-00; CNPJ 00.000.000/0000-00, letters included (RN-ASS-022). */

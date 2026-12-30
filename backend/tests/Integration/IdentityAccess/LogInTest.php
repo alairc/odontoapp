@@ -11,7 +11,7 @@ use OdontoApp\IdentityAccess\Application\LogOut\LogOut;
 use OdontoApp\IdentityAccess\Application\Port\AccountStatusReader;
 use OdontoApp\IdentityAccess\Application\Port\LoginThrottle;
 use OdontoApp\IdentityAccess\Domain\AccountStatus;
-use OdontoApp\IdentityAccess\Infrastructure\Account\AlwaysActiveAccountStatus;
+use OdontoApp\IdentityAccess\Infrastructure\Account\SubscriptionAccountStatus;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresCredentialDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Security\CacheLoginThrottle;
 use OdontoApp\IdentityAccess\Infrastructure\Security\LaravelPasswordHasher;
@@ -33,7 +33,7 @@ mutates(
     CacheLoginThrottle::class,
     PostgresCredentialDirectory::class,
     LaravelPasswordHasher::class,
-    AlwaysActiveAccountStatus::class,
+    SubscriptionAccountStatus::class,
 );
 
 beforeEach(function (): void {
@@ -175,6 +175,7 @@ test('RN-IAM-005: an account that is not active cannot log in, and the message s
     expect($error->errorCode)->toBe('ACCOUNT_NOT_ACTIVE')
         ->and($error->kind)->toBe(ErrorKind::NotAllowed)
         ->and($error->getMessage())->toBe("Esta conta está {$label}. Fale com o suporte do OdontoApp.")
+        ->and($error->reasons[0]->toArray())->toMatchArray(['code' => 'ACCOUNT_STATUS', 'status' => $status->value])
         ->and($this->session->calls)->toBe([])
         ->and(InTenant::run($this->account['clinic'], fn () => DB::table('shared.audit_log')->where('action', 'identity.user_logged_in')->count()))->toBe(0);
 })->with([
@@ -198,9 +199,9 @@ test('RN-IAM-005: an account with late payment still logs in', function (): void
     expect($this->session->calls)->toHaveCount(1);
 });
 
-test('D-033: until Subscriptions arrives, the adapter says every account is active', function (): void {
-    expect(app(AccountStatusReader::class))->toBeInstanceOf(AlwaysActiveAccountStatus::class)
-        ->and(app(AccountStatusReader::class)->statusOf($this->account['clinic']))->toBe(AccountStatus::Active);
+test('RN-IAM-005: the situation comes from Subscriptions; an account without plan is active', function (): void {
+    expect(app(AccountStatusReader::class))->toBeInstanceOf(SubscriptionAccountStatus::class)
+        ->and(InTenant::run($this->account['clinic'], fn () => app(AccountStatusReader::class)->current()->status))->toBe(AccountStatus::Active);
 });
 
 test('RN-IAM-017: logging out ends the session', function (): void {

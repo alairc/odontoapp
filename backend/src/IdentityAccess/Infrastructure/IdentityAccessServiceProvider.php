@@ -41,7 +41,7 @@ use OdontoApp\IdentityAccess\Contracts\Permissions;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
 use OdontoApp\IdentityAccess\Domain\PasswordResetRepository;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
-use OdontoApp\IdentityAccess\Infrastructure\Account\AlwaysActiveAccountStatus;
+use OdontoApp\IdentityAccess\Infrastructure\Account\SubscriptionAccountStatus;
 use OdontoApp\IdentityAccess\Infrastructure\Accounts\PostgresAccountMembers;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\AuthorizationScope;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\IdentityUserProvider;
@@ -87,7 +87,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         InvitationLocator::class => PostgresInvitationLocator::class,
         PasswordHasher::class => LaravelPasswordHasher::class,
         LoginThrottle::class => CacheLoginThrottle::class,
-        AccountStatusReader::class => AlwaysActiveAccountStatus::class,
+        AccountStatusReader::class => SubscriptionAccountStatus::class,
         PermissionStore::class => PostgresPermissionStore::class,
         TitularRoster::class => PostgresTitularRoster::class,
         MemberDirectory::class => PostgresMemberDirectory::class,

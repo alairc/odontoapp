@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace OdontoApp\IdentityAccess\Domain;
 
+use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\Error\Reason;
+
 /**
  * Situation of the account as the login sees it (RN-IAM-005). Subscriptions owns
- * it (PRD-009 §8); IdentityAccess only reads it through a port (D-033).
+ * it (PRD-009 §8); IdentityAccess only reads it through a port (ADR-0013 §4).
  */
 enum AccountStatus: string
 {
@@ -27,6 +30,14 @@ enum AccountStatus: string
             self::Active, self::Delinquent => true,
             self::Pending, self::Refused, self::Suspended, self::Closed => false,
         };
+    }
+
+    /** ACCOUNT_NOT_ACTIVE, with the situation in reasons[] (CA-IAM-006, CA-BKO-006). */
+    public function refusal(): DomainException
+    {
+        $message = "Esta conta está {$this->label()}. Fale com o suporte do OdontoApp.";
+
+        return DomainException::notAllowed('ACCOUNT_NOT_ACTIVE', $message, new Reason('ACCOUNT_STATUS', $message, ['status' => $this->value]));
     }
 
     /** Situation shown to whoever tries to log in, in pt-BR. */

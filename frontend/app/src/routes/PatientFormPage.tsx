@@ -1,10 +1,9 @@
-import { isApiError, type Gender, type MaritalStatus, type Patient, type PatientInput, type PriceTable } from '@odontoapp/api-client';
+import { type Gender, isApiError, type MaritalStatus, type Patient, type PatientInput, type PriceTable, UF_CODES } from '@odontoapp/api-client';
 import { Button, Card, ErrorBox, Field, SaveBar } from '@odontoapp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useApi } from '../api';
-import { UF_CODES } from '../brazil';
 import { fieldErrors, NETWORK_ERROR } from '../forms';
 import {
   ageOn,

@@ -1,5 +1,5 @@
 /**
- * Proof of work of the login captcha (D-032, RN-IAM-017): find a decimal
+ * Proof of work of the captcha, in the login and in the sign-up of the site (D-032, RN-IAM-017, RN-ASS-023): find a decimal
  * counter whose SHA-256 of "challenge:counter" starts with `difficulty` zero
  * bits. The server checks it the same way (ProofOfWork.php); no third party.
  */

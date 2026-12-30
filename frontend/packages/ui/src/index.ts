@@ -5,6 +5,7 @@ export type { FieldProps } from './Field';
 export { Modal } from './Modal';
 export type { ModalProps } from './Modal';
 export { SaveBar } from './SaveBar';
+export { SelectField } from './SelectField';
 export type { SaveState } from './SaveBar';
 export { Card, ErrorBox, Notice, Tag } from './Surfaces';
 export type { Tone } from './Surfaces';

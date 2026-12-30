@@ -15,10 +15,11 @@ final readonly class ShowSitePlans
     public function __construct(
         private SitePlans $plans,
         private LegalTexts $texts,
+        private ?string $supportEmail,
     ) {}
 
     public function handle(): SitePlansView
     {
-        return new SitePlansView($this->plans->all(), $this->texts->termsVersion, $this->texts->privacyVersion);
+        return new SitePlansView($this->plans->all(), $this->texts->termsVersion, $this->texts->privacyVersion, $this->supportEmail);
     }
 }

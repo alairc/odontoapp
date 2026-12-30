@@ -15,12 +15,14 @@ mutates(Subscription::class, TrialPeriod::class);
 beforeEach(function (): void {
     $this->at = static fn (string $time): DateTimeImmutable => new DateTimeImmutable($time, new DateTimeZone('America/Sao_Paulo'));
     $this->plan = SubscriptionPlan::create(new Uuid('01936c00-0000-7000-8000-000000000001'), PlanInput::definition(), ($this->at)('2026-01-01'));
-    $this->start = fn (string $approved, ?string $now = null): Subscription => Subscription::start(
+    $this->start = fn (string $approved, ?string $now = null, bool $hadTrial = false): Subscription => Subscription::start(
         new Uuid('01936c00-0000-7000-8000-000000000002'),
         new Uuid('01936c00-0000-7000-8000-000000000003'),
         $this->plan,
         ($this->at)($approved),
         ($this->at)($now ?? $approved),
+        '11222333000181',
+        $hadTrial,
     );
 });
 
@@ -48,6 +50,17 @@ test('RN-ASS-025: an account older than the trial starts its first cycle on the 
         ->and($late->firstCycleOn()->format('Y-m-d H:i e'))->toBe('2026-12-30 00:00 UTC')
         ->and($during->trial()->endsOn->format('Y-m-d'))->toBe('2027-01-30')
         ->and($during->firstCycleOn()->format('Y-m-d'))->toBe('2027-01-31');
+});
+
+test('CA-ASS-006: a document that already had a trial starts without one, and the first cycle is today (RN-ASS-041)', function (): void {
+    $first = ($this->start)('2027-03-01 10:00');
+    $again = ($this->start)('2027-09-01 23:30', hadTrial: true);
+
+    expect($first->trialDocument())->toBe('11222333000181')
+        ->and($again->trialDocument())->toBeNull()
+        ->and($again->trial()->endsOn->format('Y-m-d'))->toBe('2027-08-31')
+        ->and($again->trial()->includes(($this->at)('2027-09-01 23:30')))->toBeFalse()
+        ->and($again->firstCycleOn()->format('Y-m-d'))->toBe('2027-09-01');
 });
 
 test('RN-ASS-006: a deactivated plan takes no new account', function (): void {

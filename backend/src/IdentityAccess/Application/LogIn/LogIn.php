@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace OdontoApp\IdentityAccess\Application\LogIn;
 
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
+use OdontoApp\IdentityAccess\Application\Captcha\CaptchaGate;
 use OdontoApp\IdentityAccess\Application\Port\AccountStatusReader;
-use OdontoApp\IdentityAccess\Application\Port\CaptchaChallenges;
 use OdontoApp\IdentityAccess\Application\Port\CredentialDirectory;
 use OdontoApp\IdentityAccess\Application\Port\LoginThrottle;
 use OdontoApp\IdentityAccess\Application\Port\PasswordHasher;
@@ -19,7 +19,6 @@ use OdontoApp\Shared\Application\Tenancy\Tenant;
 use OdontoApp\Shared\Application\Tenancy\TenantContext;
 use OdontoApp\Shared\Application\Transaction\TransactionManager;
 use OdontoApp\Shared\Domain\Error\DomainException;
-use OdontoApp\Shared\Domain\Error\Violation;
 use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Email;
 
@@ -38,7 +37,7 @@ final readonly class LogIn
 {
     public function __construct(
         private LoginThrottle $throttle,
-        private CaptchaChallenges $captchas,
+        private CaptchaGate $captcha,
         private CredentialDirectory $credentials,
         private PasswordHasher $hasher,
         private AccountStatusReader $accounts,
@@ -65,7 +64,7 @@ final readonly class LogIn
         }
 
         if ($attempts->requiresCaptcha($now)) {
-            $this->checkCaptcha($command);
+            $this->captcha->assertPassed($command->captchaChallenge, $command->captchaSolution);
         }
 
         $credentials = $this->findCredentials($command->email);
@@ -107,17 +106,6 @@ final readonly class LogIn
     public static function throttleKey(string $email, string $ip): string
     {
         return hash('sha256', mb_strtolower(trim($email)).'|'.$ip);
-    }
-
-    private function checkCaptcha(LogInCommand $command): void
-    {
-        if ($command->captchaChallenge === null || $command->captchaSolution === null) {
-            throw DomainException::businessRule('CAPTCHA_REQUIRED', 'Confirme que você não é um robô para continuar.', new Violation('CAPTCHA_REQUIRED', 'Resolva o desafio de segurança.', 'captcha'));
-        }
-
-        if (! $this->captchas->redeem($command->captchaChallenge, $command->captchaSolution)) {
-            throw DomainException::businessRule('CAPTCHA_INVALID', 'O desafio de segurança expirou ou não foi resolvido. Tente de novo.', new Violation('CAPTCHA_INVALID', 'Desafio de segurança inválido.', 'captcha'));
-        }
     }
 
     /** An e-mail that is not even valid is treated as an unknown one. */

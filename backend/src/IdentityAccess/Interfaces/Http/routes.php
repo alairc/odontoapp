@@ -40,6 +40,8 @@ use OdontoApp\Shared\Interfaces\Http\Middleware\ResolveTenant;
  */
 
 Route::get('auth/captcha', CaptchaController::class);
+// The site only reaches /api/v1/public (docker/frontend), and its sign-up asks for the same captcha (RN-ASS-023).
+Route::get('public/captcha', CaptchaController::class);
 Route::post('auth/logout', LogoutController::class);
 
 Route::withoutMiddleware([ResolveTenant::class])->group(function (): void {

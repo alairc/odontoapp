@@ -7,12 +7,14 @@ namespace OdontoApp\Clinics\Infrastructure;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Clinics\Application\Documents\CurrentClinicDocumentHeaders;
+use OdontoApp\Clinics\Contracts\Accounts\AccountRegistration;
 use OdontoApp\Clinics\Contracts\Accounts\ClinicAccounts;
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
 use OdontoApp\Clinics\Contracts\Documents\ClinicDocumentHeaders;
 use OdontoApp\Clinics\Domain\ClinicRepository;
 use OdontoApp\Clinics\Domain\Documents\DocumentSettingsRepository;
 use OdontoApp\Clinics\Domain\Logo\ClinicLogoRepository;
+use OdontoApp\Clinics\Infrastructure\Accounts\PostgresAccountRegistration;
 use OdontoApp\Clinics\Infrastructure\Accounts\PostgresClinicAccounts;
 use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicDirectory;
 use OdontoApp\Clinics\Infrastructure\Persistence\PostgresClinicLogoRepository;
@@ -26,6 +28,7 @@ final class ClinicsServiceProvider extends ServiceProvider
     public array $singletons = [
         ClinicRepository::class => PostgresClinicRepository::class,
         ClinicDirectory::class => PostgresClinicDirectory::class,
+        AccountRegistration::class => PostgresAccountRegistration::class,
         ClinicLogoRepository::class => PostgresClinicLogoRepository::class,
         DocumentSettingsRepository::class => PostgresDocumentSettingsRepository::class,
         ClinicDocumentHeaders::class => CurrentClinicDocumentHeaders::class,

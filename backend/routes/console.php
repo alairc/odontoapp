@@ -14,3 +14,6 @@ Schedule::command('notifications:purge')->dailyAt('06:00');
 
 // Invoices: every hour, since the day starts at different times in the time zones of the clinics (RN-ASS-050).
 Schedule::command('subscriptions:issue-invoices')->hourlyAt(5)->withoutOverlapping(30);
+
+// Sign-ups of the site: 30 days in analysis, 7 without a confirmed e-mail, 90 after a refusal (RN-ASS-021, 032 and 033).
+Schedule::command('subscriptions:review-signups')->dailyAt('06:15');

@@ -4,22 +4,34 @@ declare(strict_types=1);
 
 namespace OdontoApp\Subscriptions\Infrastructure;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use OdontoApp\Notifications\Contracts\PlatformEmailNotices;
+use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
 use OdontoApp\Subscriptions\Application\Port\BillingGateway;
 use OdontoApp\Subscriptions\Application\Port\ClinicInvoices;
 use OdontoApp\Subscriptions\Application\Port\InvoiceMailer;
+use OdontoApp\Subscriptions\Application\Port\SignupMailer;
+use OdontoApp\Subscriptions\Application\Port\TrialDocuments;
+use OdontoApp\Subscriptions\Application\RequestSignup\LegalTexts;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountInvoices;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
+use OdontoApp\Subscriptions\Contracts\Accounts\Signups;
 use OdontoApp\Subscriptions\Contracts\Accounts\SubscriptionPlans;
 use OdontoApp\Subscriptions\Contracts\Limits\ClinicLimits;
 use OdontoApp\Subscriptions\Contracts\SitePlans;
 use OdontoApp\Subscriptions\Domain\Billing\PaymentInstructionsRepository;
 use OdontoApp\Subscriptions\Domain\Invoice\InvoiceRepository;
 use OdontoApp\Subscriptions\Domain\Plan\SubscriptionPlanRepository;
+use OdontoApp\Subscriptions\Domain\Signup\SignupRepository;
 use OdontoApp\Subscriptions\Domain\Subscription\SubscriptionRepository;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountSubscriptions;
+use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSignups;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSubscriptionPlans;
 use OdontoApp\Subscriptions\Infrastructure\Billing\IssueInvoicesCommand;
 use OdontoApp\Subscriptions\Infrastructure\Billing\ManualBillingGateway;
@@ -27,12 +39,22 @@ use OdontoApp\Subscriptions\Infrastructure\Billing\NoticeInvoiceMailer;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresClinicInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresInvoiceRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPaymentInstructionsRepository;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSignupRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionPlanRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionRepository;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresTrialDocuments;
+use OdontoApp\Subscriptions\Infrastructure\Signup\ReviewSignupsCommand;
+use OdontoApp\Subscriptions\Infrastructure\Signup\SiteSignupMailer;
 
 /** Wiring of the Subscriptions module (ADR-0001 §8, ADR-0013). */
 final class SubscriptionsServiceProvider extends ServiceProvider
 {
+    /** RN-ASS-023: tries by IP, the ones refused for a wrong field included. */
+    private const int SIGNUPS_PER_HOUR = 20;
+
+    /** E-mails with a new link, by request. */
+    private const int LINKS_PER_HOUR = 5;
+
     /** @var array<class-string, class-string> */
     public array $singletons = [
         SubscriptionPlanRepository::class => PostgresSubscriptionPlanRepository::class,
@@ -44,6 +66,8 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         ClinicInvoices::class => PostgresClinicInvoices::class,
         BillingGateway::class => ManualBillingGateway::class,
         InvoiceMailer::class => NoticeInvoiceMailer::class,
+        SignupRepository::class => PostgresSignupRepository::class,
+        TrialDocuments::class => PostgresTrialDocuments::class,
     ];
 
     /** @var array<class-string, class-string> */
@@ -52,13 +76,36 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         SubscriptionPlans::class => PostgresSubscriptionPlans::class,
         AccountSubscriptions::class => PostgresAccountSubscriptions::class,
         AccountInvoices::class => PostgresAccountInvoices::class,
+        Signups::class => PostgresSignups::class,
     ];
+
+    public function register(): void
+    {
+        $this->app->bind(LegalTexts::class, static fn (Application $app): LegalTexts => new LegalTexts(
+            (string) $app->make('config')->get('site.terms_version'),
+            (string) $app->make('config')->get('site.privacy_version'),
+        ));
+        $this->app->bind(SignupMailer::class, static fn (Application $app): SiteSignupMailer => new SiteSignupMailer(
+            $app->make(PlainTextMail::class),
+            $app->make(PlatformEmailNotices::class),
+            (string) $app->make('config')->get('site.url'),
+        ));
+    }
 
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([IssueInvoicesCommand::class]);
+            $this->commands([IssueInvoicesCommand::class, ReviewSignupsCommand::class]);
         }
+
+        $ip = static fn (Request $request): string => (string) $request->ip();
+        RateLimiter::for('site-read', static fn (Request $request): Limit => Limit::perMinute(60)->by($ip($request)));
+        RateLimiter::for('site-link', static fn (Request $request): Limit => Limit::perMinute(20)->by($ip($request)));
+        RateLimiter::for('site-signup', static fn (Request $request): Limit => Limit::perHour(self::SIGNUPS_PER_HOUR)->by($ip($request)));
+        RateLimiter::for('site-resend', static fn (Request $request): array => [
+            Limit::perHour(self::SIGNUPS_PER_HOUR)->by('ip:'.$ip($request)),
+            Limit::perHour(self::LINKS_PER_HOUR)->by('signup:'.strtolower((string) $request->route('signup'))),
+        ]);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('api')->prefix('api/v1')->group(__DIR__.'/../Interfaces/Http/routes.php');

@@ -47,6 +47,7 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
             Timestamp::parse($row->next_cycle_on),
             $row->billed_plan_version,
             Timestamp::parseNullable($row->new_price_from),
+            $row->trial_document,
             Timestamp::parse($row->created_at),
             Timestamp::parse($row->updated_at),
             $row->version,
@@ -74,6 +75,7 @@ final readonly class PostgresSubscriptionRepository implements SubscriptionRepos
                     'subscription_id' => $subscription->id()->value,
                     'clinic_id' => $subscription->clinicId()->value,
                     'plan_id' => $subscription->planId()->value,
+                    'trial_document' => $subscription->trialDocument(),
                     'created_at' => Timestamp::of($subscription->createdAt()),
                 ]);
             } catch (UniqueConstraintViolationException) {

@@ -8,6 +8,7 @@ use OdontoApp\IdentityAccess\Application\Port\InvitationLetter;
 use OdontoApp\IdentityAccess\Application\Port\PasswordResetLetter;
 use OdontoApp\IdentityAccess\Application\Port\TitularChangeNotice;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMember;
+use OdontoApp\IdentityAccess\Contracts\Accounts\TitularWelcome;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailInvitationMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailPasswordResetMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\NoticeTitularChangeMailer;
@@ -99,6 +100,38 @@ test('RN-IAM-010: the invitation e-mail carries the link, the clinic, the role a
 })->with([
     'titular' => [true, 'como titular da conta'],
     'team' => [false, 'para a equipe'],
+]);
+
+test('RN-ASS-031: the welcome of an approved sign-up carries the link of the password and what comes about the invoices', function (TitularWelcome $welcome, ?string $billing): void {
+    config(['mail.default' => 'array']);
+    $mailer = app('mail.manager')->mailer('array');
+    $letter = new InvitationLetter(
+        new Uuid('01936a00-0000-7000-8000-0000000000aa'),
+        'maria.teles@sorriso.example',
+        'Maria Teles',
+        'Clínica Sorriso',
+        true,
+        str_repeat('A', 43),
+        new DateTimeImmutable('2026-12-15 09:00:00', new DateTimeZone('America/Sao_Paulo')),
+        $welcome,
+    );
+
+    (new MailInvitationMailer(new PlainTextMail($mailer, new NullLogger), 'https://app.odonto.example/'))->send($letter);
+
+    $sent = $mailer->getSymfonyTransport()->messages()->last()->getOriginalMessage();
+
+    expect($sent->getSubject())->toBe('A conta da Clínica Sorriso no OdontoApp foi aprovada')
+        ->and($sent->getTextBody())->toBe(implode("\n", [
+            'Olá, Maria Teles.', '',
+            'O cadastro da Clínica Sorriso foi aprovado, e a conta no OdontoApp já está ativa.', '',
+            ...($billing === null ? [] : [$billing, '']),
+            'Para criar sua senha e entrar, abra o link abaixo:', 'https://app.odonto.example/convite/'.str_repeat('A', 43), '',
+            'O link vale até 15/12/2026 às 09:00 (horário da clínica) e só pode ser usado uma vez.', 'Se ele vencer, responda a este e-mail para receber outro.',
+        ]));
+})->with([
+    'trial' => [new TitularWelcome(trialEndsOn: new DateTimeImmutable('2027-02-12')), 'O período de teste vai até 12/02/2027. Não há cobrança durante o teste.'],
+    'trial used' => [new TitularWelcome(firstInvoiceOn: new DateTimeImmutable('2026-12-15')), 'Este CPF ou CNPJ já usou o período de teste. A primeira fatura sai em 15/12/2026.'],
+    'no plan' => [new TitularWelcome, null],
 ]);
 
 test('RN-IAM-035: the password reset e-mail carries the link, the clinic and the expiry in the clinic time zone', function (): void {

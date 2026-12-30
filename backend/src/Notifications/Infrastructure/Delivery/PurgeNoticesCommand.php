@@ -6,14 +6,14 @@ namespace OdontoApp\Notifications\Infrastructure\Delivery;
 
 use Illuminate\Console\Command;
 
-/** Deletes the records of notices older than 180 days, once a day (RN-NOT-005). */
+/** Deletes the old records of notices, once a day (RN-NOT-005; 90 days without an account, RN-ASS-032). */
 final class PurgeNoticesCommand extends Command
 {
     /** @var string */
     protected $signature = 'notifications:purge';
 
     /** @var string */
-    protected $description = 'Apaga os registros de avisos por e-mail com mais de 180 dias';
+    protected $description = 'Apaga os registros antigos de avisos por e-mail (180 dias; 90 nos avisos sem conta)';
 
     public function handle(EmailDispatcher $emails): int
     {

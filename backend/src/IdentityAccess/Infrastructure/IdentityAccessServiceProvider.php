@@ -14,6 +14,7 @@ use OdontoApp\Catalog\Contracts\Permissions as CatalogPermissions;
 use OdontoApp\ClinicalRecords\Contracts\Permissions as ClinicalRecordsPermissions;
 use OdontoApp\IdentityAccess\Application\Authorization\PermissionAuthorizer;
 use OdontoApp\IdentityAccess\Application\Authorization\RequestGrants;
+use OdontoApp\IdentityAccess\Application\Captcha\CaptchaGate;
 use OdontoApp\IdentityAccess\Application\Port\AccountStatusReader;
 use OdontoApp\IdentityAccess\Application\Port\CaptchaChallenges;
 use OdontoApp\IdentityAccess\Application\Port\CredentialDirectory;
@@ -38,11 +39,14 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\ResourceRules;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicSeats;
 use OdontoApp\IdentityAccess\Contracts\Permissions;
+use OdontoApp\IdentityAccess\Contracts\Signup\HumanCheck;
+use OdontoApp\IdentityAccess\Contracts\Signup\LoginEmails;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
 use OdontoApp\IdentityAccess\Domain\PasswordResetRepository;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Account\AlwaysActiveAccountStatus;
 use OdontoApp\IdentityAccess\Infrastructure\Accounts\PostgresAccountMembers;
+use OdontoApp\IdentityAccess\Infrastructure\Accounts\RegisteredLoginEmails;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\AuthorizationScope;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\IdentityUserProvider;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelPasswordHasher;
@@ -96,6 +100,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         ClinicProfessionals::class => PostgresClinicProfessionals::class,
         ClinicSeats::class => PostgresSeats::class,
         SeatCounter::class => PostgresSeats::class,
+        LoginEmails::class => RegisteredLoginEmails::class,
     ];
 
     /** @var array<class-string, class-string> */
@@ -105,6 +110,7 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         Authorizer::class => PermissionAuthorizer::class,
         // The use cases behind it take the operator of each request.
         AccountMembers::class => PostgresAccountMembers::class,
+        HumanCheck::class => CaptchaGate::class,
         TitularChangeMailer::class => NoticeTitularChangeMailer::class,
     ];
 

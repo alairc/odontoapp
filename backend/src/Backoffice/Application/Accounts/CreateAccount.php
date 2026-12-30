@@ -7,15 +7,10 @@ namespace OdontoApp\Backoffice\Application\Accounts;
 use OdontoApp\Clinics\Contracts\Accounts\ClinicAccounts;
 use OdontoApp\Clinics\Contracts\Accounts\ContractorData;
 use OdontoApp\Clinics\Contracts\Accounts\ProfileData;
-use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMembers;
 use OdontoApp\IdentityAccess\Contracts\Accounts\TitularData;
 use OdontoApp\Shared\Application\Authorization\OperatorGate;
 use OdontoApp\Shared\Application\Authorization\RequiresOperator;
 use OdontoApp\Shared\Domain\Error\DomainException;
-use OdontoApp\Shared\Domain\Error\Violations;
-use OdontoApp\Shared\Domain\Time\Clock;
-use OdontoApp\Shared\Domain\ValueObject\Uuid;
-use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
 
 /**
  * Creates an account in the backoffice (RN-BKO-020): the clinic with its
@@ -32,11 +27,9 @@ final readonly class CreateAccount
 {
     public function __construct(
         private ClinicAccounts $accounts,
-        private AccountMembers $members,
-        private AccountSubscriptions $subscriptions,
+        private AccountOpening $opening,
         private AccountAudit $audit,
         private OperatorGate $operators,
-        private Clock $clock,
     ) {}
 
     /**
@@ -46,38 +39,11 @@ final readonly class CreateAccount
     {
         $operator = $this->operators->operatorId();
 
-        $violations = new Violations;
-        $violations->collectAll(fn () => $this->members->checkTitular($titular));
-        $plan = $violations->collectAll(fn (): Uuid => $this->subscriptions->checkPlan($planId));
-        $violations->throwIfAny();
+        $plan = $this->opening->check($titular, $planId);
 
-        /** @var Uuid $plan */
         $clinicId = $this->accounts->register($contractor, $profile);
         $this->audit->record('backoffice.account_created', $operator, $ip, $clinicId, metadata: ['contractor_type' => $contractor->type]);
-        $planFailure = $this->startSubscription($clinicId, $plan, $operator, $ip);
 
-        try {
-            $emailed = $this->members->inviteTitular($clinicId, $titular);
-        } catch (DomainException $failure) {
-            return new CreatedAccount($clinicId, $failure, $planFailure);
-        }
-
-        $this->audit->record('backoffice.titular_invited', $operator, $ip, $clinicId);
-
-        return new CreatedAccount($clinicId, planFailure: $planFailure, emailed: $emailed);
-    }
-
-    /** The plan was deactivated since the check: the account stays "sem plano", and the operator picks another. */
-    private function startSubscription(Uuid $clinicId, Uuid $planId, Uuid $operator, string $ip): ?DomainException
-    {
-        try {
-            $this->subscriptions->start($clinicId, $planId, $this->clock->now());
-        } catch (DomainException $failure) {
-            return $failure;
-        }
-
-        $this->audit->record('backoffice.account_plan_defined', $operator, $ip, $clinicId, metadata: ['plan_id' => $planId->value]);
-
-        return null;
+        return $this->opening->finish($clinicId, $titular, $plan, $operator, $ip);
     }
 }

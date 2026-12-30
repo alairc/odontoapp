@@ -25,7 +25,7 @@ final class PlansPage extends Page implements HasTable
 
     protected static ?string $navigationLabel = 'Planos';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     public function getTitle(): string
     {

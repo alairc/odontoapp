@@ -524,6 +524,27 @@ Nas telas de contas também aparecem códigos dos módulos: `VALIDATION_FAILED` 
 
 Pelo HTTP, o host do backoffice responde **404** a IP fora da lista e a rota que não é do painel (RN-BKO-002). Não há corpo `problem+json`: o host parece não existir.
 
+### Subscriptions (PRD-009, ADR-0013)
+
+Estes códigos aparecem nas telas do backoffice, não na API (S-1).
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PLAN_PRICE_REQUIRED` | `BusinessRule` | Informe o preço. | Campo `price` do plano em branco (RN-ASS-002) |
+| `PLAN_PRICE_INVALID` | `BusinessRule` | Informe o preço em reais, por exemplo 199,90. | Campo `price`: texto que não é preço, ou valor negativo (RN-ASS-002) |
+| `PLAN_FREE_ON_SITE` | `BusinessRule` | Plano com preço zero não pode aparecer no site. | Campo `price`: preço zero em plano visível no site (RN-ASS-002) |
+| `PLAN_PERIOD_INVALID` | `BusinessRule` | Escolha mensal ou anual. | Campo `billing_period` (RN-ASS-002) |
+| `PLAN_LIMIT_INVALID` | `BusinessRule` | Informe um número inteiro de 1 a 999.999, ou deixe em branco para ilimitado. | Campos `max_professionals`, `max_users` e `max_exam_storage_gb` (RN-ASS-004) |
+| `SUBSCRIPTION_PLAN_NOT_FOUND` | `NotFound` | Plano não encontrado. | Plano inexistente (RN-ASS-001) |
+| `SUBSCRIPTION_PLAN_UNCHANGED` | `Conflict` | Este plano já está ativo. / Este plano já está desativado. | Ativar ou desativar de novo (RN-ASS-006) |
+| `SUBSCRIPTION_PLAN_REQUIRED` | `BusinessRule` | Escolha o plano. | Campo `plan_id`: conta nova ou "Definir plano" sem escolher (RN-ASS-025) |
+| `SUBSCRIPTION_PLAN_UNAVAILABLE` | `BusinessRule` | Este plano está desativado. Escolha outro. | Plano desativado ou desconhecido (RN-ASS-006, CA-ASS-009) |
+| `SUBSCRIPTION_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um plano. | "Definir plano" em conta que já tem um (RN-ASS-025) |
+| `SUBSCRIPTION_NOT_FOUND` | `NotFound` | Esta conta ainda não tem plano. | Prorrogar o teste de conta sem plano (RN-ASS-043) |
+| `TRIAL_END_INVALID` | `BusinessRule` | Informe a nova data de fim do teste. | Campo `trial_ends_on` em branco ou com data que não existe (RN-ASS-043) |
+| `TRIAL_END_NOT_LATER` | `BusinessRule` | A nova data precisa ser depois de dd/mm/aaaa. | Campo `trial_ends_on` igual ou anterior ao fim atual (RN-ASS-043) |
+| `TRIAL_ENDED` | `Conflict` | O período de teste desta conta já terminou. | Prorrogar depois do último dia, no fuso da clínica (RN-ASS-043) |
+
 ### Borda HTTP
 
 Erros levantados pelo framework, antes ou fora do domínio.

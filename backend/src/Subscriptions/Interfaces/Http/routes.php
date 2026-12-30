@@ -6,7 +6,9 @@ use Illuminate\Support\Facades\Route;
 use OdontoApp\Subscriptions\Interfaces\Http\Controllers\FiscalNoteContentController;
 use OdontoApp\Subscriptions\Interfaces\Http\Controllers\FiscalNoteLinkController;
 use OdontoApp\Subscriptions\Interfaces\Http\Controllers\InvoicesController;
+use OdontoApp\Subscriptions\Interfaces\Http\Controllers\PlanChangesController;
 use OdontoApp\Subscriptions\Interfaces\Http\Controllers\PlanUsageController;
+use OdontoApp\Subscriptions\Interfaces\Http\Controllers\RequestPlanChangeController;
 use OdontoApp\Subscriptions\Interfaces\Http\Controllers\SubscriptionStatusController;
 
 /*
@@ -17,6 +19,8 @@ use OdontoApp\Subscriptions\Interfaces\Http\Controllers\SubscriptionStatusContro
 Route::middleware('auth')->group(function (): void {
     Route::get('subscription/status', SubscriptionStatusController::class);
     Route::get('subscription/usage', PlanUsageController::class);
+    Route::get('subscription/plan-changes', PlanChangesController::class);
+    Route::post('subscription/plan-changes', RequestPlanChangeController::class);
     Route::get('subscription/invoices', InvoicesController::class);
     Route::get('subscription/invoices/{invoice}/fiscal-note/{kind}/link', FiscalNoteLinkController::class);
     Route::get('subscription/invoices/{invoice}/fiscal-note/{kind}/content', FiscalNoteContentController::class);

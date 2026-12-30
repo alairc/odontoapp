@@ -277,3 +277,7 @@ RN-ASS-063 faturas e instruções só para o titular e reports.financial
 RN-ASS-064 link de anamnese vale na inadimplência e para na suspensão
 RN-ASS-065 pagar tudo libera o acesso na requisição seguinte
 RN-ASS-066 dias de inadimplência no backoffice, sem encerramento automático
+
+# Fase 9, S-10 (troca de plano).
+RN-ASS-070 o titular pede, o backoffice decide; um pedido em aberto por conta
+RN-ASS-071 limites na hora, preço na próxima fatura; no anual, na renovação

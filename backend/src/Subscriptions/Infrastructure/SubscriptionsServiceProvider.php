@@ -15,6 +15,7 @@ use OdontoApp\Subscriptions\Contracts\Access\AccountAccess;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountInvoices;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituations;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
+use OdontoApp\Subscriptions\Contracts\Accounts\PlanChanges;
 use OdontoApp\Subscriptions\Contracts\Accounts\SubscriptionPlans;
 use OdontoApp\Subscriptions\Contracts\Limits\ClinicLimits;
 use OdontoApp\Subscriptions\Contracts\SitePlans;
@@ -22,10 +23,12 @@ use OdontoApp\Subscriptions\Domain\Account\SuspensionRepository;
 use OdontoApp\Subscriptions\Domain\Billing\PaymentInstructionsRepository;
 use OdontoApp\Subscriptions\Domain\Invoice\InvoiceRepository;
 use OdontoApp\Subscriptions\Domain\Plan\SubscriptionPlanRepository;
+use OdontoApp\Subscriptions\Domain\PlanChange\PlanChangeRequestRepository;
 use OdontoApp\Subscriptions\Domain\Subscription\SubscriptionRepository;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountSituations;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresAccountSubscriptions;
+use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresPlanChanges;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\PostgresSubscriptionPlans;
 use OdontoApp\Subscriptions\Infrastructure\Accounts\StandingAccountAccess;
 use OdontoApp\Subscriptions\Infrastructure\Billing\CheckAccountsCommand;
@@ -36,6 +39,7 @@ use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresAccountStandings;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresClinicInvoices;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresInvoiceRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPaymentInstructionsRepository;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPlanChangeRequestRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionPlanRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSubscriptionRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresSuspensionRepository;
@@ -53,6 +57,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         SuspensionRepository::class => PostgresSuspensionRepository::class,
         AccountStandings::class => PostgresAccountStandings::class,
         AccountAccess::class => StandingAccountAccess::class,
+        PlanChangeRequestRepository::class => PostgresPlanChangeRequestRepository::class,
         PaymentInstructionsRepository::class => PostgresPaymentInstructionsRepository::class,
         ClinicInvoices::class => PostgresClinicInvoices::class,
         BillingGateway::class => ManualBillingGateway::class,
@@ -66,6 +71,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         AccountSubscriptions::class => PostgresAccountSubscriptions::class,
         AccountInvoices::class => PostgresAccountInvoices::class,
         AccountSituations::class => PostgresAccountSituations::class,
+        PlanChanges::class => PostgresPlanChanges::class,
     ];
 
     public function register(): void

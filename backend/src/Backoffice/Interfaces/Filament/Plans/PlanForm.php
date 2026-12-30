@@ -97,7 +97,7 @@ final class PlanForm
     }
 
     /** "1.234,56", "1234,5" or "1234" in cents, without going through a fractional number (D-04). */
-    private static function cents(string $value): ?int
+    public static function cents(string $value): ?int
     {
         if ($value === '') {
             return null;
@@ -122,7 +122,7 @@ final class PlanForm
     /**
      * @param  array<string, mixed>  $data
      */
-    private static function text(array $data, string $key): string
+    public static function text(array $data, string $key): string
     {
         $value = $data[$key] ?? '';
 

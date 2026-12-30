@@ -12,6 +12,7 @@ use OdontoApp\Shared\Domain\Error\Violations;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use OdontoApp\Shared\Infrastructure\Persistence\Timestamp;
 use OdontoApp\Subscriptions\Application\ExtendTrial\ExtendTrial;
+use OdontoApp\Subscriptions\Application\MoveToCurrentVersion\MoveToCurrentVersion;
 use OdontoApp\Subscriptions\Application\StartSubscription\StartSubscription;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscription;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
@@ -27,6 +28,7 @@ final readonly class PostgresAccountSubscriptions implements AccountSubscription
         private DatabaseManager $db,
         private StartSubscription $startSubscription,
         private ExtendTrial $extendTrial,
+        private MoveToCurrentVersion $moveToCurrentVersion,
     ) {}
 
     public function checkPlan(string $planId): Uuid
@@ -56,6 +58,24 @@ final readonly class PostgresAccountSubscriptions implements AccountSubscription
         $this->extendTrial->handle($clinicId, $endsOn, $reason);
     }
 
+    public function moveToCurrentVersion(Uuid $clinicId): void
+    {
+        $this->moveToCurrentVersion->handle($clinicId);
+    }
+
+    public function outdated(Uuid $planId): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->db->connection()->table(self::VIEW)
+            ->where('plan_id', $planId->value)
+            ->whereColumn('plan_version', '<', 'current_version')
+            ->orderBy('clinic_id')
+            ->pluck('clinic_id')
+            ->all();
+
+        return array_map(static fn (string $id): Uuid => new Uuid($id), $ids);
+    }
+
     public function of(array $clinicIds): array
     {
         $rows = $this->db->connection()->table(self::VIEW)
@@ -78,6 +98,10 @@ final readonly class PostgresAccountSubscriptions implements AccountSubscription
                 $row->max_exam_storage_gb,
                 Timestamp::parse($row->trial_ends_on),
                 Timestamp::parse($row->first_cycle_on),
+                Timestamp::parse($row->next_cycle_on),
+                Timestamp::parseNullable($row->new_price_from),
+                $row->billed_price_cents,
+                $row->billed_period,
             );
         }
 

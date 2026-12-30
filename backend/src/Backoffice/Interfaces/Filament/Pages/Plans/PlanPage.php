@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\Backoffice\Interfaces\Filament\Pages\Plans;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -13,6 +14,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use OdontoApp\Backoffice\Application\Plans\ChangeSubscriptionPlanAvailability;
 use OdontoApp\Backoffice\Application\Plans\GetPlan;
+use OdontoApp\Backoffice\Application\Plans\ListOutdatedAccounts;
+use OdontoApp\Backoffice\Application\Plans\MoveAccountsToCurrentVersion;
 use OdontoApp\Backoffice\Application\Plans\PlanDetails;
 use OdontoApp\Backoffice\Application\Plans\UpdateSubscriptionPlan;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountView;
@@ -44,6 +47,9 @@ final class PlanPage extends Page
 
     private ?PlanDetails $details = null;
 
+    /** @var array<string, string>|null */
+    private ?array $outdated = null;
+
     public function mount(string $planId): void
     {
         $this->planId = $planId;
@@ -62,7 +68,7 @@ final class PlanPage extends Page
 
     protected function getHeaderActions(): array
     {
-        return [$this->editAction(), $this->deactivateAction(), $this->activateAction()];
+        return [$this->editAction(), $this->moveAccountsAction(), $this->deactivateAction(), $this->activateAction()];
     }
 
     public function content(Schema $schema): Schema
@@ -80,7 +86,7 @@ final class PlanPage extends Page
                 Text::make($plan->description)->columnSpanFull(),
             ]),
             Section::make('Versões')
-                ->description('Cada conta fica na versão que contratou.')
+                ->description('Cada conta fica na versão que contratou, até alguém passá-la para a atual.')
                 ->schema(array_map(static fn (PlanVersionRecord $version): Text => Text::make(
                     "Versão {$version->number} · desde ".AccountView::date($version->createdAt).' · '.PlanView::price($version->priceCents, $version->billingPeriod)
                     .' · '.PlanView::limits($version->maxProfessionals, $version->maxUsers, $version->maxExamStorageGb)." · Contas: {$version->accounts}",
@@ -100,6 +106,34 @@ final class PlanPage extends Page
             ->action(function (array $data, Action $action, UpdateSubscriptionPlan $update): void {
                 $this->change($action, $data, fn () => $update->handle($this->uuid(), PlanForm::data($data), $this->seenVersion, (string) request()->ip()), 'Plano salvo.');
             });
+    }
+
+    /** RN-ASS-005: the operator chooses the accounts. */
+    private function moveAccountsAction(): Action
+    {
+        return Action::make('moveAccounts')
+            ->label('Passar contas para a versão atual')
+            ->visible(fn (): bool => $this->outdated() !== [])
+            ->modalHeading('Passar contas para a versão atual')
+            ->modalDescription('Os limites mudam na hora. O preço novo vale nas faturas emitidas daqui a 30 dias ou mais. O titular de cada conta recebe um e-mail.')
+            ->schema(fn (): array => [CheckboxList::make('accounts')->label('Contas em versões anteriores')->options($this->outdated())->bulkToggleable()])
+            ->modalSubmitActionLabel('Passar contas')
+            ->action(function (array $data, Action $action, MoveAccountsToCurrentVersion $move): void {
+                $chosen = is_array($data['accounts'] ?? null) ? array_values(array_filter($data['accounts'], is_string(...))) : [];
+                $moved = $this->runUseCase(fn (): int => $move->handle($this->uuid(), $chosen, (string) request()->ip()), ['accounts' => self::MODAL.'.accounts']);
+
+                if ($moved === null) {
+                    $action->halt();
+                }
+
+                $this->finish($moved === 1 ? '1 conta passou para a versão atual.' : "{$moved} contas passaram para a versão atual.");
+            });
+    }
+
+    /** @return array<string, string> trade name by clinic_id */
+    private function outdated(): array
+    {
+        return $this->outdated ??= app(ListOutdatedAccounts::class)->handle($this->uuid());
     }
 
     private function deactivateAction(): Action
@@ -146,9 +180,15 @@ final class PlanPage extends Page
             $action->halt();
         }
 
+        $this->finish($message);
+    }
+
+    private function finish(string $message): void
+    {
         Notification::make()->title($message)->success()->send();
         // The data changed: read the plan again and draw the page anew.
         $this->details = null;
+        $this->outdated = null;
         $this->seenVersion = $this->details()->record->version;
         unset($this->cachedSchemas['content']);
     }

@@ -15,6 +15,13 @@ interface SubscriptionPlanRepository
     public function get(Uuid $id): SubscriptionPlan;
 
     /**
+     * One version of a plan, current or not (RN-ASS-005).
+     *
+     * @throws DomainException SUBSCRIPTION_PLAN_NOT_FOUND
+     */
+    public function version(Uuid $planId, int $number): PlanVersion;
+
+    /**
      * Writes the plan and, when it is new, its current version. Runs inside the
      * transaction of the use case.
      *

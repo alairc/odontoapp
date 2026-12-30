@@ -8,7 +8,9 @@ use DateTimeImmutable;
 use OdontoApp\Shared\Domain\Aggregate\AggregateRoot;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\Subscriptions\Domain\Plan\BillingPeriod;
 use OdontoApp\Subscriptions\Domain\Plan\SubscriptionPlan;
+use OdontoApp\Subscriptions\Domain\ValueObject\BillingCycle;
 use OdontoApp\Subscriptions\Domain\ValueObject\TrialPeriod;
 
 /**
@@ -18,13 +20,19 @@ use OdontoApp\Subscriptions\Domain\ValueObject\TrialPeriod;
  */
 final class Subscription extends AggregateRoot
 {
+    /** RN-ASS-005: days between the notice of a new price and the first invoice with it. */
+    public const int DAYS_OF_NOTICE = 30;
+
     private function __construct(
         private readonly Uuid $id,
         private readonly Uuid $clinicId,
         private readonly Uuid $planId,
-        private readonly int $planVersion,
+        private int $planVersion,
         private TrialPeriod $trial,
         private DateTimeImmutable $firstCycleOn,
+        private DateTimeImmutable $nextCycleOn,
+        private int $billedVersion,
+        private ?DateTimeImmutable $newPriceFrom,
         private readonly DateTimeImmutable $createdAt,
         private DateTimeImmutable $updatedAt,
     ) {}
@@ -45,7 +53,10 @@ final class Subscription extends AggregateRoot
 
         $trial = TrialPeriod::of($approvedAt);
 
-        return new self($id, $clinicId, $plan->id(), $plan->current()->number, $trial, max($trial->dayAfter(), TrialPeriod::day($now)), $now, $now);
+        $firstCycleOn = max($trial->dayAfter(), TrialPeriod::day($now));
+        $version = $plan->current()->number;
+
+        return new self($id, $clinicId, $plan->id(), $version, $trial, $firstCycleOn, $firstCycleOn, $version, null, $now, $now);
     }
 
     /** Rebuilds a stored subscription (repository only). */
@@ -56,11 +67,14 @@ final class Subscription extends AggregateRoot
         int $planVersion,
         TrialPeriod $trial,
         DateTimeImmutable $firstCycleOn,
+        DateTimeImmutable $nextCycleOn,
+        int $billedVersion,
+        ?DateTimeImmutable $newPriceFrom,
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
         int $version,
     ): self {
-        $subscription = new self($id, $clinicId, $planId, $planVersion, $trial, $firstCycleOn, $createdAt, $updatedAt);
+        $subscription = new self($id, $clinicId, $planId, $planVersion, $trial, $firstCycleOn, $nextCycleOn, $billedVersion, $newPriceFrom, $createdAt, $updatedAt);
         $subscription->restoreVersion($version);
 
         return $subscription;
@@ -81,6 +95,61 @@ final class Subscription extends AggregateRoot
 
         $this->trial = $this->trial->extendedTo($endsOn);
         $this->firstCycleOn = $this->trial->dayAfter();
+        $this->nextCycleOn = $this->firstCycleOn;
+        $this->updatedAt = $now;
+    }
+
+    /**
+     * RN-ASS-005: the account goes to the current version of its plan. The limits
+     * change now; the price, only in invoices issued 30 days after the notice.
+     *
+     * @param  DateTimeImmutable  $now  in the time zone of the clinic, the day of the notice
+     * @return DateTimeImmutable the first day with the new price
+     *
+     * @throws DomainException SUBSCRIPTION_ALREADY_CURRENT
+     */
+    public function moveToCurrentVersion(SubscriptionPlan $plan, DateTimeImmutable $now): DateTimeImmutable
+    {
+        if ($plan->current()->number === $this->planVersion) {
+            throw DomainException::conflict('SUBSCRIPTION_ALREADY_CURRENT', 'Esta conta já está na versão atual do plano.');
+        }
+
+        $today = TrialPeriod::day($now);
+        $this->billedVersion = $this->versionBilledOn($today);
+        $this->planVersion = $plan->current()->number;
+        $this->newPriceFrom = $newPriceFrom = $today->modify('+'.self::DAYS_OF_NOTICE.' days');
+        $this->updatedAt = $now;
+
+        return $newPriceFrom;
+    }
+
+    /** The version whose price an invoice issued on this day takes (RN-ASS-005). */
+    public function versionBilledOn(DateTimeImmutable $day): int
+    {
+        return $this->newPriceFrom === null || $day >= $this->newPriceFrom ? $this->planVersion : $this->billedVersion;
+    }
+
+    public function hasCycleToStartOn(DateTimeImmutable $day): bool
+    {
+        return $this->nextCycleOn <= $day;
+    }
+
+    /** The cycle about to start, with the period of the version it is billed by (RN-ASS-050). */
+    public function nextCycle(BillingPeriod $period): BillingCycle
+    {
+        return new BillingCycle($this->nextCycleOn, $period, (int) $this->firstCycleOn->format('j'));
+    }
+
+    /** The cycle started, billed or not: it does not come again (RN-ASS-056, CA-ASS-020). */
+    public function startCycle(BillingCycle $cycle, int $billedVersion, DateTimeImmutable $now): void
+    {
+        $this->nextCycleOn = $cycle->nextOn;
+        $this->billedVersion = $billedVersion;
+
+        if ($billedVersion === $this->planVersion) {
+            $this->newPriceFrom = null;
+        }
+
         $this->updatedAt = $now;
     }
 
@@ -112,6 +181,21 @@ final class Subscription extends AggregateRoot
     public function firstCycleOn(): DateTimeImmutable
     {
         return $this->firstCycleOn;
+    }
+
+    public function nextCycleOn(): DateTimeImmutable
+    {
+        return $this->nextCycleOn;
+    }
+
+    public function billedVersion(): int
+    {
+        return $this->billedVersion;
+    }
+
+    public function newPriceFrom(): ?DateTimeImmutable
+    {
+        return $this->newPriceFrom;
     }
 
     public function createdAt(): DateTimeImmutable

@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use OdontoApp\Subscriptions\Interfaces\Http\Controllers\FiscalNoteContentController;
+use OdontoApp\Subscriptions\Interfaces\Http\Controllers\FiscalNoteLinkController;
+use OdontoApp\Subscriptions\Interfaces\Http\Controllers\InvoicesController;
 use OdontoApp\Subscriptions\Interfaces\Http\Controllers\PlanUsageController;
 
 /*
@@ -12,4 +15,7 @@ use OdontoApp\Subscriptions\Interfaces\Http\Controllers\PlanUsageController;
 
 Route::middleware('auth')->group(function (): void {
     Route::get('subscription/usage', PlanUsageController::class);
+    Route::get('subscription/invoices', InvoicesController::class);
+    Route::get('subscription/invoices/{invoice}/fiscal-note/{kind}/link', FiscalNoteLinkController::class);
+    Route::get('subscription/invoices/{invoice}/fiscal-note/{kind}/content', FiscalNoteContentController::class);
 });

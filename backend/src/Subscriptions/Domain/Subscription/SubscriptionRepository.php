@@ -16,6 +16,13 @@ interface SubscriptionRepository
     public function get(): Subscription;
 
     /**
+     * The same, its row locked until the end of the transaction.
+     *
+     * @throws DomainException SUBSCRIPTION_NOT_FOUND
+     */
+    public function getForUpdate(): Subscription;
+
+    /**
      * @throws DomainException SUBSCRIPTION_ALREADY_EXISTS or VERSION_CONFLICT
      */
     public function save(Subscription $subscription): void;

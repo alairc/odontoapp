@@ -15,6 +15,7 @@ use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
 use OdontoApp\Subscriptions\Application\Port\AccountStandings;
 use OdontoApp\Subscriptions\Application\Port\BillingGateway;
 use OdontoApp\Subscriptions\Application\Port\ClinicInvoices;
+use OdontoApp\Subscriptions\Application\Port\HiredPlans;
 use OdontoApp\Subscriptions\Application\Port\InvoiceMailer;
 use OdontoApp\Subscriptions\Application\Port\SignupMailer;
 use OdontoApp\Subscriptions\Application\Port\TrialDocuments;
@@ -49,6 +50,7 @@ use OdontoApp\Subscriptions\Infrastructure\Billing\ManualBillingGateway;
 use OdontoApp\Subscriptions\Infrastructure\Billing\NoticeInvoiceMailer;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresAccountStandings;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresClinicInvoices;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresHiredPlans;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresInvoiceRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPaymentInstructionsRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPlanChangeRequestRepository;
@@ -77,6 +79,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         ClinicLimits::class => PostgresClinicLimits::class,
         InvoiceRepository::class => PostgresInvoiceRepository::class,
         SuspensionRepository::class => PostgresSuspensionRepository::class,
+        HiredPlans::class => PostgresHiredPlans::class,
         AccountStandings::class => PostgresAccountStandings::class,
         AccountAccess::class => StandingAccountAccess::class,
         PlanChangeRequestRepository::class => PostgresPlanChangeRequestRepository::class,

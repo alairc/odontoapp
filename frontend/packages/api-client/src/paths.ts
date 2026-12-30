@@ -47,10 +47,15 @@ export interface CaptchaChallenge {
   expires_at: string;
 }
 
+export interface CaptchaAnswer {
+  challenge: string;
+  solution: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
-  captcha?: { challenge: string; solution: string };
+  captcha?: CaptchaAnswer;
 }
 
 /** POST /invitations/inspect: what the invitation screen shows (RN-IAM-010). */
@@ -993,18 +998,6 @@ export interface PlanChange {
   decided_at: string | null;
 }
 
-/** GET public/plans (RN-ASS-003): the plans anyone may hire, the cheapest first. A null limit is unlimited. */
-export interface SitePlan {
-  plan_id: string;
-  name: string;
-  description: string;
-  price_cents: number;
-  billing_period: BillingPeriod;
-  max_professionals: number | null;
-  max_users: number | null;
-  max_exam_storage_gb: number | null;
-}
-
 /** GET removed-professional-appointments (RN-AGE-047, T-187). */
 export interface RemovedProfessionalAppointments {
   professional_id: string;
@@ -1507,7 +1500,58 @@ type Bare<R, P = NoParams> = { parameters: P; requestBody?: never; responses: R 
 /** One file in "file", multipart (ADR-0017 §2); openapi-fetch sends a FormData as it is. */
 type Upload<R, P = NoParams> = { parameters: P; requestBody: { content: { 'multipart/form-data': FormData } }; responses: R };
 
+/** A plan of the public site (RN-ASS-003); a null limit has no limit. */
+export interface SitePlan {
+  plan_id: string;
+  name: string;
+  description: string;
+  price_cents: number;
+  billing_period: 'monthly' | 'yearly';
+  max_professionals: number | null;
+  max_users: number | null;
+  max_exam_storage_gb: number | null;
+}
+
+/** GET /public/plans: the plans, cheapest first, the legal texts in force and the e-mail of the support, if any. */
+export interface SitePlans {
+  data: SitePlan[];
+  meta: { terms_version: string; privacy_version: string; support_email: string | null };
+}
+
+export type SignupAddress = ClinicAddress;
+
+/** POST /public/signups: a request, without a password (RN-ASS-020). */
+export interface SignupInput {
+  plan_id: string;
+  contractor_type: ContractorType;
+  legal_name: string;
+  document: string;
+  municipal_registration: string | null;
+  trade_name: string;
+  commercial_phone: string;
+  /** Null: the e-mail of the titular. */
+  invoice_email: string | null;
+  fiscal_address: SignupAddress;
+  commercial_address: SignupAddress;
+  titular: { name: string; email: string; mobile: string };
+  terms_version: string;
+  privacy_version: string;
+  captcha: CaptchaAnswer;
+}
+
+/** `emailed` is false when the link did not go out (RN-NOT-006). */
+export interface SignupReceipt {
+  signup_id: string;
+  email: string;
+  emailed: boolean;
+}
+
 export interface ApiPaths {
+  '/public/plans': { parameters: NoParams; get: Get<{ 200: Json<SitePlans> }> };
+  '/public/captcha': { parameters: NoParams; get: Get<{ 200: Json<{ data: CaptchaChallenge }> }> };
+  '/public/signups': { parameters: NoParams; post: Send<SignupInput, { 201: Json<{ data: SignupReceipt }> }> };
+  '/public/signups/confirmation': { parameters: NoParams; post: Send<{ signup_id: string; token: string }, { 204: Empty }> };
+  '/public/signups/confirmation-email': { parameters: NoParams; post: Send<{ signup_id: string }, { 200: Json<{ data: { emailed: boolean } }> }> };
   '/me': { parameters: NoParams; get: Get<{ 200: Json<CurrentUserResponse> }> };
   '/clinic': { parameters: NoParams; get: Get<{ 200: Json<{ data: ClinicData }> }>; put: Send<UpdateClinicDataRequest, { 204: Empty }> };
   '/clinic/logo': { parameters: NoParams; post: Upload<{ 200: Json<{ data: ClinicLogo }> }>; delete: Bare<{ 204: Empty }> };
@@ -1745,7 +1789,6 @@ export interface ApiPaths {
     get: Get<{ 200: Json<{ data: PlanChange[] }> }>;
     post: Send<{ plan_id: string }, { 201: Json<{ data: { request_id: string } }> }>;
   };
-  '/public/plans': { parameters: NoParams; get: Get<{ 200: Json<{ data: SitePlan[]; meta: { terms_version: string; privacy_version: string } }> }> };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
   '/patients/{patient}/anamnesis': {
     parameters: PatientPath;

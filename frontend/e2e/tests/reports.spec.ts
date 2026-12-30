@@ -69,6 +69,9 @@ async function signedIn(page: Page, keys: string[] = ALL_KEYS) {
   await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204 }));
   await page.route('**/api/v1/me', (route) => json(route, 200, { data: JULIANA, meta: { time_zone: 'America/Sao_Paulo' } }));
   await page.route('**/api/v1/me/permissions', (route) => json(route, 200, { data: keys }));
+  await page.route('**/api/v1/subscription/status', (route) =>
+    json(route, 200, { data: { status: 'active', trial: null, overdue: null, sees_invoices: false, payment_instructions: null, support_email: null } }),
+  );
   await page.route('**/api/v1/professionals', (route) => json(route, 200, { data: [{ user_id: MARIA.id, name: MARIA.name, agenda_color: 'dark_green' }] }));
   await page.route('**/api/v1/price-tables', (route) => json(route, 200, { data: [{ ...PARTICULAR, active: true, particular: true, version: 1 }] }));
   await page.route('**/api/v1/recent-reports', (route) => json(route, 200, { data: [] }));

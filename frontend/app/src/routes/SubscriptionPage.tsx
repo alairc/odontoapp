@@ -47,7 +47,7 @@ function Waiting({ error }: { error: unknown }) {
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="flex flex-[1_1_200px] flex-col gap-0.5 border-b border-[#EEF2F5] px-6 py-4 last:border-b-0 wide:border-b-0 wide:border-r wide:last:border-r-0">
+    <div className="flex flex-col gap-0.5 border-b border-[#EEF2F5] px-6 py-4 last:border-b-0 wide:flex-[1_1_200px] wide:border-b-0 wide:border-r wide:last:border-r-0">
       <dt className="text-xs text-text-muted">{term}</dt>
       <dd className="m-0 text-xl font-bold tabular-nums">{children}</dd>
     </div>

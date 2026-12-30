@@ -37,6 +37,9 @@ async function fakeSession(page: Page) {
  */
 async function fakeStartScreen(page: Page) {
   await page.route('**/api/v1/me/permissions', (route) => json(route, 200, { data: ['schedule.manage'] }));
+  await page.route('**/api/v1/subscription/status', (route) =>
+    json(route, 200, { data: { status: 'active', trial: null, overdue: null, sees_invoices: false, payment_instructions: null, support_email: null } }),
+  );
   await page.route('**/api/v1/professionals', (route) => json(route, 200, { data: [{ user_id: MARIA.id, name: MARIA.name, agenda_color: MARIA.agenda_color }] }));
   await page.route('**/api/v1/agenda-preferences', (route) =>
     json(route, 200, { data: { view: 'week', date: null, professional_id: null, side_by_side: [] } }),

@@ -76,26 +76,24 @@ final readonly class LogIn
             throw DomainException::businessRule('INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
         }
 
-        $status = $this->accounts->statusOf($credentials->clinicId);
-
-        if (! $status->allowsLogin()) {
-            throw DomainException::notAllowed('ACCOUNT_NOT_ACTIVE', "Esta conta está {$status->label()}. Fale com o suporte do OdontoApp.");
-        }
-
-        $this->throttle->clear($key);
-
         $clinic = $this->clinics->find($credentials->clinicId)
             ?? throw DomainException::notFound('CLINIC_NOT_FOUND', 'Clínica não encontrada.');
 
-        $this->tenant->run(
-            new Tenant($clinic->clinicId, $clinic->timeZone),
-            fn () => $this->transactions->transactional(fn () => $this->audit->record(new AuditEntry(
+        $this->tenant->run(new Tenant($clinic->clinicId, $clinic->timeZone), function () use ($credentials, $key): void {
+            $status = $this->accounts->current()->status;
+
+            if (! $status->allowsLogin()) {
+                throw $status->refusal();
+            }
+
+            $this->throttle->clear($key);
+            $this->transactions->transactional(fn () => $this->audit->record(new AuditEntry(
                 'identity.user_logged_in',
                 'identity.user',
                 $credentials->userId,
                 $credentials->userId,
-            ))),
-        );
+            )));
+        });
 
         $this->session->start($credentials->userId);
     }

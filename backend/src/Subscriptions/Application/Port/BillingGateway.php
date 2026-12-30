@@ -19,4 +19,7 @@ interface BillingGateway
      * @return string how the clinic pays it, for the e-mail (RN-ASS-052)
      */
     public function charge(Invoice $invoice): string;
+
+    /** How the clinic pays what is already open, for the e-mails about late invoices. */
+    public function howToPay(): string;
 }

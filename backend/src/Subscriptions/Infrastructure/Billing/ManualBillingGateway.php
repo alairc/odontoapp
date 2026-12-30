@@ -18,6 +18,11 @@ final readonly class ManualBillingGateway implements BillingGateway
 
     public function charge(Invoice $invoice): string
     {
+        return $this->howToPay();
+    }
+
+    public function howToPay(): string
+    {
         return $this->instructions->current()->text ?? self::WITHOUT_INSTRUCTIONS;
     }
 }

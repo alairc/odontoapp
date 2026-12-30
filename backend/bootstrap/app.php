@@ -8,6 +8,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use OdontoApp\IdentityAccess\Interfaces\Http\Middleware\EnsureAccountAccess;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\ErrorKind;
 use OdontoApp\Shared\Infrastructure\Context\CorrelationId;
@@ -38,6 +39,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // The clinic comes from the authenticated user, after authentication (ADR-0004 §2).
         $middleware->appendToGroup('api', ResolveTenant::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, ResolveTenant::class);
+
+        // Then the situation of the account: 402 when delinquent, end of the session when suspended (ADR-0013 §5).
+        $middleware->appendToGroup('api', EnsureAccountAccess::class);
+        $middleware->appendToPriorityList(ResolveTenant::class, EnsureAccountAccess::class);
     })
     ->withExceptions(function (Exceptions $exceptions) use ($wantsProblemJson): void {
         $exceptions->shouldRenderJsonWhen($wantsProblemJson);

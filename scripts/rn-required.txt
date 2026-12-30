@@ -49,6 +49,7 @@ RN-BKO-016 ação sensível pede novo código após 15 min
 RN-BKO-020 criar conta: contratante, perfil e convite do titular
 RN-BKO-021 lista e busca de contas; reenvio do convite do titular
 RN-BKO-022 edição do perfil e troca do contratante (com motivo e 2FA)
+RN-BKO-023 suspender e reativar conta, com motivo; suspender encerra as sessões
 RN-BKO-025 troca de titular entre usuários da conta, com motivo e 2FA
 CA-BKO-008 o backoffice só usa os Contracts\Accounts de Clinics e IdentityAccess
 T-099 casos de uso do operador (#[RequiresOperator]) no papel odonto_backoffice
@@ -260,6 +261,7 @@ RN-ASS-011 acima do limite, nada entra até o uso baixar
 RN-ASS-012 o titular vê o uso de cada limite, com aviso acima de 80%
 RN-ASS-025 conta criada no backoffice exige plano; a antiga aparece sem plano
 RN-ASS-040 60 dias de teste contados da aprovação, no fuso da clínica
+RN-ASS-042 dias de teste para o titular e avisos 10 e 3 dias antes do fim
 RN-ASS-043 prorrogar o teste, com motivo
 RN-ASS-050 fatura automática por ciclo, no fuso da clínica; conta bloqueada não gera
 RN-ASS-051 a fatura copia plano, preço e dados fiscais do dia da emissão
@@ -268,3 +270,10 @@ RN-ASS-053 pagamento do valor inteiro da fatura
 RN-ASS-054 desconto, cancelamento e estorno, com motivo; nada é apagado
 RN-ASS-056 uma fatura por ciclo, mesmo rodando a rotina de novo
 RN-ASS-057 nota fiscal com PDF e XML até 5 MB, baixada pelo titular
+RN-ASS-060 carência de 10 dias, com aviso ao titular e a quem tem reports.financial
+RN-ASS-061 inadimplente no 11º dia, pelas datas, com evento e e-mail
+RN-ASS-062 conta inadimplente responde 402 fora da lista aberta
+RN-ASS-063 faturas e instruções só para o titular e reports.financial
+RN-ASS-064 link de anamnese vale na inadimplência e para na suspensão
+RN-ASS-065 pagar tudo libera o acesso na requisição seguinte
+RN-ASS-066 dias de inadimplência no backoffice, sem encerramento automático

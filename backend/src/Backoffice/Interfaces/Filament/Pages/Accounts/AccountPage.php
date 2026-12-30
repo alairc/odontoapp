@@ -20,7 +20,9 @@ use OdontoApp\Backoffice\Application\Accounts\ChangeAccountTitular;
 use OdontoApp\Backoffice\Application\Accounts\DefineAccountPlan;
 use OdontoApp\Backoffice\Application\Accounts\ExtendAccountTrial;
 use OdontoApp\Backoffice\Application\Accounts\GetAccount;
+use OdontoApp\Backoffice\Application\Accounts\ReactivateAccount;
 use OdontoApp\Backoffice\Application\Accounts\ResendTitularInvitation;
+use OdontoApp\Backoffice\Application\Accounts\SuspendAccount;
 use OdontoApp\Backoffice\Application\Accounts\UpdateAccountProfile;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountForm;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountView;
@@ -37,7 +39,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * One account (RN-BKO-021, RN-BKO-022, RN-BKO-025): registration data, titular,
- * users and plan (RN-ASS-025), and the actions on it. The document and the titular change with a
+ * users, plan (RN-ASS-025) and situation (RN-BKO-023), and the actions on it. The document and the titular change with a
  * reason and a new code of the authenticator (RN-BKO-016).
  */
 final class AccountPage extends Page
@@ -80,6 +82,8 @@ final class AccountPage extends Page
             $this->changeTitularAction(),
             $this->definePlanAction(),
             $this->extendTrialAction(),
+            $this->suspendAction(),
+            $this->reactivateAction(),
             Action::make('invoices')->label('Ver faturas')->color('gray')->url(fn (): string => InvoicesPage::getUrl(['conta' => $this->clinicId])),
         ];
     }
@@ -106,6 +110,7 @@ final class AccountPage extends Page
                 Text::make('Endereço fiscal: '.AccountView::address($profile->fiscalAddress))->columnSpanFull(),
                 Text::make('Endereço comercial: '.AccountView::address($profile->commercialAddress))->columnSpanFull(),
             ]),
+            Section::make('Situação')->columns(2)->schema($this->situationTexts()),
             Section::make('Assinatura')->columns(2)->schema($this->subscriptionTexts()),
             Section::make('Titular')->columns(2)->schema([
                 Text::make('Situação: '.AccountView::titularState($titular->state))->badge()->color(AccountView::titularColor($titular->state)),
@@ -260,8 +265,7 @@ final class AccountPage extends Page
             ->modalDescription('A primeira fatura sai no dia seguinte ao fim do teste.')
             ->schema([
                 DatePicker::make('trial_ends_on')->label('Novo fim do teste')->markAsRequired(),
-                Textarea::make('reason')->label('Motivo')->markAsRequired()->rows(2)
-                    ->helperText('Fica na auditoria. Até '.AuditReason::MAX_LENGTH.' caracteres.'),
+                self::reasonField(),
             ])
             ->modalSubmitActionLabel('Prorrogar')
             ->action(function (array $data, Action $action, ExtendAccountTrial $extend): void {
@@ -273,6 +277,71 @@ final class AccountPage extends Page
 
                 $this->finish($action, $done, 'Teste prorrogado.');
             });
+    }
+
+    private function suspendAction(): Action
+    {
+        return Action::make('suspend')
+            ->label('Suspender conta')
+            ->color('danger')
+            ->visible(fn (): bool => ! $this->details()->isSuspended())
+            ->modalHeading('Suspender conta')
+            ->modalDescription('Todos os usuários saem do sistema e ninguém entra até a conta ser reativada. Os links de anamnese param de funcionar. Nenhum dado é apagado.')
+            ->schema([self::reasonField()])
+            ->modalSubmitActionLabel('Suspender')
+            ->action(function (array $data, Action $action, SuspendAccount $suspend): void {
+                $done = $this->runUseCase(function () use ($suspend, $data): bool {
+                    $suspend->handle($this->uuid(), (string) ($data['reason'] ?? ''), (string) request()->ip());
+
+                    return true;
+                }, ['reason' => self::MODAL.'.reason'], self::MODAL.'.reason');
+
+                $this->finish($action, $done, 'Conta suspensa.');
+            });
+    }
+
+    private function reactivateAction(): Action
+    {
+        return Action::make('reactivate')
+            ->label('Reativar conta')
+            ->visible(fn (): bool => $this->details()->isSuspended())
+            ->modalHeading('Reativar conta')
+            ->modalDescription(fn (): string => $this->details()->situation->delinquentSince === null
+                ? 'Os usuários voltam a entrar. O período de teste não é esticado pelos dias da suspensão.'
+                : 'A conta tem fatura em atraso: volta como inadimplente, com acesso só à tela de pagamento, até o pagamento ser registrado.')
+            ->schema([self::reasonField()])
+            ->modalSubmitActionLabel('Reativar')
+            ->action(function (array $data, Action $action, ReactivateAccount $reactivate): void {
+                $done = $this->runUseCase(function () use ($reactivate, $data): bool {
+                    $reactivate->handle($this->uuid(), (string) ($data['reason'] ?? ''), (string) request()->ip());
+
+                    return true;
+                }, ['reason' => self::MODAL.'.reason'], self::MODAL.'.reason');
+
+                $this->finish($action, $done, 'Conta reativada.');
+            });
+    }
+
+    private static function reasonField(): Textarea
+    {
+        return Textarea::make('reason')->label('Motivo')->markAsRequired()->rows(2)
+            ->helperText('Fica na auditoria. Até '.AuditReason::MAX_LENGTH.' caracteres.');
+    }
+
+    /** @return list<Text> the situation, since when and why (RN-BKO-023, RN-ASS-066) */
+    private function situationTexts(): array
+    {
+        $situation = $this->details()->situation;
+        $overdue = AccountView::overdue($situation);
+
+        return [
+            Text::make(AccountView::situation($situation))->badge()->color(AccountView::situationColor($situation)),
+            ...($overdue === null ? [] : [Text::make($overdue)]),
+            ...($situation->suspendedAt === null ? [] : [
+                Text::make('Suspensa em '.AccountView::dateTime($situation->suspendedAt)),
+                Text::make('Motivo: '.$situation->suspensionReason)->columnSpanFull(),
+            ]),
+        ];
     }
 
     /** @return list<Text> the plan hired and the trial (RN-ASS-025, RN-ASS-040) */

@@ -35,6 +35,7 @@ final class Subscription extends AggregateRoot
         private ?DateTimeImmutable $newPriceFrom,
         private readonly DateTimeImmutable $createdAt,
         private DateTimeImmutable $updatedAt,
+        private ?DateTimeImmutable $delinquencyAnnouncedOn = null,
     ) {}
 
     /**
@@ -73,8 +74,9 @@ final class Subscription extends AggregateRoot
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
         int $version,
+        ?DateTimeImmutable $delinquencyAnnouncedOn = null,
     ): self {
-        $subscription = new self($id, $clinicId, $planId, $planVersion, $trial, $firstCycleOn, $nextCycleOn, $billedVersion, $newPriceFrom, $createdAt, $updatedAt);
+        $subscription = new self($id, $clinicId, $planId, $planVersion, $trial, $firstCycleOn, $nextCycleOn, $billedVersion, $newPriceFrom, $createdAt, $updatedAt, $delinquencyAnnouncedOn);
         $subscription->restoreVersion($version);
 
         return $subscription;
@@ -151,6 +153,25 @@ final class Subscription extends AggregateRoot
         }
 
         $this->updatedAt = $now;
+    }
+
+    /** The clinic was told of the block (RN-ASS-061). Not the situation, which comes from the dates (ADR-0013 §3). */
+    public function announceDelinquency(DateTimeImmutable $today, DateTimeImmutable $now): void
+    {
+        $this->delinquencyAnnouncedOn = $today;
+        $this->updatedAt = $now;
+    }
+
+    /** The end of the block was told (RN-ASS-065): the next one is told again. */
+    public function announceReactivation(DateTimeImmutable $now): void
+    {
+        $this->delinquencyAnnouncedOn = null;
+        $this->updatedAt = $now;
+    }
+
+    public function delinquencyAnnouncedOn(): ?DateTimeImmutable
+    {
+        return $this->delinquencyAnnouncedOn;
     }
 
     public function id(): Uuid

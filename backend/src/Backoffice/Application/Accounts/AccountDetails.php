@@ -7,6 +7,7 @@ namespace OdontoApp\Backoffice\Application\Accounts;
 use OdontoApp\Clinics\Contracts\Accounts\AccountRecord;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMember;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituationRecord;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscription;
 
 /** An account in the backoffice: registration data, titular, users and plan (RN-BKO-021, RN-BKO-022, RN-BKO-025, RN-ASS-025). */
@@ -23,7 +24,13 @@ final readonly class AccountDetails
         public array $members,
         public ?AccountSubscription $subscription,
         public bool $inTrial,
+        public AccountSituationRecord $situation,
     ) {}
+
+    public function isSuspended(): bool
+    {
+        return $this->situation->suspendedAt !== null;
+    }
 
     /** "Reenviar convite" shows only while there is no titular (Q6). */
     public function canInviteTitular(): bool

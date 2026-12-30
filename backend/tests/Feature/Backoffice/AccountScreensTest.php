@@ -6,6 +6,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use OdontoApp\Backoffice\Application\Accounts\ListAccounts;
@@ -27,7 +28,9 @@ use Tests\Support\Backoffice\Operators;
 use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\IdentityAccess\RecordingTitularChangeMailer;
+use Tests\Support\Subscriptions\InvoiceInput;
 use Tests\Support\Subscriptions\PlanInput;
+use Tests\Support\Subscriptions\SituationInput;
 
 /*
  * The screens of the accounts (RN-BKO-020 to RN-BKO-025, ADR-0016 §6):
@@ -123,6 +126,8 @@ test('RN-BKO-021: the page of a company shows its registration, its titular and 
         'Cadastro: 13/12/2026 07:00',
         'Endereço fiscal: Rua das Acácias, 100, Sala 2 · Jardim Exemplo · São Paulo/SP · CEP 01310100',
         'Endereço comercial: Avenida Central, 2000 · Jardim Exemplo · São Paulo/SP · CEP 01310100',
+        '# Situação',
+        'Em teste',
         '# Assinatura',
         'Plano: Essencial, versão 1',
         'Preço: R$ 199,90 por mês',
@@ -485,3 +490,52 @@ test('RN-BKO-001: without a login the account pages send to the login', function
 
     $this->get(BackofficeHttp::URL.$path)->assertRedirect();
 })->with(['/contas', '/contas/nova', '/contas/01936a00-0000-7000-8000-0000000000ff']);
+
+test('RN-BKO-023: the operator suspends the account with a reason, and reactivates it; both stay in the audit', function (): void {
+    $clinic = AccountInput::create();
+    OnBackofficeRole::enter();
+    $page = static fn (): Testable => Livewire::test(AccountPage::class, ['clinicId' => $clinic->value]);
+    $situation = fn (): array => array_slice($texts = ($this->texts)($page()), $from = (int) array_search('# Situação', $texts, true) + 1, (int) array_search('# Assinatura', $texts, true) - $from);
+
+    $page()->assertActionVisible('suspend')->assertActionHidden('reactivate')
+        ->callAction('suspend', data: ['reason' => ' '])
+        ->assertHasErrors(['mountedActions.0.data.reason']);
+    expect($situation())->toBe(['Em teste']);
+
+    $page()->callAction('suspend', data: ['reason' => 'Pedido da clínica'])->assertHasNoErrors()->assertNotified('Conta suspensa.')
+        ->assertActionHidden('suspend')->assertActionVisible('reactivate');
+    expect($situation())->toBe(['Suspensa', 'Suspensa em 13/12/2026 07:00', 'Motivo: Pedido da clínica']);
+
+    $page()->mountAction('reactivate')->assertMountedActionModalSee('Os usuários voltam a entrar.');
+    $page()->callAction('reactivate', data: ['reason' => ''])->assertHasErrors(['mountedActions.0.data.reason']);
+    $page()->callAction('reactivate', data: ['reason' => 'Pedido atendido'])->assertHasNoErrors()->assertNotified('Conta reativada.');
+    expect($situation())->toBe(['Em teste']);
+
+    $audit = DB::connection('pgsql_backoffice')->table('backoffice.audit_log')->where('affected_clinic_id', $clinic->value)->whereIn('action', ['backoffice.account_suspended', 'backoffice.account_reactivated'])->orderBy('occurred_at')->orderByRaw('ctid')->get();
+    expect($audit->map(static fn (stdClass $row): array => [$row->action, $row->reason])->all())->toBe([
+        ['backoffice.account_suspended', 'Pedido da clínica'],
+        ['backoffice.account_reactivated', 'Pedido atendido'],
+    ]);
+});
+
+test('RN-ASS-066: the list and the page tell the grace, the days of delinquency and the suspension', function (): void {
+    // The first cycle of the account starts on 12/02/2027: due on 17/02, grace until 27/02.
+    $clinic = AccountInput::create();
+    $this->clock->setTo('2027-02-12 12:00:00');
+    InvoiceInput::issueDue();
+    $row = static fn (): array => Livewire::test(AccountsPage::class)->instance()->getTableRecord($clinic->value);
+    $shown = static fn (): array => array_intersect_key(OnBackofficeRole::run($row), array_flip(['situation', 'situation_color', 'overdue']));
+
+    expect($shown())->toBe(['situation' => 'Ativa', 'situation_color' => 'success', 'overdue' => null]);
+    $this->clock->setTo('2027-02-18 12:00:00');
+    expect($shown())->toBe(['situation' => 'Ativa', 'situation_color' => 'warning', 'overdue' => 'Fatura vencida: carência até 27/02/2027']);
+    $this->clock->setTo('2027-02-28 12:00:00');
+    expect($shown())->toBe(['situation' => 'Inadimplente', 'situation_color' => 'danger', 'overdue' => 'Inadimplente há 1 dia, desde 28/02/2027']);
+    $this->clock->setTo('2027-03-01 12:00:00');
+    expect($shown()['overdue'])->toBe('Inadimplente há 2 dias, desde 28/02/2027');
+
+    SituationInput::suspend($clinic);
+    expect($shown()['situation'])->toBe('Suspensa');
+    OnBackofficeRole::run(static fn () => Livewire::test(AccountPage::class, ['clinicId' => $clinic->value])
+        ->mountAction('reactivate')->assertMountedActionModalSee('volta como inadimplente'));
+});

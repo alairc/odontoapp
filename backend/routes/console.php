@@ -14,3 +14,6 @@ Schedule::command('notifications:purge')->dailyAt('06:00');
 
 // Invoices: every hour, since the day starts at different times in the time zones of the clinics (RN-ASS-050).
 Schedule::command('subscriptions:issue-invoices')->hourlyAt(5)->withoutOverlapping(30);
+
+// End of the trial, grace and block: only the notices; the access comes from the dates (RN-ASS-042, RN-ASS-060, RN-ASS-061).
+Schedule::command('subscriptions:check-accounts')->hourlyAt(15)->withoutOverlapping(30);

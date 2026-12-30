@@ -1,9 +1,8 @@
-import { isApiError, type ClinicAddress, type ClinicData, type ContractorType } from '@odontoapp/api-client';
+import { type ClinicAddress, type ClinicData, type ContractorType, isApiError, UF_CODES } from '@odontoapp/api-client';
 import { Button, Card, ErrorBox, Field, Notice, SaveBar, type SaveState } from '@odontoapp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useApi } from '../api';
-import { UF_CODES } from '../brazil';
 import { CURRENT_USER_KEY } from '../currentUser';
 import { fieldErrors, NETWORK_ERROR } from '../forms';
 import { ClinicLogoCard } from './ClinicLogoCard';

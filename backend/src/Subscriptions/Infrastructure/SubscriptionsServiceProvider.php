@@ -19,6 +19,7 @@ use OdontoApp\Subscriptions\Application\Port\InvoiceMailer;
 use OdontoApp\Subscriptions\Application\Port\SignupMailer;
 use OdontoApp\Subscriptions\Application\Port\TrialDocuments;
 use OdontoApp\Subscriptions\Application\RequestSignup\LegalTexts;
+use OdontoApp\Subscriptions\Application\ShowSitePlans\ShowSitePlans;
 use OdontoApp\Subscriptions\Application\ShowSubscriptionStatus\ShowSubscriptionStatus;
 use OdontoApp\Subscriptions\Contracts\Access\AccountAccess;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountInvoices;
@@ -111,6 +112,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
             (string) $app->make('config')->get('site.url'),
         ));
         $this->app->when(ShowSubscriptionStatus::class)->needs('$supportEmail')->giveConfig('platform.support_email');
+        $this->app->when(ShowSitePlans::class)->needs('$supportEmail')->giveConfig('platform.support_email');
     }
 
     public function boot(): void

@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 use OdontoApp\Subscriptions\Application\ShowSitePlans\ShowSitePlans;
 use OdontoApp\Subscriptions\Contracts\SitePlan;
 
-/** GET /api/v1/public/plans: the plans of the site, cheapest first, and the legal texts in force (RN-ASS-003, RN-ASS-020). */
+/** GET /api/v1/public/plans: the plans of the site, cheapest first, the legal texts in force and the e-mail of the support (RN-ASS-003, RN-ASS-020, RN-ASS-022). */
 final readonly class SitePlansController
 {
     public function __construct(private ShowSitePlans $showPlans) {}
@@ -28,7 +28,7 @@ final readonly class SitePlansController
                 'max_users' => $plan->maxUsers,
                 'max_exam_storage_gb' => $plan->maxExamStorageGb,
             ], $view->plans),
-            'meta' => ['terms_version' => $view->termsVersion, 'privacy_version' => $view->privacyVersion],
+            'meta' => ['terms_version' => $view->termsVersion, 'privacy_version' => $view->privacyVersion, 'support_email' => $view->supportEmail],
         ]);
     }
 }

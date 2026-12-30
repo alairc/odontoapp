@@ -53,13 +53,14 @@ test('RN-ASS-003: the site shows the active and visible plans, the cheapest firs
     PlanInput::create(['name' => 'Sob medida', 'visibleOnSite' => false]);
     $off = PlanInput::create(['name' => 'Antigo']);
     PlanInput::manage(static fn (SubscriptionPlans $plans) => $plans->changeAvailability($off, false));
+    config(['platform.support_email' => 'suporte@odontoapp.example']);
 
     $this->getJson('/api/v1/public/plans')->assertOk()->assertExactJson([
         'data' => [
             ['plan_id' => $cheap->value, 'name' => 'Inicial', 'description' => 'Para consultórios com até dois dentistas.', 'price_cents' => 9990, 'billing_period' => 'monthly', 'max_professionals' => 2, 'max_users' => 5, 'max_exam_storage_gb' => null],
             ['plan_id' => $this->plan->value, 'name' => 'Essencial', 'description' => 'Para consultórios com até dois dentistas.', 'price_cents' => 19990, 'billing_period' => 'monthly', 'max_professionals' => 2, 'max_users' => 5, 'max_exam_storage_gb' => 20],
         ],
-        'meta' => ['terms_version' => config('site.terms_version'), 'privacy_version' => config('site.privacy_version')],
+        'meta' => ['terms_version' => config('site.terms_version'), 'privacy_version' => config('site.privacy_version'), 'support_email' => 'suporte@odontoapp.example'],
     ]);
 });
 

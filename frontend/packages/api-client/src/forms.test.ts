@@ -1,6 +1,6 @@
-import { ApiError } from '@odontoapp/api-client';
 import { describe, expect, it } from 'vitest';
 import { fieldErrors, waitText } from './forms';
+import { ApiError } from './problem';
 
 describe('ADR-0002: form errors', () => {
   it('ADR-0002: joins the messages of one field and keeps every field', () => {

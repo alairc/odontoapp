@@ -3,11 +3,13 @@ import { Button, ErrorBox, statusColors, Tag } from '@odontoapp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
-import { AGENDA_KEY, instantText, isActive, longDate, minutesOf, shortDate, STATUS_LABELS, STATUS_TONES, STATUS_VERBS, TRANSITIONS, useAppointment } from '../agenda';
+import { AGENDA_KEY, instantText, isActive, longDate, minutesOf, reminderText, shortDate, STATUS_LABELS, STATUS_TONES, STATUS_VERBS, TRANSITIONS, useAppointment } from '../agenda';
 import { occupiesTime } from '../agendaTimes';
 import { useApi } from '../api';
-import { initials } from '../currentUser';
+import { initials, useCurrentUser } from '../currentUser';
 import { fieldErrors } from '../forms';
+import { whatsappNumber } from './AnamnesisTab';
+import { usePatient } from './PatientFormPage';
 import { errorText } from './PatientsPage';
 
 const NOTE_MAX = 300;
@@ -18,6 +20,31 @@ function historyLine(change: Appointment['status_history'][number], people: Reco
   const who = people[change.changed_by];
 
   return `${STATUS_LABELS[change.to]}${who ? ` por ${who}` : ''} em ${instantText(change.changed_at, timeZone)}${change.reason ? `. Motivo: ${change.reason}` : ''}`;
+}
+
+/**
+ * "Lembrar pelo WhatsApp" (RN-AGE-031, D-093): opens the conversation with the
+ * text ready. It never sets the reminder mark: the system cannot know whether
+ * the message was sent. Without a mobile in the record there is no button.
+ */
+function WhatsappReminder({ appointment, patientId, professionalName }: { appointment: Appointment; patientId: string; professionalName: string }) {
+  const patient = usePatient(patientId);
+  const me = useCurrentUser();
+
+  if (!patient.data?.mobile || me.data === undefined) return null;
+
+  const text = reminderText({ patientName: patient.data.name, clinicName: me.data.user.clinic.name, professionalName, date: appointment.date, start: appointment.start });
+
+  return (
+    <a
+      href={`https://wa.me/${whatsappNumber(patient.data.mobile)}?text=${encodeURIComponent(text)}`}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex h-11 items-center justify-center rounded-control border border-border-input bg-surface px-4 text-sm font-medium text-text no-underline hover:bg-background wide:h-10"
+    >
+      Lembrar pelo WhatsApp
+    </a>
+  );
 }
 
 /**
@@ -211,26 +238,29 @@ export function AppointmentPanel({
         ) : null}
 
         {isTreatment && isActive(data.status) ? (
-          <div className="flex items-center gap-3 rounded-xl border border-[#E3EAEE] px-3.5 py-3">
-            <div className="flex flex-1 flex-col gap-0.5">
-              <span id={reminderId} className="text-[13.5px] font-semibold">
-                Lembrete feito
-              </span>
-              <span className="text-[12.5px] leading-snug text-text-muted">
-                {reminder === null ? 'Ainda não feito. Marcar não muda a situação.' : `Feito${reminderWho ? ` por ${reminderWho}` : ''} em ${instantText(reminder.done_at, timeZone)}. Não muda a situação.`}
-              </span>
+          <div className="flex flex-col gap-3 rounded-xl border border-[#E3EAEE] px-3.5 py-3">
+            <div className="flex items-center gap-3">
+              <div className="flex flex-1 flex-col gap-0.5">
+                <span id={reminderId} className="text-[13.5px] font-semibold">
+                  Lembrete feito
+                </span>
+                <span className="text-[12.5px] leading-snug text-text-muted">
+                  {reminder === null ? 'Ainda não feito. Marcar não muda a situação.' : `Feito${reminderWho ? ` por ${reminderWho}` : ''} em ${instantText(reminder.done_at, timeZone)}. Não muda a situação.`}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={reminder !== null}
+                aria-labelledby={reminderId}
+                disabled={!canManage || busy}
+                onClick={() => change.mutate({ kind: 'reminder', done: reminder === null })}
+                className={`inline-flex h-[26px] w-11 shrink-0 rounded-full p-[3px] disabled:cursor-not-allowed disabled:opacity-55 ${reminder === null ? 'justify-start bg-[#7D8FA0]' : 'justify-end bg-primary'}`}
+              >
+                <span className="size-5 rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,.25)]" />
+              </button>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={reminder !== null}
-              aria-labelledby={reminderId}
-              disabled={!canManage || busy}
-              onClick={() => change.mutate({ kind: 'reminder', done: reminder === null })}
-              className={`inline-flex h-[26px] w-11 shrink-0 rounded-full p-[3px] disabled:cursor-not-allowed disabled:opacity-55 ${reminder === null ? 'justify-start bg-[#7D8FA0]' : 'justify-end bg-primary'}`}
-            >
-              <span className="size-5 rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,.25)]" />
-            </button>
+            {canManage && !started && data.patient_id !== null ? <WhatsappReminder appointment={data} patientId={data.patient_id} professionalName={professionalName} /> : null}
           </div>
         ) : null}
 

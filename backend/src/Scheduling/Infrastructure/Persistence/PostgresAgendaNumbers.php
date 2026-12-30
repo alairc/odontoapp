@@ -6,6 +6,7 @@ namespace OdontoApp\Scheduling\Infrastructure\Persistence;
 
 use DateTimeImmutable;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Query\Builder;
 use OdontoApp\Patients\Contracts\ClinicPatients;
 use OdontoApp\Scheduling\Contracts\AgendaNumbers;
 use OdontoApp\Scheduling\Contracts\PatientVisits;
@@ -27,11 +28,7 @@ final readonly class PostgresAgendaNumbers implements AgendaNumbers
 
     public function ofDay(DateTimeImmutable $day, ?Uuid $professionalId = null): array
     {
-        $query = $this->db->connection()->table(PostgresAppointmentRepository::TABLE)
-            ->whereNotNull('patient_id')
-            ->where('status', '<>', AppointmentStatus::Cancelled->value)
-            ->where('starts_at', '>=', Timestamp::of($day))
-            ->where('starts_at', '<', Timestamp::of($day->modify('+1 day')));
+        $query = $this->startingBetween($day, $day->modify('+1 day'));
 
         if ($professionalId !== null) {
             $query->where('professional_id', $professionalId->value);
@@ -59,9 +56,32 @@ final readonly class PostgresAgendaNumbers implements AgendaNumbers
         return array_values($days);
     }
 
+    public function ofMonth(DateTimeImmutable $day): int
+    {
+        $first = $day->modify('first day of this month');
+        /** @var array<string, int> $byPatient */
+        $byPatient = $this->startingBetween($first, $first->modify('+1 month'))
+            ->groupBy('patient_id')
+            ->selectRaw('patient_id, count(*) AS appointments')
+            ->pluck('appointments', 'patient_id')
+            ->all();
+
+        return array_sum(array_intersect_key($byPatient, $this->active(array_keys($byPatient))));
+    }
+
     public function patientsToReturn(DateTimeImmutable $lastSeenUntil, DateTimeImmutable $now, ?Uuid $professionalId = null): int
     {
         return count($this->visits->toReturn($lastSeenUntil, $now, $professionalId));
+    }
+
+    /** With a patient and not cancelled; the end is left out. */
+    private function startingBetween(DateTimeImmutable $from, DateTimeImmutable $until): Builder
+    {
+        return $this->db->connection()->table(PostgresAppointmentRepository::TABLE)
+            ->whereNotNull('patient_id')
+            ->where('status', '<>', AppointmentStatus::Cancelled->value)
+            ->where('starts_at', '>=', Timestamp::of($from))
+            ->where('starts_at', '<', Timestamp::of($until));
     }
 
     /**

@@ -112,6 +112,7 @@ final class AccountPage extends Page
             ]),
             Section::make('Situação')->columns(2)->schema($this->situationTexts()),
             Section::make('Assinatura')->columns(2)->schema($this->subscriptionTexts()),
+            Section::make('Uso')->columns(2)->schema($this->usageTexts()),
             Section::make('Titular')->columns(2)->schema([
                 Text::make('Situação: '.AccountView::titularState($titular->state))->badge()->color(AccountView::titularColor($titular->state)),
                 Text::make(($titular->name ?? '—').($titular->email === null ? '' : " · {$titular->email}")),
@@ -127,6 +128,23 @@ final class AccountPage extends Page
                     ), $details->members),
             ),
         ]);
+    }
+
+    /** @return list<Text> */
+    private function usageTexts(): array
+    {
+        $usage = $this->details()->usage;
+
+        if ($usage === null) {
+            return [Text::make('Ainda não contado. A contagem roda uma vez por dia, de madrugada.')];
+        }
+
+        return [
+            Text::make('Pacientes: '.AccountView::count($usage->patients)),
+            Text::make('Agendamentos no mês: '.AccountView::count($usage->appointmentsInMonth)),
+            Text::make('Armazenamento de exames: '.AccountView::storage($usage->examStorageBytes)),
+            Text::make('Contado em '.AccountView::dateTime($usage->countedAt)),
+        ];
     }
 
     private function editProfileAction(): Action

@@ -22,6 +22,9 @@ interface AccountInvoices
      */
     public function search(?Uuid $clinicId, ?string $state, int $page, int $perPage): InvoicePage;
 
+    /** The overdue ones that block nobody yet (RN-ASS-060), the nearest to the block first; states as in search(). */
+    public function inGrace(int $limit): InvoicePage;
+
     public function find(Uuid $invoiceId): ?InvoiceRecord;
 
     /** @return list<ReversedPaymentRecord> the payments taken back from an invoice, the oldest first */

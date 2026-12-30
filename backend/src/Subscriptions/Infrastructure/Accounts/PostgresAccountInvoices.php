@@ -72,6 +72,17 @@ final readonly class PostgresAccountInvoices implements AccountInvoices
         return new InvoicePage(array_values(array_map(static fn (stdClass $row): InvoiceRecord => self::record($row, $today), $rows)), $total);
     }
 
+    public function inGrace(int $limit): InvoicePage
+    {
+        $today = $this->today(new DateTimeZone(Clock::DEFAULT_TIME_ZONE));
+        $query = $this->db->connection()->table(self::VIEW);
+        self::inState($query, InvoiceState::InGrace, $today);
+        $total = $query->count();
+        $rows = $query->orderBy('due_on')->orderBy('number')->limit($limit)->get()->all();
+
+        return new InvoicePage(array_values(array_map(static fn (stdClass $row): InvoiceRecord => self::record($row, $today), $rows)), $total);
+    }
+
     public function find(Uuid $invoiceId): ?InvoiceRecord
     {
         $row = $this->db->connection()->table(self::VIEW)->where('invoice_id', $invoiceId->value)->first();

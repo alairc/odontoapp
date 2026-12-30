@@ -135,6 +135,8 @@ test('RN-BKO-021: the page of a company shows its registration, its titular and 
         'Em teste até 11/02/2027',
         'Primeiro ciclo a partir de 12/02/2027',
         'Próxima fatura em 12/02/2027',
+        '# Uso',
+        'Ainda não contado. A contagem roda uma vez por dia, de madrugada.',
         '# Titular',
         'Situação: Convite enviado',
         'Maria Teles · '.IdentityInput::TITULAR_EMAIL,

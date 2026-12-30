@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\ClinicalRecords\Application\Exams;
 
 use OdontoApp\ClinicalRecords\Contracts\Permissions;
-use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuota;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuotas;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageUsage;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
@@ -23,11 +23,11 @@ final readonly class ShowExamStorage
     public function __construct(
         private Authorizer $authorizer,
         private ExamStorageUsage $usage,
-        private ExamStorageQuota $quota,
+        private ExamStorageQuotas $quotas,
     ) {}
 
     /**
-     * @return array{used_bytes: int, limit_bytes: int, limit: string}
+     * @return array{used_bytes: int, limit_bytes: int|null, limit: string|null}
      *
      * @throws DomainException FORBIDDEN
      */
@@ -35,6 +35,8 @@ final readonly class ShowExamStorage
     {
         $this->authorizer->check($actor, new Permission(Permissions::CLINICAL_VIEW));
 
-        return ['used_bytes' => $this->usage->usedBytes(), 'limit_bytes' => $this->quota->limitBytes, 'limit' => $this->quota->describe()];
+        $quota = $this->quotas->current();
+
+        return ['used_bytes' => $this->usage->usedBytes(), 'limit_bytes' => $quota->limitBytes, 'limit' => $quota->describe()];
     }
 }

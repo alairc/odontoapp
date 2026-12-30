@@ -98,10 +98,10 @@ test('RN-PRO-034: the quota refuses a file that would pass the limit, saying the
     $error = fileError(fn () => $quota->assertFits(5 * 1_073_741_824 - 100, 101));
 
     expect($error->errorCode)->toBe('PLAN_LIMIT_REACHED')
-        ->and($error->getMessage())->toBe('O armazenamento de exames da clínica chegou ao limite de 5 GB. Fale com o titular da conta.')
+        ->and($error->getMessage())->toBe('O armazenamento de exames da clínica chegou ao limite de 5 GB. Para enviar mais arquivos, o titular da conta pode pedir a troca de plano.')
         ->and($error->reasons[0]->toArray())->toBe([
             'code' => 'PLAN_LIMIT_REACHED',
-            'message' => 'O armazenamento de exames da clínica chegou ao limite de 5 GB. Fale com o titular da conta.',
+            'message' => 'O armazenamento de exames da clínica chegou ao limite de 5 GB. Para enviar mais arquivos, o titular da conta pode pedir a troca de plano.',
             'limit' => 'exam_storage',
             'limit_bytes' => '5368709120',
         ])
@@ -112,4 +112,12 @@ test('RN-PRO-034: the quota refuses a file that would pass the limit, saying the
 test('RN-PRO-034: a quota is positive', function (): void {
     expect(fn () => new ExamStorageQuota(0))->toThrow(InvalidArgumentException::class);
     expect((new ExamStorageQuota(1))->limitBytes)->toBe(1);
+});
+
+test('RN-ASS-009: the quota of a plan is in GB; without a limit every file fits', function (): void {
+    expect(ExamStorageQuota::ofGigabytes(20)->limitBytes)->toBe(20 * 1_073_741_824)
+        ->and(ExamStorageQuota::ofGigabytes(null)->limitBytes)->toBeNull()
+        ->and(ExamStorageQuota::ofGigabytes(null)->describe())->toBeNull();
+
+    ExamStorageQuota::ofGigabytes(null)->assertFits(PHP_INT_MAX - 1, 1);
 });

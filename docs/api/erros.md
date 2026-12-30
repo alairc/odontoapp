@@ -242,7 +242,8 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `EXAM_FILE_TOO_LARGE` | `BusinessRule` | O arquivo pode ter no máximo 50 MB. | RN-PRO-031 (violação em `file`). Acima de 51 MB o PHP recusa antes: `VALIDATION_FAILED` genérico (T-210) |
 | `EXAM_FILE_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie JPEG, PNG, HEIC, PDF ou DICOM. | Conteúdo de outro tipo, qualquer que seja o nome (RN-PRO-031, violação em `file`) |
 | `EXAM_FILE_LINK_INVALID` | `NotAllowed` | O link do arquivo expirou ou não é válido. Abra o arquivo de novo. | Download com assinatura alterada, de outro arquivo ou vencida (RN-PRO-030, CA-PRO-003) |
-| `PLAN_LIMIT_REACHED` | `BusinessRule` | O armazenamento de exames da clínica chegou ao limite de [N] GB. Fale com o titular da conta. | Envio que passaria a cota de exames da clínica (RN-PRO-034, RN-ASS-009, D-082). `reasons[0]` traz `limit = exam_storage` e `limit_bytes` |
+| `PLAN_LIMIT_REACHED` | `BusinessRule` | O armazenamento de exames da clínica chegou ao limite de [N] GB. Para enviar mais arquivos, o titular da conta pode pedir a troca de plano. | Envio que passaria a cota de exames da clínica (RN-PRO-034, RN-ASS-009, D-082). `reasons[0]` traz `limit = exam_storage` e `limit_bytes` |
+| `PLAN_LIMIT_REACHED` | `BusinessRule` | O plano da clínica permite [N] dentistas e [N] usuários, e não há vaga. Para abrir vaga, remova um usuário ou cancele um convite. O titular da conta também pode pedir a troca de plano. | Convidar, reenviar convite vencido, reativar ou mudar para Profissional sem vaga no plano (RN-ASS-007, RN-ASS-008). A mensagem cita só o limite cheio; `reasons[]` traz um item por limite, com `limit` (`professionals` ou `users`), `max` e `used` |
 | `TEMPLATE_PHRASES_LIMIT` | `BusinessRule` | Uma categoria pode ter no máximo 200 frases. | RN-PRO-003, T-196 |
 | `ANAMNESIS_NOT_FOUND` | `NotFound` | Anamnese não encontrada. | Versão que não existe, de outra clínica ou de paciente removido |
 | `ANAMNESIS_QUESTIONNAIRE_NOT_FOUND` | `NotFound` | Questionário de anamnese não encontrado. | Versão do questionário que não existe (RN-PRO-010) |
@@ -541,6 +542,7 @@ Estes códigos aparecem nas telas do backoffice, não na API (S-1).
 | `SUBSCRIPTION_PLAN_UNAVAILABLE` | `BusinessRule` | Este plano está desativado. Escolha outro. | Plano desativado ou desconhecido (RN-ASS-006, CA-ASS-009) |
 | `SUBSCRIPTION_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um plano. | "Definir plano" em conta que já tem um (RN-ASS-025) |
 | `SUBSCRIPTION_NOT_FOUND` | `NotFound` | Esta conta ainda não tem plano. | Prorrogar o teste de conta sem plano (RN-ASS-043) |
+| `SUBSCRIPTION_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta vê a assinatura. | `GET /subscription/usage` por quem não é o titular, com qualquer permissão (RN-ASS-012, RN-ASS-072) |
 | `TRIAL_END_INVALID` | `BusinessRule` | Informe a nova data de fim do teste. | Campo `trial_ends_on` em branco ou com data que não existe (RN-ASS-043) |
 | `TRIAL_END_NOT_LATER` | `BusinessRule` | A nova data precisa ser depois de dd/mm/aaaa. | Campo `trial_ends_on` igual ou anterior ao fim atual (RN-ASS-043) |
 | `TRIAL_ENDED` | `Conflict` | O período de teste desta conta já terminou. | Prorrogar depois do último dia, no fuso da clínica (RN-ASS-043) |

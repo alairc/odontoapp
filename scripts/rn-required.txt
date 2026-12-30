@@ -252,6 +252,12 @@ RN-ASS-003 o site só lê planos ativos e visíveis, do mais barato ao mais caro
 RN-ASS-004 limites de 1 a 999.999; vazio é ilimitado
 RN-ASS-005 mudar preço, periodicidade ou limite cria versão; a conta fica na contratada
 RN-ASS-006 plano nunca é excluído, só desativado
+RN-ASS-007 limite de dentistas no convite, na mudança de tipo e na reativação
+RN-ASS-008 limite de usuários; convite pendente conta, vencido ou cancelado não
+RN-ASS-009 cota de exames do plano, com os arquivos removidos
+RN-ASS-010 atingir o limite só impede o acréscimo
+RN-ASS-011 acima do limite, nada entra até o uso baixar
+RN-ASS-012 o titular vê o uso de cada limite, com aviso acima de 80%
 RN-ASS-025 conta criada no backoffice exige plano; a antiga aparece sem plano
 RN-ASS-040 60 dias de teste contados da aprovação, no fuso da clínica
 RN-ASS-043 prorrogar o teste, com motivo

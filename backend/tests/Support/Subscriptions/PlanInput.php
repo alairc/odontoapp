@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Support\Subscriptions;
 
+use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
 use OdontoApp\Subscriptions\Contracts\Accounts\PlanData;
 use OdontoApp\Subscriptions\Contracts\Accounts\PlanRecord;
 use OdontoApp\Subscriptions\Contracts\Accounts\SubscriptionPlans;
@@ -67,6 +69,19 @@ final class PlanInput
     public static function find(Uuid $planId): PlanRecord
     {
         return self::manage(static fn (SubscriptionPlans $plans): ?PlanRecord => $plans->find($planId)) ?? throw new \RuntimeException('Plan not found.');
+    }
+
+    /**
+     * The clinic hires a new plan with these data, outside the backoffice screens.
+     *
+     * @param  array<string, mixed>  $overrides
+     */
+    public static function hire(Uuid $clinicId, array $overrides = []): Uuid
+    {
+        $plan = self::create($overrides);
+        AsOperator::run(static fn () => OnBackofficeRole::run(static fn () => app(AccountSubscriptions::class)->start($clinicId, $plan, app(Clock::class)->now())));
+
+        return $plan;
     }
 
     /** An active plan for a test that only needs an account: the first there is, or a new one. */

@@ -7,6 +7,7 @@ namespace OdontoApp\IdentityAccess\Application\InviteUser;
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
 use OdontoApp\IdentityAccess\Application\Invitation\InvitationIssuer;
 use OdontoApp\IdentityAccess\Application\Invitation\SentInvitation;
+use OdontoApp\IdentityAccess\Application\Plan\SeatGuard;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLetter;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Authorizer;
@@ -23,7 +24,7 @@ use OdontoApp\Shared\Domain\Error\DomainException;
  * a user of that clinic.
  *
  * Needs users.create (RN-IAM-020). The invitee gets every permission when
- * accepting (RN-IAM-021).
+ * accepting (RN-IAM-021). The plan must have a seat for them (RN-ASS-007, RN-ASS-008).
  */
 #[RequiresPermission(Permissions::USERS_CREATE)]
 final readonly class InviteUser
@@ -33,13 +34,14 @@ final readonly class InviteUser
         private ClinicDirectory $clinics,
         private UserRepository $users,
         private InvitationIssuer $issuer,
+        private SeatGuard $seats,
         private InvitationMailer $mailer,
         private TenantContext $tenant,
         private TransactionManager $transactions,
     ) {}
 
     /**
-     * @throws DomainException FORBIDDEN, VALIDATION_FAILED, USER_NOT_FOUND or EMAIL_IN_USE
+     * @throws DomainException FORBIDDEN, VALIDATION_FAILED, USER_NOT_FOUND, PLAN_LIMIT_REACHED or EMAIL_IN_USE
      */
     public function handle(InviteUserCommand $command): SentInvitation
     {
@@ -54,6 +56,7 @@ final readonly class InviteUser
         $letter = $this->transactions->transactional(function () use ($command, $clinic, $email, $profile): InvitationLetter {
             // Under RLS, an inviter of another clinic is simply not found.
             $this->users->get($command->actor->userId);
+            $this->seats->assertRoomForMember($profile->kind);
 
             return $this->issuer->issue($clinic->clinicId, $clinic->tradeName, $email, $profile, false, $command->actor->userId);
         });

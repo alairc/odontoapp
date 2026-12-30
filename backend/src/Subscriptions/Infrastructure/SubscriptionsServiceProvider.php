@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace OdontoApp\Subscriptions\Infrastructure;
 
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
 use OdontoApp\Subscriptions\Contracts\Accounts\SubscriptionPlans;
+use OdontoApp\Subscriptions\Contracts\Limits\ClinicLimits;
 use OdontoApp\Subscriptions\Contracts\SitePlans;
 use OdontoApp\Subscriptions\Domain\Plan\SubscriptionPlanRepository;
 use OdontoApp\Subscriptions\Domain\Subscription\SubscriptionRepository;
@@ -23,6 +25,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         SubscriptionPlanRepository::class => PostgresSubscriptionPlanRepository::class,
         SubscriptionRepository::class => PostgresSubscriptionRepository::class,
         SitePlans::class => PostgresSitePlans::class,
+        ClinicLimits::class => PostgresClinicLimits::class,
     ];
 
     /** @var array<class-string, class-string> */
@@ -31,4 +34,11 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         SubscriptionPlans::class => PostgresSubscriptionPlans::class,
         AccountSubscriptions::class => PostgresAccountSubscriptions::class,
     ];
+
+    public function boot(): void
+    {
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('api')->prefix('api/v1')->group(__DIR__.'/../Interfaces/Http/routes.php');
+        }
+    }
 }

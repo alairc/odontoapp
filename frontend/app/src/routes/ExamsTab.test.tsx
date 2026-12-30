@@ -345,7 +345,7 @@ describe('RN-PRO-031: result files', () => {
 
           return call === 1
             ? Response.json({ data: { ...WITHOUT_RESULTS, files: [PANORAMICA], result_files: 1, version: 2 } }, { status: 201 })
-            : problem(422, 'PLAN_LIMIT_REACHED', 'O armazenamento de exames da clínica chegou ao limite de 5 GB. Fale com o titular da conta.');
+            : problem(422, 'PLAN_LIMIT_REACHED', 'O armazenamento de exames da clínica chegou ao limite de 5 GB. Para enviar mais arquivos, o titular da conta pode pedir a troca de plano.');
         },
       },
     });
@@ -357,7 +357,7 @@ describe('RN-PRO-031: result files', () => {
 
     const alert = await within(card).findByRole('alert');
     expect(alert).toHaveTextContent('2 arquivos não foram enviados.');
-    expect(alert).toHaveTextContent('laudo.pdf (2,1 MB): O armazenamento de exames da clínica chegou ao limite de 5 GB. Fale com o titular da conta.');
+    expect(alert).toHaveTextContent('laudo.pdf (2,1 MB): O armazenamento de exames da clínica chegou ao limite de 5 GB. Para enviar mais arquivos, o titular da conta pode pedir a troca de plano.');
     expect(alert).toHaveTextContent('arcada.dcm (61 MB): passa do limite de 50 MB por arquivo.');
     expect(requestsTo(fake.requests, 'POST', `/exam-requests/${WITHOUT_RESULTS.id}/files`)).toHaveLength(2);
     expect(requestsTo(fake.requests, 'GET', '/exam-storage').length).toBeGreaterThan(1);
@@ -463,6 +463,14 @@ describe('RN-PRO-034: storage', () => {
     await openTab();
 
     expect(await screen.findByText('5 GB de 5 GB · limite atingido')).toBeInTheDocument();
+  });
+
+  it('RN-ASS-004: a plan without a limit shows only what is used, with no bar', async () => {
+    renderTab({ handlers: { 'GET /exam-storage': () => Response.json({ data: { used_bytes: 1288490189, limit_bytes: null, limit: null } }) } });
+    await openTab();
+
+    expect(await screen.findByText('1,2 GB, sem limite')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Armazenamento da clínica' })).not.toBeInTheDocument();
   });
 
   it('RN-PRO-034: sizes read in KB, MB and GB, base 1024', () => {

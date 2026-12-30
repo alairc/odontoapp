@@ -41,6 +41,8 @@ export type {
   ExamRequest,
   ExamRequestInput,
   ExamStorage,
+  PlanUsage,
+  SeatUse,
   FileLink,
   ClinicHoliday,
   ClinicHolidayInput,

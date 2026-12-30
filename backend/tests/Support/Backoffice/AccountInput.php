@@ -11,6 +11,7 @@ use OdontoApp\IdentityAccess\Contracts\Accounts\TitularData;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use Tests\Support\Clinics\ClinicInput;
 use Tests\Support\IdentityAccess\IdentityInput;
+use Tests\Support\Subscriptions\PlanInput;
 
 /**
  * Fictitious accounts as an operator types them in the backoffice: Clínica
@@ -70,12 +71,15 @@ final class AccountInput
      * Creates the account through the backoffice use case, on the backoffice role.
      * Needs an operator logged in (BackofficeFlow::enrolled).
      */
-    public static function create(?ContractorData $contractor = null, ?ProfileData $profile = null, ?TitularData $titular = null): Uuid
+    public static function create(?ContractorData $contractor = null, ?ProfileData $profile = null, ?TitularData $titular = null, ?Uuid $plan = null): Uuid
     {
+        $plan ??= PlanInput::any();
+
         return OnBackofficeRole::run(static fn (): Uuid => app(CreateAccount::class)->handle(
             $contractor ?? self::contractor(),
             $profile ?? self::profile(),
             $titular ?? self::titular(),
+            $plan->value,
             self::IP,
         )->clinicId);
     }

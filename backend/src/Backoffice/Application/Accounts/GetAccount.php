@@ -4,22 +4,27 @@ declare(strict_types=1);
 
 namespace OdontoApp\Backoffice\Application\Accounts;
 
+use DateTimeZone;
 use OdontoApp\Clinics\Contracts\Accounts\ClinicAccounts;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMembers;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
 use OdontoApp\Shared\Application\Authorization\OperatorGate;
 use OdontoApp\Shared\Application\Authorization\RequiresOperator;
 use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
 
-/** One account, with its titular and users (RN-BKO-021, RN-BKO-022). */
+/** One account, with its titular, users and plan (RN-BKO-021, RN-BKO-022, RN-ASS-025). */
 #[RequiresOperator]
 final readonly class GetAccount
 {
     public function __construct(
         private ClinicAccounts $accounts,
         private AccountMembers $members,
+        private AccountSubscriptions $subscriptions,
         private OperatorGate $operators,
+        private Clock $clock,
     ) {}
 
     /**
@@ -35,6 +40,9 @@ final readonly class GetAccount
         $titular = $this->members->titulars([$clinicId])[$clinicId->value]
             ?? new AccountTitular($clinicId, 0, AccountTitular::NONE);
 
-        return new AccountDetails($account, $titular, $this->members->members($clinicId));
+        $subscription = $this->subscriptions->of([$clinicId])[$clinicId->value] ?? null;
+        $today = $this->clock->inTimeZone(new DateTimeZone($account->profile->timeZone ?? Clock::DEFAULT_TIME_ZONE))->today();
+
+        return new AccountDetails($account, $titular, $this->members->members($clinicId), $subscription, $subscription?->inTrialOn($today) ?? false);
     }
 }

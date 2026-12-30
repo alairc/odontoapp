@@ -241,6 +241,18 @@ describe('RN-IAM-036: users screen', () => {
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('RN-ASS-008: an invitation above the limit of the plan says so, and the dialog stays open', async () => {
+    const full = 'O plano da clínica permite 5 usuários, e não há vaga. Para abrir vaga, remova um usuário ou cancele um convite. O titular da conta também pode pedir a troca de plano.';
+    renderUsers({ 'POST /users/invitations': () => problem(422, 'PLAN_LIMIT_REACHED', full) });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Convidar usuário' }));
+    const dialog = screen.getByRole('dialog', { name: 'Convidar usuário' });
+    await userEvent.type(within(dialog).getByLabelText('E-mail'), 'rafael.couto@exemplo.com');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar convite' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(full);
+  });
+
   it('RN-IAM-036: a refused action shows the reason of the server', async () => {
     renderUsers({
       [`DELETE /users/${MEMBER_RAFAEL.user_id}`]: () => problem(403, 'USER_REMOVAL_NOT_ALLOWED', 'Só o titular remove um profissional.'),

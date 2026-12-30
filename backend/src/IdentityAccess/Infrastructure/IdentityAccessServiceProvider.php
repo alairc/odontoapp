@@ -25,6 +25,7 @@ use OdontoApp\IdentityAccess\Application\Port\PasswordHasher;
 use OdontoApp\IdentityAccess\Application\Port\PasswordResetLocator;
 use OdontoApp\IdentityAccess\Application\Port\PasswordResetMailer;
 use OdontoApp\IdentityAccess\Application\Port\PermissionStore;
+use OdontoApp\IdentityAccess\Application\Port\SeatCounter;
 use OdontoApp\IdentityAccess\Application\Port\SessionAuthenticator;
 use OdontoApp\IdentityAccess\Application\Port\TitularChangeMailer;
 use OdontoApp\IdentityAccess\Application\Port\TitularRoster;
@@ -35,6 +36,7 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
 use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionDefinition;
 use OdontoApp\IdentityAccess\Contracts\Authorization\ResourceRules;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
+use OdontoApp\IdentityAccess\Contracts\Members\ClinicSeats;
 use OdontoApp\IdentityAccess\Contracts\Permissions;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
 use OdontoApp\IdentityAccess\Domain\PasswordResetRepository;
@@ -57,6 +59,7 @@ use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresMemberDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPasswordResetLocator;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPasswordResetRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPermissionStore;
+use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresSeats;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresTitularRoster;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresUserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Security\CacheLoginThrottle;
@@ -90,6 +93,8 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         PasswordResetRepository::class => PostgresPasswordResetRepository::class,
         PasswordResetLocator::class => PostgresPasswordResetLocator::class,
         ClinicProfessionals::class => PostgresClinicProfessionals::class,
+        ClinicSeats::class => PostgresSeats::class,
+        SeatCounter::class => PostgresSeats::class,
     ];
 
     /** @var array<class-string, class-string> */

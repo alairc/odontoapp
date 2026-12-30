@@ -914,8 +914,23 @@ export interface ExamRequestInput {
 /** GET exam-storage (RN-PRO-034): what the clinic uses of its quota. */
 export interface ExamStorage {
   used_bytes: number;
-  limit_bytes: number;
-  limit: string;
+  /** Null when the plan has no limit (RN-ASS-004). */
+  limit_bytes: number | null;
+  limit: string | null;
+}
+
+/** The use of one limit of the plan; null is unlimited. */
+export interface SeatUse {
+  used: number;
+  limit: number | null;
+  near_limit: boolean;
+}
+
+/** GET subscription/usage (RN-ASS-012), for the titular only. */
+export interface PlanUsage {
+  professionals: SeatUse;
+  users: SeatUse;
+  exam_storage: { used_bytes: number; limit_bytes: number | null; near_limit: boolean };
 }
 
 /** GET removed-professional-appointments (RN-AGE-047, T-187). */
@@ -1647,6 +1662,7 @@ export interface ApiPaths {
   '/exam-files/{file}/link': { parameters: FilePath; get: Get<{ 200: Json<{ data: FileLink }> }, FilePath> };
   '/exam-files/{file}': { parameters: FilePath; delete: Bare<{ 200: Json<{ data: ExamRequest }> }, FilePath> };
   '/exam-storage': { parameters: NoParams; get: Get<{ 200: Json<{ data: ExamStorage }> }> };
+  '/subscription/usage': { parameters: NoParams; get: Get<{ 200: Json<{ data: PlanUsage }> }> };
   '/invitations/accept': { parameters: NoParams; post: Send<AcceptInvitationRequest, { 201: Json<{ data: { user_id: string } }> }> };
   '/patients/{patient}/anamnesis': {
     parameters: PatientPath;

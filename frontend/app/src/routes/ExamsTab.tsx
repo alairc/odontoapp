@@ -71,13 +71,23 @@ function Thumbnail({ file }: { file: ExamFile }) {
   );
 }
 
-/** "Armazenamento da clínica: 1,2 GB de 5 GB", with the bar (RN-PRO-034). */
+/** "Armazenamento da clínica: 1,2 GB de 5 GB", with the bar (RN-PRO-034); only what is used when the plan has no limit (RN-ASS-004). */
 function StorageMeter() {
   const storage = useExamStorage();
 
   if (storage.data === undefined) return null;
 
   const { used_bytes: used, limit_bytes: limit } = storage.data;
+
+  if (limit === null) {
+    return (
+      <span className="flex min-w-[220px] justify-between gap-2.5 text-[12.5px] text-text-muted">
+        Armazenamento da clínica
+        <b className="text-text">{formatBytes(used)}, sem limite</b>
+      </span>
+    );
+  }
+
   const percent = Math.min(100, Math.round((used / limit) * 100));
   const full = used >= limit;
 

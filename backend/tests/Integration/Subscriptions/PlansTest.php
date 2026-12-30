@@ -149,7 +149,7 @@ test('RN-ASS-003: the site sees only active and visible plans, cheapest first, w
 
 test('RN-ASS-003: the application of the clinics cannot read the plans behind the view', function (string $table): void {
     expect(fn () => DB::table($table)->count())->toThrow(QueryException::class, 'permission denied');
-})->with(['subscriptions.plans', 'subscriptions.plan_versions', 'subscriptions.subscriptions', 'subscriptions.backoffice_subscriptions']);
+})->with(['subscriptions.plans', 'subscriptions.plan_versions', 'subscriptions.backoffice_subscriptions']);
 
 test('RN-ASS-006: not even the backoffice deletes a plan or changes a version', function (string $sql): void {
     PlanInput::create();

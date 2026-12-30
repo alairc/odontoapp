@@ -11,14 +11,17 @@ export interface LoginSearch {
 /** Password recovery screen (RN-IAM-035). */
 export const RECOVER_PASSWORD_PATH = '/recuperar-senha' as const;
 
-/** Suspended account screen (RN-ASS-062: 402 from the API). */
+/** Delinquent account screen (RN-ASS-062: 402 from the API). */
+export const DELINQUENT_PATH = '/conta-bloqueada' as const;
+
+/** Suspended account screen (RN-BKO-023: 403 ACCOUNT_NOT_ACTIVE, which also ends the session). */
 export const SUSPENDED_PATH = '/conta-suspensa' as const;
 
 /**
  * Where an API failure takes the user (ADR-0006 §3). Only the screen reacts
  * here: the decision was the API's.
  */
-export type SessionRedirect = typeof LOGIN_PATH | typeof SUSPENDED_PATH;
+export type SessionRedirect = typeof LOGIN_PATH | typeof DELINQUENT_PATH | typeof SUSPENDED_PATH;
 
 export function redirectFor(error: unknown): SessionRedirect | null {
   if (!isApiError(error)) {
@@ -29,7 +32,9 @@ export function redirectFor(error: unknown): SessionRedirect | null {
     case 401:
       return LOGIN_PATH;
     case 402:
-      return SUSPENDED_PATH;
+      return DELINQUENT_PATH;
+    case 403:
+      return error.code === 'ACCOUNT_NOT_ACTIVE' ? SUSPENDED_PATH : null;
     default:
       return null;
   }

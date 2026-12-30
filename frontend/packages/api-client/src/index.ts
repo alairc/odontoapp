@@ -1,6 +1,9 @@
 export { API_BASE_URL, CSRF_COOKIE_PATH, createApiClient, sessionMiddleware, xsrfToken } from './client';
 export type { ApiClientOptions, SessionClient } from './client';
 export type { Client as ApiClient } from 'openapi-fetch';
+export { UF_CODES } from './brazil';
+export { leadingZeroBits, solveProofOfWork } from './captcha';
+export { fieldErrors, NETWORK_ERROR, waitText } from './forms';
 export { ApiError, isApiError, PROBLEM_CONTENT_TYPE, UNEXPECTED_RESPONSE } from './problem';
 export type { Problem, Reason, Violation } from './problem';
 export type {
@@ -20,6 +23,7 @@ export type {
   AppointmentSeriesInput,
   AppointmentStatus,
   ApiPaths,
+  CaptchaAnswer,
   CaptchaChallenge,
   ClinicAddress,
   ClinicalNote,
@@ -42,6 +46,11 @@ export type {
   ExamRequestInput,
   ExamStorage,
   PlanUsage,
+  BillingPeriod,
+  ClinicInvoice,
+  ClinicSubscription,
+  PlanChange,
+  SubscriptionStatus,
   SeatUse,
   FileLink,
   ClinicHoliday,
@@ -155,4 +164,9 @@ export type {
   ReportMeta,
   SavedFilter,
   SavedFilterInput,
+  SignupAddress,
+  SignupInput,
+  SignupReceipt,
+  SitePlan,
+  SitePlans,
 } from './paths';

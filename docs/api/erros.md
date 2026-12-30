@@ -543,7 +543,7 @@ Quase todos aparecem só nas telas do backoffice. Os que a API devolve dizem iss
 | `SUBSCRIPTION_PLAN_UNAVAILABLE` | `BusinessRule` | Este plano está desativado. Escolha outro. / Este plano não está disponível. Escolha outro. | Plano desativado ou desconhecido (RN-ASS-006, CA-ASS-009). API: pedido de troca para plano fora do site (RN-ASS-070) |
 | `SUBSCRIPTION_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um plano. | "Definir plano" em conta que já tem um (RN-ASS-025) |
 | `SUBSCRIPTION_NOT_FOUND` | `NotFound` | Esta conta ainda não tem plano. | Prorrogar o teste de conta sem plano (RN-ASS-043). API: pedir troca sem ter plano (RN-ASS-070) |
-| `SUBSCRIPTION_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta vê a assinatura. / Só o titular da conta pede a troca de plano. | `GET /subscription/usage` e `/subscription/plan-changes` por quem não é o titular, com qualquer permissão (RN-ASS-012, RN-ASS-072) |
+| `SUBSCRIPTION_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta vê a assinatura. / Só o titular da conta pede a troca de plano. | `GET /subscription`, `/subscription/usage` e `/subscription/plan-changes` por quem não é o titular, com qualquer permissão (RN-ASS-012, RN-ASS-072) |
 | `TRIAL_END_INVALID` | `BusinessRule` | Informe a nova data de fim do teste. | Campo `trial_ends_on` em branco ou com data que não existe (RN-ASS-043) |
 | `TRIAL_END_NOT_LATER` | `BusinessRule` | A nova data precisa ser depois de dd/mm/aaaa. | Campo `trial_ends_on` igual ou anterior ao fim atual (RN-ASS-043) |
 | `TRIAL_ENDED` | `Conflict` | O período de teste desta conta já terminou. | Prorrogar depois do último dia, no fuso da clínica (RN-ASS-043) |

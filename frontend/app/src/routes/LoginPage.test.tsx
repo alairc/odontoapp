@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
-import { leadingZeroBits } from '../captcha';
+import { leadingZeroBits } from '@odontoapp/api-client';
 import { bodyOf, fakeApi, MARIA, meResponse, problem } from '../fakeApi';
 
 function renderLogin(handlers: Parameters<typeof fakeApi>[0], path = '/entrar') {

@@ -16,10 +16,12 @@ use OdontoApp\Subscriptions\Application\Port\AccountStandings;
 use OdontoApp\Subscriptions\Application\Port\AccountUsageStore;
 use OdontoApp\Subscriptions\Application\Port\BillingGateway;
 use OdontoApp\Subscriptions\Application\Port\ClinicInvoices;
+use OdontoApp\Subscriptions\Application\Port\HiredPlans;
 use OdontoApp\Subscriptions\Application\Port\InvoiceMailer;
 use OdontoApp\Subscriptions\Application\Port\SignupMailer;
 use OdontoApp\Subscriptions\Application\Port\TrialDocuments;
 use OdontoApp\Subscriptions\Application\RequestSignup\LegalTexts;
+use OdontoApp\Subscriptions\Application\ShowSitePlans\ShowSitePlans;
 use OdontoApp\Subscriptions\Application\ShowSubscriptionStatus\ShowSubscriptionStatus;
 use OdontoApp\Subscriptions\Contracts\Access\AccountAccess;
 use OdontoApp\Subscriptions\Contracts\Accounts\AccountInvoices;
@@ -55,6 +57,7 @@ use OdontoApp\Subscriptions\Infrastructure\Billing\NoticeInvoiceMailer;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresAccountStandings;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresAccountUsageStore;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresClinicInvoices;
+use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresHiredPlans;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresInvoiceRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPaymentInstructionsRepository;
 use OdontoApp\Subscriptions\Infrastructure\Persistence\PostgresPlanChangeRequestRepository;
@@ -84,6 +87,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
         ClinicLimits::class => PostgresClinicLimits::class,
         InvoiceRepository::class => PostgresInvoiceRepository::class,
         SuspensionRepository::class => PostgresSuspensionRepository::class,
+        HiredPlans::class => PostgresHiredPlans::class,
         AccountStandings::class => PostgresAccountStandings::class,
         AccountAccess::class => StandingAccountAccess::class,
         PlanChangeRequestRepository::class => PostgresPlanChangeRequestRepository::class,
@@ -121,6 +125,7 @@ final class SubscriptionsServiceProvider extends ServiceProvider
             (string) $app->make('config')->get('site.url'),
         ));
         $this->app->when(ShowSubscriptionStatus::class)->needs('$supportEmail')->giveConfig('platform.support_email');
+        $this->app->when(ShowSitePlans::class)->needs('$supportEmail')->giveConfig('platform.support_email');
     }
 
     public function boot(): void

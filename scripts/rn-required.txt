@@ -282,6 +282,9 @@ RN-ASS-066 dias de inadimplência no backoffice, sem encerramento automático
 RN-ASS-070 o titular pede, o backoffice decide; um pedido em aberto por conta
 RN-ASS-071 limites na hora, preço na próxima fatura; no anual, na renovação
 
+# Fase 9, S-6 (telas da aplicação).
+RN-ASS-072 o titular vê plano, limites, uso, situação, faturas e pedidos de troca
+
 # Fase 9, S-5 (cadastro pelo site).
 RN-ASS-020 o cadastro é um pedido, com os textos legais aceitos e sem senha
 RN-ASS-021 link de 24 h, de uso único e com reenvio; sem confirmação, apagado em 7 dias

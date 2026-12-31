@@ -74,7 +74,7 @@ Confirma e-mail ──────────▶ Pedido pendente
 | | • **PF**: nome completo (obrig., vai na nota no lugar da razão social), CPF válido (obrig.), inscrição municipal (opcional: o autônomo pode ter cadastro de ISS no município). | Nova (D-013) |
 | | • O nome fantasia da PF é sugerido como "Consultório {nome}" e pode ser editado. | Nova (D-013) |
 | RN-ASS-021 | O e-mail do titular precisa ser confirmado (link de uso único, válido por 24 h) antes de o pedido ir para análise. O link pode ser reenviado. Antes da confirmação, o pedido não reserva o CPF ou CNPJ; sem confirmação em 7 dias, ele é apagado. | Nova + Ajustada (D-094) |
-| RN-ASS-022 | Não se aceita cadastro com documento (CPF ou CNPJ) que já tenha conta pendente, ativa, inadimplente, suspensa ou encerrada, nem com e-mail de titular já usado. A mensagem é genérica ("não foi possível concluir; fale com o suporte"), para não revelar quem é cliente. Pedido recusado ou expirado não impede um novo cadastro. | Nova + Ajustada (D-094) |
+| RN-ASS-022 | Não se aceita cadastro com documento (CPF ou CNPJ) que já tenha conta pendente, ativa, inadimplente, suspensa ou encerrada, nem com e-mail de titular já usado. A mensagem é genérica ("não foi possível concluir; fale com o suporte"), para não revelar quem é cliente. Pedido recusado ou expirado não impede um novo cadastro. Clínica encerrada que quer voltar é criada pelo backoffice (RN-BKO-038). | Nova + Ajustada (D-094, D-096) |
 | RN-ASS-023 | O formulário tem captcha e limite de tentativas por IP. O captcha é o mesmo do login, sem serviço de terceiros (D-032). | Nova + Ajustada (D-094) |
 | RN-ASS-024 | Ao confirmar o e-mail, o cliente vê "Cadastro recebido, em análise" e recebe e-mail com a mesma informação. Até a aprovação não existe usuário: tentar entrar mostra a mesma mensagem de e-mail ou senha incorretos. | Nova + Ajustada (D-094) |
 | RN-ASS-025 | O backoffice também pode criar uma conta já com plano escolhido; ela nasce aprovada por quem criou e o titular recebe convite para definir a senha. Ela também ganha os 60 dias de teste (RN-ASS-040). Conta criada antes deste módulo continua ativa e aparece como "sem plano" no backoffice, com 5 GB e usuários sem limite, até alguém definir o plano. | Nova + Ajustada (D-094) |
@@ -94,7 +94,7 @@ Confirma e-mail ──────────▶ Pedido pendente
 | ID | Regra | Status |
 |---|---|---|
 | RN-ASS-040 | Toda conta aprovada ganha **60 dias grátis**, contados da data de aprovação. Durante o teste, valem todas as funcionalidades e os limites do plano escolhido. | Nova (D-009) |
-| RN-ASS-041 | Cada documento (CPF ou CNPJ) tem direito a um único período de teste, mesmo que a conta seja encerrada e reaberta. | Nova |
+| RN-ASS-041 | Cada documento (CPF ou CNPJ) tem direito a um único período de teste, mesmo que a conta seja encerrada e a clínica volte numa conta nova. Em conta encerrada, vale enquanto o documento constar nas faturas guardadas (RN-BKO-033). | Nova + Ajustada (D-096) |
 | RN-ASS-042 | A aplicação mostra ao titular os dias restantes de teste; avisos por e-mail 10 dias e 3 dias antes do fim. | Nova |
 | RN-ASS-043 | O backoffice pode prorrogar o teste de uma conta, com motivo (ex.: negociação comercial). | Nova |
 | RN-ASS-044 | A primeira fatura é gerada no fim do teste (RN-ASS-050). Não há cobrança durante o teste. | Nova |
@@ -122,7 +122,8 @@ Confirma e-mail ──────────▶ Pedido pendente
 | RN-ASS-063 | A lista de faturas e as instruções de pagamento na tela de inadimplência aparecem para o **titular** e para quem tem `reports.financial`. Os demais usuários veem só o aviso de que a conta está bloqueada por pendência financeira e que devem procurar o titular. | Nova (D-015) |
 | RN-ASS-064 | Na inadimplência, os dados da clínica ficam intactos. Os **links públicos de anamnese** já enviados aos pacientes continuam funcionando, para não prejudicar o paciente. Em conta **suspensa**, os links param de funcionar. | Nova + Ajustada (D-094) |
 | RN-ASS-065 | Ao registrar o pagamento de **todas** as faturas vencidas além da carência, a conta volta a **ativa** na hora, e o acesso é liberado na próxima requisição (`SubscriptionReactivated`). | Nova (D-008) |
-| RN-ASS-066 | A conta inadimplente **nunca é encerrada automaticamente**: permanece inadimplente, com os dados preservados, até pagar ou até o backoffice decidir encerrá-la manualmente (motivo obrigatório, confirmação digitando o nome da conta, auditoria). O backoffice vê há quantos dias cada conta está inadimplente para apoiar a decisão. | Nova (D-010) — destino dos dados: RN-BKO-031 a RN-BKO-035 (D-017) |
+| RN-ASS-066 | A conta inadimplente **nunca é encerrada automaticamente**: permanece inadimplente, com os dados preservados, até pagar ou até o backoffice decidir encerrá-la manualmente (motivo obrigatório, aviso de 30 dias se o titular não pediu, confirmação digitando o nome da conta, auditoria). O backoffice vê há quantos dias cada conta está inadimplente para apoiar a decisão. | Nova (D-010) + Ajustada (D-096) — destino dos dados: RN-BKO-031 a RN-BKO-037 (D-017, D-096) |
+| RN-ASS-067 | **Conta encerrada** não gera fatura nova nem recebe cobrança por e-mail. A fatura em aberto continua em aberto: o backoffice registra o pagamento ou cancela, com motivo. Devolução de plano anual interrompido é feita fora do sistema. | Nova (D-096) |
 
 ## 8. Situações da assinatura
 
@@ -133,10 +134,12 @@ Confirma e-mail ──────────▶ Pedido pendente
 | **Ativa** | — | — | automático (RN-ASS-061) | backoffice | backoffice | — |
 | **Inadimplente** | — | pagamento (RN-ASS-065) | — | backoffice | backoffice | — |
 | **Suspensa** | — | backoffice | — | — | backoffice | — |
+| **Encerrada** | desfazer em 7 dias | desfazer em 7 dias | desfazer em 7 dias | desfazer em 7 dias | — | — |
 
 - **Inadimplente** é automática e é resolvida pelo pagamento. **Suspensa** é manual (backoffice, com motivo) e é resolvida só pelo backoffice.
 - Suspender encerra as sessões na hora. Reativar devolve a conta à situação que as datas indicarem (teste, ativa ou inadimplente); a suspensão não estica o teste (D-094).
 - **Pendente** e **Recusada** são situações do pedido de cadastro: a conta ainda não existe (D-094). O encerramento fica numa fase própria (D-094).
+- **Encerrada** é definitiva depois de 7 dias. Antes disso, o backoffice pode desfazer, e a conta volta à situação que as datas e a suspensão indicarem (RN-BKO-037, D-096).
 - Login permitido: ativa (teste ou paga) normalmente; inadimplente só para a tela de inadimplência. Pendente, suspensa, encerrada e recusada não entram (RN-IAM-005).
 
 ## 9. Troca de plano
@@ -174,6 +177,7 @@ Confirma e-mail ──────────▶ Pedido pendente
 - CA-ASS-020: conta bloqueada por dois ciclos e depois paga não tem fatura desses ciclos; a próxima sai no primeiro dia de ciclo depois do pagamento.
 - CA-ASS-021: estornar o pagamento de fatura vencida há mais de 10 dias bloqueia a conta na requisição seguinte.
 - CA-ASS-013: uma conta inadimplente há 200 dias continua inadimplente (nenhuma rotina a encerra).
+- CA-ASS-022: conta encerrada com uma fatura em aberto passa pelo dia do ciclo e não ganha fatura nova nem e-mail de cobrança.
 
 ## 12. Questões em aberto
 

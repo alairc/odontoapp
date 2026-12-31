@@ -541,3 +541,9 @@ test('RN-ASS-066: the list and the page tell the grace, the days of delinquency 
     OnBackofficeRole::run(static fn () => Livewire::test(AccountPage::class, ['clinicId' => $clinic->value])
         ->mountAction('reactivate')->assertMountedActionModalSee('volta como inadimplente'));
 });
+
+test('RN-BKO-021: the situation comes right after the name of the clinic, in sight without scrolling', function (): void {
+    OnBackofficeRole::enter();
+
+    expect(array_slice(array_keys(Livewire::test(AccountsPage::class)->instance()->getTable()->getColumns()), 0, 3))->toBe(['trade_name', 'situation', 'document']);
+});

@@ -71,15 +71,15 @@ final class AccountsPage extends Page implements HasTable
             ->defaultPaginationPageOption(ListAccounts::PER_PAGE)
             ->columns([
                 TextColumn::make('trade_name')->label('Nome fantasia')->description(static fn (array $record): string => $record['legal_name']),
+                TextColumn::make('situation')->label('Situação')->badge()
+                    ->color(static fn (array $record): string => $record['situation_color'])
+                    ->description(static fn (array $record): ?string => $record['overdue']),
                 TextColumn::make('document')->label('CPF/CNPJ'),
                 TextColumn::make('titular')->label('Titular')->description(static fn (array $record): ?string => $record['titular_email']),
                 TextColumn::make('titular_state')->label('Situação do titular')->badge()
                     ->formatStateUsing(static fn (string $state): string => AccountView::titularState($state))
                     ->color(static fn (string $state): string => AccountView::titularColor($state)),
                 TextColumn::make('plan')->label('Plano'),
-                TextColumn::make('situation')->label('Situação')->badge()
-                    ->color(static fn (array $record): string => $record['situation_color'])
-                    ->description(static fn (array $record): ?string => $record['overdue']),
                 TextColumn::make('users_count')->label('Usuários')->numeric(),
                 TextColumn::make('patients')->label('Pacientes'),
                 TextColumn::make('appointments')->label('Agendamentos no mês'),

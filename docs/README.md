@@ -28,6 +28,8 @@ Toda a documentação fica em `docs/` e é escrita em pt-BR.
 | [PRD-007](prd/PRD-007-relatorios-e-painel.md) | Painel inicial e relatórios | `RN-REL` |
 | [PRD-008](prd/PRD-008-backoffice.md) | Backoffice de gestão de contas (senha + IP) | `RN-BKO` |
 | [PRD-009](prd/PRD-009-assinaturas.md) | Planos de assinatura, cadastro pelo site e aprovação no backoffice | `RN-ASS` |
+| [PRD-010](prd/PRD-010-notificacoes.md) | Avisos por e-mail da plataforma | `RN-NOT` |
+| [PRD-011](prd/PRD-011-migracao-do-legado.md) | Migração dos dados do legado | `RN-MIG` |
 
 ## Design
 

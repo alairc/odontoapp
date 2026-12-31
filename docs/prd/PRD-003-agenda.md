@@ -38,7 +38,7 @@ Módulo: `Scheduling`. Sigla: `RN-AGE`.
 
 | ID | Regra | Status |
 |---|---|---|
-| RN-AGE-010 | Não pode haver dois registros ativos sobrepostos na agenda do mesmo profissional. "Ativo" = qualquer status exceto Cancelado e Faltou. A verificação é feita no servidor, de forma segura contra concorrência. | Corrigida (legado: só o navegador evitava) |
+| RN-AGE-010 | Não pode haver dois registros ativos sobrepostos na agenda do mesmo profissional. "Ativo" = qualquer status exceto Cancelado e Faltou. A verificação é feita no servidor, de forma segura contra concorrência. Exceção: registro passado vindo do legado (RN-MIG-032). | Corrigida (legado: só o navegador evitava) |
 | RN-AGE-011 | Agendamento do tipo **atendimento** exige paciente ativo da clínica. | Mantida |
 | RN-AGE-012 | **Compromisso** não tem paciente; exige descrição (até 300 caracteres). Pode se repetir diariamente até uma data final, gerando um registro por dia; se algum dia tiver conflito, nada é criado e os conflitos são listados. Dias sem atendimento do profissional são pulados e não contam como conflito; num dia de atendimento, horário fora do expediente é conflito. | Mantida + Corrigida (tudo ou nada) + D-063 |
 | RN-AGE-013 | **Remarcar** aplica as mesmas verificações de conflito, bloqueio e expediente; não é possível remarcar agendamento Cancelado ou Faltou. | Corrigida |

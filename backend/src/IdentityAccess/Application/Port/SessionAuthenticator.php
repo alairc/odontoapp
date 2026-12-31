@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OdontoApp\IdentityAccess\Application\Port;
 
+use DateTimeImmutable;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 
 /**
@@ -20,6 +21,9 @@ interface SessionAuthenticator
      * other sessions of the user end on their next request (RN-IAM-018).
      */
     public function refresh(Uuid $userId): void;
+
+    /** When the current session logged in; null without a session, or one that does not say. */
+    public function startedAt(): ?DateTimeImmutable;
 
     /** Logs out and discards the session. Safe without a session. */
     public function end(): void;

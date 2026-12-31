@@ -12,8 +12,8 @@ return [
     // How long an anamnesis link stays valid, in hours (RN-PRO-016, D-077).
     'anamnesis_link_hours' => 72,
 
-    // Bytes of exam files each clinic may keep, removed ones included, until
-    // the subscription plans set it (RN-PRO-034, RN-ASS-009, D-072): 5 GB.
+    // Bytes of exam files a clinic without a plan may keep, removed ones
+    // included (RN-PRO-034, D-072, D-094): 5 GB. With a plan, its limit applies.
     'exam_storage_bytes' => 5 * 1024 * 1024 * 1024,
 
 ];

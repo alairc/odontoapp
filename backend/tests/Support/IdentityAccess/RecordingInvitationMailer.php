@@ -14,9 +14,14 @@ final class RecordingInvitationMailer implements InvitationMailer
     /** @var list<InvitationLetter> */
     public array $letters = [];
 
-    public function send(InvitationLetter $letter): void
+    /** Set to false to act as a mail server that is down. */
+    public bool $works = true;
+
+    public function send(InvitationLetter $letter): bool
     {
         $this->letters[] = $letter;
+
+        return $this->works;
     }
 
     public function last(): InvitationLetter

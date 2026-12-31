@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts;
 
 use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use OdontoApp\Backoffice\Application\Accounts\CreateAccount;
 use OdontoApp\Backoffice\Application\Accounts\CreatedAccount;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountForm;
 use OdontoApp\Backoffice\Interfaces\Filament\Concerns\ShowsDomainErrors;
+use OdontoApp\Backoffice\Interfaces\Filament\Concerns\TellsCreatedAccount;
+use OdontoApp\Backoffice\Interfaces\Filament\Plans\PlanSelect;
 
 /**
- * A new account (RN-BKO-020): contractor, profile and addresses, titular. The
+ * A new account (RN-BKO-020): contractor, profile and addresses, plan, titular. The
  * titular gets the invitation by e-mail; an invoice e-mail left blank is the
  * titular's.
  *
@@ -26,6 +28,7 @@ use OdontoApp\Backoffice\Interfaces\Filament\Concerns\ShowsDomainErrors;
 final class CreateAccountPage extends Page
 {
     use ShowsDomainErrors;
+    use TellsCreatedAccount;
 
     protected static ?string $slug = 'contas/nova';
 
@@ -65,26 +68,17 @@ final class CreateAccountPage extends Page
                 AccountForm::contractor($data),
                 AccountForm::profile($data),
                 AccountForm::titular($titular),
+                is_string($data['plan_id'] ?? null) ? $data['plan_id'] : '',
                 (string) request()->ip(),
             ),
-            AccountForm::errorFields('data', (bool) ($data['same_address'] ?? false)),
+            [...AccountForm::errorFields('data', (bool) ($data['same_address'] ?? false)), 'plan_id' => 'data.plan_id'],
         );
 
         if ($created === null) {
             return;
         }
 
-        if ($created->invitationFailure === null) {
-            Notification::make()->title('Conta criada. O convite foi enviado ao titular.')->success()->send();
-        } else {
-            Notification::make()
-                ->title('Conta criada, mas o convite do titular não foi enviado.')
-                ->body("{$created->invitationFailure->getMessage()} Use \"Reenviar convite\" na conta.")
-                ->warning()
-                ->persistent()
-                ->send();
-        }
-
+        self::tellCreated($created, 'Conta criada.');
         $this->redirect(AccountPage::getUrl(['clinicId' => $created->clinicId->value]));
     }
 
@@ -98,6 +92,9 @@ final class CreateAccountPage extends Page
         return $schema->components([
             AccountForm::contractorSection(),
             ...AccountForm::profileSections(),
+            Section::make('Assinatura')
+                ->description('A conta ganha 60 dias de teste a partir de hoje.')
+                ->schema([PlanSelect::make('plan_id')]),
             AccountForm::titularSection(),
         ]);
     }

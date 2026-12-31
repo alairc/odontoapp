@@ -134,7 +134,7 @@ test('RN-PRO-034: a file that would pass the 5 GB of the clinic is refused with 
 
     $refused = ($this->upload)(ExamFileInput::upload())->assertUnprocessable();
     expect($refused->json('code'))->toBe('PLAN_LIMIT_REACHED')
-        ->and($refused->json('detail'))->toBe('O armazenamento de exames da clínica chegou ao limite de 5 GB. Fale com o titular da conta.')
+        ->and($refused->json('detail'))->toBe('O armazenamento de exames da clínica chegou ao limite de 5 GB. Para enviar mais arquivos, o titular da conta pode pedir a troca de plano.')
         ->and($refused->json('reasons.0'))->toMatchArray(['code' => 'PLAN_LIMIT_REACHED', 'limit' => 'exam_storage', 'limit_bytes' => (string) $limit])
         ->and(($this->used)())->toBe($limit)
         ->and(InTenant::run($this->clinic, static fn () => DB::table('clinical.exam_files')->count()))->toBe(1);

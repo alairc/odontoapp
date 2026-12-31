@@ -21,17 +21,17 @@ export default defineConfig({
     timezoneId: 'America/Sao_Paulo',
   },
   projects: [
-    { name: 'chromium', testIgnore: /auth\.spec\.ts$/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', testIgnore: /(auth|signup)\.spec\.ts$/, use: { ...devices['Desktop Chrome'] } },
     {
-      // Web Crypto (the login captcha, D-032) needs a secure context: production is HTTPS,
-      // the E2E host is plain HTTP inside the Docker network. The headless shell ignores
+      // Web Crypto (the captcha of the login and of the sign-up, D-032) needs a secure context: production is HTTPS,
+      // the E2E hosts are plain HTTP inside the Docker network. The headless shell ignores
       // this flag, so these tests use the full Chromium.
       name: 'chromium-secure',
-      testMatch: /auth\.spec\.ts$/,
+      testMatch: /(auth|signup)\.spec\.ts$/,
       use: {
         ...devices['Desktop Chrome'],
         channel: 'chromium',
-        launchOptions: { args: [`--unsafely-treat-insecure-origin-as-secure=${APP_URL}`] },
+        launchOptions: { args: [`--unsafely-treat-insecure-origin-as-secure=${APP_URL},${SITE_URL}`] },
       },
     },
   ],

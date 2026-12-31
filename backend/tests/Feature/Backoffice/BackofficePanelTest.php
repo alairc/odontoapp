@@ -22,6 +22,7 @@ use OdontoApp\Shared\Domain\Time\Clock;
 use OdontoApp\Shared\Domain\Time\FrozenClock;
 use Tests\Support\Backoffice\BackofficeFlow;
 use Tests\Support\Backoffice\BackofficeHttp;
+use Tests\Support\Backoffice\OnBackofficeRole;
 use Tests\Support\Backoffice\Operators;
 
 /*
@@ -89,7 +90,7 @@ test('RN-BKO-011: the first access goes through the three screens and shows the 
     expect($codes)->toHaveCount(10);
     $page->assertSee($codes[0])->assertSee($codes[9]);
 
-    Livewire::test(Home::class)->assertSee(BackofficeFlow::NAME)->assertSee('Códigos de recuperação ainda não usados: 10.')
+    OnBackofficeRole::run(static fn () => Livewire::test(Home::class))->assertSee(BackofficeFlow::NAME)->assertSee('Códigos de recuperação ainda não usados: 10.')
         ->assertDontSee($codes[0]);
 });
 

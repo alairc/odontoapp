@@ -1,9 +1,11 @@
-import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+import { Link, Navigate, Outlet, useRouterState } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { initials, roleLabel, useCurrentUser, useLogout } from '../currentUser';
-import { useMyPermissions } from '../patients';
+import { formatDate, useMyPermissions } from '../patients';
 import { PLANS_VIEW } from '../plans';
 import { REPORTS_FINANCIAL, REPORTS_VIEW } from '../reports';
+import { DELINQUENT_PATH } from '../session';
+import { daysText, SUBSCRIPTION_PATH, TRIAL_DAYS, useSubscriptionStatus } from '../subscription';
 import { Brand, Icon } from './brand';
 import { GlobalSearch, useSearchShortcut } from './GlobalSearch';
 
@@ -55,6 +57,35 @@ export const NAV_ITEMS: readonly { label: string; to: '/agenda' | '/painel' | '/
   },
 ];
 
+/** The days left of the trial, for the titular (RN-ASS-042, Layout prototype). */
+function TrialCard({ daysLeft, onClose }: { daysLeft: number; onClose: () => void }) {
+  return (
+    <Link to={SUBSCRIPTION_PATH} onClick={onClose} className="mt-auto flex flex-col gap-1.5 rounded-[14px] bg-surface p-4 no-underline shadow-float">
+      <span className="text-[13px] font-semibold text-primary-strong">Período de teste</span>
+      <span className="text-xs leading-snug text-neutral-strong">{daysLeft === 0 ? 'Hoje é o último dia grátis.' : `${daysLeft === 1 ? 'Falta' : 'Faltam'} ${daysText(daysLeft)} grátis.`}</span>
+      <span aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-primary-soft">
+        <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.round((1 - daysLeft / TRIAL_DAYS) * 100))}%` }} />
+      </span>
+    </Link>
+  );
+}
+
+/** The grace, on top of every screen, for whoever sees the invoices (RN-ASS-060); only the titular has the screen of the subscription. */
+function GraceBanner({ dueOn, regularizeBy, titular }: { dueOn: string; regularizeBy: string; titular: boolean }) {
+  return (
+    <div role="note" aria-label="Fatura vencida" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#F3D9C4] bg-warning-soft px-4 py-2.5 text-sm text-warning-strong wide:px-6">
+      <span>
+        Fatura vencida em <b>{formatDate(dueOn)}</b>; regularize até <b>{formatDate(regularizeBy)}</b> para evitar o bloqueio.
+      </span>
+      {titular ? (
+        <Link to={SUBSCRIPTION_PATH} className="font-semibold text-warning-strong underline">
+          Ver fatura
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 /** Sidebar on the gradient; up to 800 px it is a drawer opened from the top bar. */
 const SEARCH_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 
@@ -62,6 +93,7 @@ function Sidebar({ id, open, onClose, onSearch }: { id: string; open: boolean; o
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const keys = useMyPermissions().data ?? [];
   const professional = useCurrentUser().data?.user.kind === 'professional';
+  const trial = useSubscriptionStatus().data?.trial;
 
   return (
     <nav
@@ -120,6 +152,7 @@ function Sidebar({ id, open, onClose, onSearch }: { id: string; open: boolean; o
           );
         })}
       </ul>
+      {trial ? <TrialCard daysLeft={trial.days_left} onClose={onClose} /> : null}
     </nav>
   );
 }
@@ -194,6 +227,7 @@ function UserMenu({ name, role }: { name: string; role: string }) {
 /** Shell of the signed-in application (D-050, Layout prototype). */
 export function AppShell() {
   const me = useCurrentUser();
+  const status = useSubscriptionStatus();
   const [drawer, setDrawer] = useState(false);
   const [searching, setSearching] = useState(false);
   const navId = useId();
@@ -208,7 +242,13 @@ export function AppShell() {
     );
   }
 
+  // Also a screen that asks nothing of the business (RN-ASS-062).
+  if (status.data?.status === 'delinquent') {
+    return <Navigate to={DELINQUENT_PATH} replace />;
+  }
+
   const { user } = me.data;
+  const overdue = status.data?.overdue;
 
   return (
     <div className="min-h-screen wide:flex">
@@ -241,6 +281,7 @@ export function AppShell() {
           <span className="text-[15px] font-semibold">{user.clinic.name}</span>
           <UserMenu name={user.name} role={roleLabel(user)} />
         </header>
+        {overdue ? <GraceBanner dueOn={overdue.due_on} regularizeBy={overdue.regularize_by} titular={user.titular} /> : null}
         <main className="flex w-full min-w-0 flex-col gap-5 px-4 py-5 wide:px-8 wide:py-6">
           <Outlet />
         </main>
@@ -249,21 +290,24 @@ export function AppShell() {
   );
 }
 
-/** Tabs of Configurações: only the screens of this phase. */
-export const SETTINGS_TABS = [
+/** Tabs of Configurações. `titular` is a screen only the titular opens (RN-ASS-072). */
+export const SETTINGS_TABS: readonly { label: string; to: string; titular?: true }[] = [
   { label: 'Usuários', to: '/configuracoes/usuarios' },
   { label: 'Procedimentos e preços', to: '/configuracoes/procedimentos' },
   { label: 'Horários da agenda', to: '/configuracoes/horarios' },
   { label: 'Feriados', to: '/configuracoes/feriados' },
   { label: 'Modelos do prontuário', to: '/configuracoes/modelos-prontuario' },
   { label: 'Dados da clínica', to: '/configuracoes/clinica' },
-] as const;
+  { label: 'Assinatura', to: SUBSCRIPTION_PATH, titular: true },
+];
 
 export function SettingsLayout() {
+  const titular = useCurrentUser().data?.user.titular === true;
+
   return (
     <>
       <nav aria-label="Configurações" className="flex gap-1.5 overflow-x-auto rounded-[14px] border border-border bg-surface p-1.5 shadow-soft">
-        {SETTINGS_TABS.map((tab) => (
+        {SETTINGS_TABS.filter((tab) => tab.titular !== true || titular).map((tab) => (
           <Link
             key={tab.to}
             to={tab.to}

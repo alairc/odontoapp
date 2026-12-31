@@ -1,11 +1,15 @@
-import { createApiClient, type ApiPaths, type CurrentUser } from '@odontoapp/api-client';
+import { createApiClient, type ApiPaths, type CurrentUser, type SubscriptionStatus } from '@odontoapp/api-client';
 import type { AppApi } from './api';
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
+/** An account in order, as most screens find it (GET /subscription/status). */
+export const ACTIVE_ACCOUNT: SubscriptionStatus = { status: 'active', trial: null, overdue: null, sees_invoices: false, payment_instructions: null, support_email: null };
+
 /** Answers every fake API gives unless the test overrides them. */
 const defaults: Record<string, Handler> = {
   'GET /sanctum/csrf-cookie': () => new Response(null, { status: 204 }),
+  'GET /subscription/status': () => Response.json({ data: ACTIVE_ACCOUNT }),
 };
 
 /**

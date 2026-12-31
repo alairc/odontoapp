@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuota;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuotas;
 use OdontoApp\Clinics\Application\ClinicData\ClinicDataView;
 use OdontoApp\Clinics\Application\ClinicData\GetClinicData;
 use OdontoApp\Clinics\Application\Logo\ChangeClinicLogo;
@@ -174,7 +175,13 @@ test('D-082: a logo of exactly 2 MB is accepted', function (): void {
 });
 
 test('D-082: the logo is outside the quota of the exams', function (): void {
-    $this->app->instance(ExamStorageQuota::class, new ExamStorageQuota(1));
+    $this->app->instance(ExamStorageQuotas::class, new class implements ExamStorageQuotas
+    {
+        public function current(): ExamStorageQuota
+        {
+            return new ExamStorageQuota(1);
+        }
+    });
     ($this->as)($this->maria);
 
     ($this->send)(LogoInput::upload())->assertOk();

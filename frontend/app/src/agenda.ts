@@ -297,3 +297,10 @@ export function useWaitlist() {
     },
   });
 }
+
+/** The message "Lembrar pelo WhatsApp" opens with (RN-AGE-031, D-093): never the procedure, the note or any health data. */
+export function reminderText({ patientName, clinicName, professionalName, date, start }: { patientName: string; clinicName: string; professionalName: string; date: string; start: string }): string {
+  const first = patientName.trim().split(/\s+/)[0] ?? patientName;
+
+  return `Olá, ${first}. Aqui é da equipe ${clinicName}. Lembramos da sua consulta em ${shortDate(date)}, às ${start}, com ${professionalName}. Podemos confirmar?`;
+}

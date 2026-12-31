@@ -38,7 +38,7 @@ Módulo: `Scheduling`. Sigla: `RN-AGE`.
 
 | ID | Regra | Status |
 |---|---|---|
-| RN-AGE-010 | Não pode haver dois registros ativos sobrepostos na agenda do mesmo profissional. "Ativo" = qualquer status exceto Cancelado e Faltou. A verificação é feita no servidor, de forma segura contra concorrência. | Corrigida (legado: só o navegador evitava) |
+| RN-AGE-010 | Não pode haver dois registros ativos sobrepostos na agenda do mesmo profissional. "Ativo" = qualquer status exceto Cancelado e Faltou. A verificação é feita no servidor, de forma segura contra concorrência. Exceção: registro passado vindo do legado (RN-MIG-032). | Corrigida (legado: só o navegador evitava) |
 | RN-AGE-011 | Agendamento do tipo **atendimento** exige paciente ativo da clínica. | Mantida |
 | RN-AGE-012 | **Compromisso** não tem paciente; exige descrição (até 300 caracteres). Pode se repetir diariamente até uma data final, gerando um registro por dia; se algum dia tiver conflito, nada é criado e os conflitos são listados. Dias sem atendimento do profissional são pulados e não contam como conflito; num dia de atendimento, horário fora do expediente é conflito. | Mantida + Corrigida (tudo ou nada) + D-063 |
 | RN-AGE-013 | **Remarcar** aplica as mesmas verificações de conflito, bloqueio e expediente; não é possível remarcar agendamento Cancelado ou Faltou. | Corrigida |
@@ -71,7 +71,7 @@ Máquina de estados do agendamento:
 | ID | Regra | Status |
 |---|---|---|
 | RN-AGE-030 | Os status são: Agendado, Confirmado, Cancelado, Faltou e **Atendido**. As transições permitidas são as da tabela acima. | Corrigida (legado: livre; não tinha Atendido — usava "Confirmado" como atendido nos relatórios) (D-020) |
-| RN-AGE-031 | "Lembrete" deixa de ser status: vira uma marca no agendamento ("Lembrete feito"), que a recepção marca e desmarca à mão em agendamentos Agendado ou Confirmado, sem mudar o status. A marca guarda quem e quando. Na v1 não há envio automático (WhatsApp, SMS, e-mail) nem confirmação pelo paciente: ficam no roadmap e, quando vierem, preenchem a mesma marca. Na migração, agendamentos com status Lembrete viram Agendado com a marca. | Corrigida (D-048) |
+| RN-AGE-031 | "Lembrete" deixa de ser status: vira uma marca no agendamento ("Lembrete feito"), que a recepção marca e desmarca à mão em agendamentos Agendado ou Confirmado, sem mudar o status. A marca guarda quem e quando. Na v1 não há envio automático (WhatsApp, SMS, e-mail) nem confirmação pelo paciente: ficam no roadmap e, quando vierem, preenchem a mesma marca. O painel do agendamento tem o botão **"Lembrar pelo WhatsApp"**, que abre a conversa com o texto pronto (primeiro nome, clínica, dia, hora e profissional, sem dado de saúde). Aparece para quem tem `schedule.manage`, em atendimento futuro Agendado ou Confirmado de paciente com celular. Não marca "Lembrete feito" sozinho: o sistema não sabe se a mensagem foi enviada. Na migração, agendamentos com status Lembrete viram Agendado com a marca. | Corrigida (D-048)+ Ajustada (D-093) |
 | RN-AGE-032 | Cancelar e marcar falta liberam o horário. | Nova (consequência de RN-AGE-010) |
 | RN-AGE-033 | Marcar Faltou ou Atendido só é possível a partir do horário de início do agendamento. | Nova |
 | RN-AGE-034 | Toda mudança de status registra quem e quando, e publica evento (`AppointmentConfirmed`, `AppointmentCancelled`, `AppointmentMissed`, `AppointmentAttended`). | Nova |

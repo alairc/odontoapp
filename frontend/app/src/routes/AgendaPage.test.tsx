@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { bodyOf, fakeApi, JULIANA, MARIA, meResponse, problem } from '../fakeApi';
 import { appointmentOf, CARLOS_LATER, day, ELISA_CANCELLED, MARIA_AGENDA, MARIANA_NOW, NOW, RAFAEL_AGENDA, TODAY, week } from './agendaFixtures';
+import { MARIANA_RECORD } from './patientFixtures';
 
 type Handlers = Parameters<typeof fakeApi>[0];
 
@@ -243,6 +244,69 @@ describe('RN-AGE-030: the details of an appointment', () => {
 
     await vi.waitFor(() => expect(requestsTo(fake.requests, 'PUT', `/appointments/${CARLOS_LATER.id}/reminder`)).toHaveLength(1));
     expect(await bodyOf(requestsTo(fake.requests, 'PUT', `/appointments/${CARLOS_LATER.id}/reminder`)[0])).toEqual({ version: 1, done: true });
+  });
+
+  describe('RN-AGE-031: the button "Lembrar pelo WhatsApp"', () => {
+    const CARLOS_RECORD = { ...MARIANA_RECORD, patient_id: CARLOS_LATER.patient_id ?? '', name: 'Carlos Eduardo Nunes', mobile: '11987654321' as string | null };
+    const patientPath = `/patients/${CARLOS_LATER.patient_id}`;
+    const openPanel = async ({ item = CARLOS_LATER, appointment = details(), record = CARLOS_RECORD, keys = AGENDA_KEYS }: { item?: typeof CARLOS_LATER; appointment?: Appointment; record?: typeof CARLOS_RECORD; keys?: string[] } = {}) => {
+      const fake = renderAgenda({
+        keys,
+        handlers: {
+          [`GET /appointments/${item.id}`]: () => Response.json({ data: appointment }),
+          [`GET /patients/${item.patient_id}`]: () => Response.json({ data: record }),
+        },
+      });
+      const grid = await screen.findByRole('group', { name: 'Agenda de Dra. Maria Teles' });
+      await userEvent.click(within(grid).getAllByRole('button', { name: new RegExp(`^${item.patient_name}, Qua`) })[0]!);
+      await screen.findByRole('textbox', { name: 'Observação' });
+
+      return fake;
+    };
+    const button = () => screen.queryByRole('link', { name: 'Lembrar pelo WhatsApp' });
+
+    it.each(['scheduled', 'confirmed'] as const)('RN-AGE-031: opens the conversation with the text ready, without marking the reminder (%s)', async (status) => {
+      const fake = await openPanel({ appointment: details({ status, note: 'Canal do dente 26' }) });
+
+      const link = await screen.findByRole('link', { name: 'Lembrar pelo WhatsApp' });
+      const url = new URL(link.getAttribute('href') ?? '');
+      expect(url.origin + url.pathname).toBe('https://wa.me/5511987654321');
+      expect(url.searchParams.get('text')).toBe('Olá, Carlos. Aqui é da equipe Clínica Sorriso Vivo. Lembramos da sua consulta em 09/12/2026, às 13:00, com Dra. Maria Teles. Podemos confirmar?');
+      expect(link).toHaveAttribute('target', '_blank');
+      await userEvent.click(link);
+      expect(screen.getByRole('switch', { name: 'Lembrete feito' })).toHaveAttribute('aria-checked', 'false');
+      expect(requestsTo(fake.requests, 'PUT', `/appointments/${CARLOS_LATER.id}/reminder`)).toHaveLength(0);
+    });
+
+    it('RN-AGE-031: a patient without a mobile has no button', async () => {
+      const fake = await openPanel({ record: { ...CARLOS_RECORD, mobile: null } });
+
+      await vi.waitFor(() => expect(requestsTo(fake.requests, 'GET', patientPath)).toHaveLength(1));
+      await screen.findByRole('switch', { name: 'Lembrete feito' });
+      expect(button()).not.toBeInTheDocument();
+    });
+
+    it('RN-AGE-031: an appointment already started has no button', async () => {
+      const fake = await openPanel({ item: MARIANA_NOW, appointment: appointmentOf(MARIANA_NOW, TODAY) });
+
+      expect(screen.getByRole('switch', { name: 'Lembrete feito' })).toBeInTheDocument();
+      expect(button()).not.toBeInTheDocument();
+      expect(requestsTo(fake.requests, 'GET', `/patients/${MARIANA_NOW.patient_id}`)).toHaveLength(0);
+    });
+
+    it('RN-AGE-031: a cancelled appointment has no button', async () => {
+      const fake = await openPanel({ appointment: details({ status: 'cancelled' }) });
+
+      expect(button()).not.toBeInTheDocument();
+      expect(requestsTo(fake.requests, 'GET', patientPath)).toHaveLength(0);
+    });
+
+    it('RN-AGE-031: without schedule.manage there is no button', async () => {
+      const fake = await openPanel({ keys: [] });
+
+      expect(button()).not.toBeInTheDocument();
+      expect(requestsTo(fake.requests, 'GET', patientPath)).toHaveLength(0);
+    });
   });
 
   it('RN-AGE-015: the note is saved on request, empty clears it', async () => {

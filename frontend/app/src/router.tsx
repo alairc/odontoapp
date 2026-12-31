@@ -30,7 +30,9 @@ import { PLAN_PATH } from './plans';
 import { PatientsPage } from './routes/PatientsPage';
 import { EDIT_PATIENT_PATH, NEW_PATIENT_PATH, PATIENT_PATH, PATIENTS_PATH } from './patients';
 import { RecoverPasswordPage, ResetPasswordPage, RESET_PASSWORD_PATH } from './routes/RecoverPasswordPage';
-import { LOGIN_PATH, RECOVER_PASSWORD_PATH, SUSPENDED_PATH, type LoginSearch } from './session';
+import { DelinquentAccountPage } from './routes/DelinquentAccountPage';
+import { SubscriptionPage, SUBSCRIPTION_CHILD_PATH } from './routes/SubscriptionPage';
+import { DELINQUENT_PATH, LOGIN_PATH, RECOVER_PASSWORD_PATH, SUSPENDED_PATH, type LoginSearch } from './session';
 
 /** Typed routes in code (TanStack Router, ADR-0006 §4). */
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
@@ -47,6 +49,9 @@ const anamnesisLinkRoute = createRoute({ getParentRoute: () => rootRoute, path: 
 const recoverRoute = createRoute({ getParentRoute: () => rootRoute, path: RECOVER_PASSWORD_PATH, component: RecoverPasswordPage });
 const resetRoute = createRoute({ getParentRoute: () => rootRoute, path: RESET_PASSWORD_PATH, component: ResetPasswordPage });
 const suspendedRoute = createRoute({ getParentRoute: () => rootRoute, path: SUSPENDED_PATH, component: SuspendedAccountPage });
+
+/* Signed in, but outside the shell: nothing else of the application answers (RN-ASS-062). */
+const delinquentRoute = createRoute({ getParentRoute: () => rootRoute, path: DELINQUENT_PATH, component: DelinquentAccountPage });
 
 /* Signed-in application: the shell asks GET /me, and a 401 leads to the login. */
 const appRoute = createRoute({ getParentRoute: () => rootRoute, id: 'app', component: AppShell });
@@ -113,6 +118,7 @@ const workingHoursRoute = createRoute({ getParentRoute: () => settingsRoute, pat
 const holidaysRoute = createRoute({ getParentRoute: () => settingsRoute, path: HOLIDAYS_PATH, component: HolidaysPage });
 const proceduresRoute = createRoute({ getParentRoute: () => settingsRoute, path: PROCEDURES_PATH, component: ProceduresPage });
 const noteTemplatesRoute = createRoute({ getParentRoute: () => settingsRoute, path: NOTE_TEMPLATES_PATH, component: NoteTemplatesPage });
+const subscriptionRoute = createRoute({ getParentRoute: () => settingsRoute, path: SUBSCRIPTION_CHILD_PATH, component: SubscriptionPage });
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
@@ -121,7 +127,8 @@ const routeTree = rootRoute.addChildren([
   recoverRoute,
   resetRoute,
   suspendedRoute,
-  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, dashboardRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, planRoute, plansRoute, reportsRoute, overdueReportRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, proceduresRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute])]),
+  delinquentRoute,
+  appRoute.addChildren([homeRoute, myAccountRoute, agendaRoute, dashboardRoute, patientsRoute, newPatientRoute, patientRoute, editPatientRoute, planRoute, plansRoute, reportsRoute, overdueReportRoute, settingsRoute.addChildren([usersRoute, userPermissionsRoute, proceduresRoute, workingHoursRoute, holidaysRoute, noteTemplatesRoute, clinicRoute, subscriptionRoute])]),
 ]);
 
 export function createAppRouter(history?: RouterHistory) {

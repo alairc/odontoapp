@@ -9,7 +9,7 @@ use OdontoApp\ClinicalRecords\Domain\Exams\ExamFile;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamFileRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamFileType;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamRequestRepository;
-use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuota;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuotas;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageUsage;
 use OdontoApp\ClinicalRecords\Domain\ValueObject\FileName;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
@@ -46,7 +46,7 @@ final readonly class UploadExamFile
         private ExamRequestRepository $requests,
         private ExamFileRepository $files,
         private ExamStorageUsage $usage,
-        private ExamStorageQuota $quota,
+        private ExamStorageQuotas $quotas,
         private FileStorage $storage,
         private TransactionManager $transactions,
         private TenantContext $tenant,
@@ -72,7 +72,8 @@ final readonly class UploadExamFile
         }
 
         $type = $this->typeOf($contents, $sizeBytes);
-        $this->quota->assertFits($this->usage->usedBytes(), $sizeBytes);
+        $quota = $this->quotas->current();
+        $quota->assertFits($this->usage->usedBytes(), $sizeBytes);
 
         $file = ExamFile::upload(Uuid::generate($this->clock), $this->tenant->clinicId(), $request->id(), $request->patientId(), $type, new FileName($clientName ?? ''), $sizeBytes, $actor->userId, $this->clock->now());
 
@@ -80,8 +81,8 @@ final readonly class UploadExamFile
         $this->storage->put($file->storageKey(), $contents, $type->mediaType());
 
         try {
-            return $this->transactions->transactional(function () use ($actor, $file): array {
-                $this->usage->reserve($this->quota, $file->sizeBytes());
+            return $this->transactions->transactional(function () use ($actor, $file, $quota): array {
+                $this->usage->reserve($quota, $file->sizeBytes());
 
                 $request = $this->desk->getForUpdate($file->requestId());
                 $request->attachResult();

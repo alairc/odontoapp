@@ -14,6 +14,7 @@ use OdontoApp\Catalog\Contracts\Permissions as CatalogPermissions;
 use OdontoApp\ClinicalRecords\Contracts\Permissions as ClinicalRecordsPermissions;
 use OdontoApp\IdentityAccess\Application\Authorization\PermissionAuthorizer;
 use OdontoApp\IdentityAccess\Application\Authorization\RequestGrants;
+use OdontoApp\IdentityAccess\Application\Captcha\CaptchaGate;
 use OdontoApp\IdentityAccess\Application\Port\AccountStatusReader;
 use OdontoApp\IdentityAccess\Application\Port\CaptchaChallenges;
 use OdontoApp\IdentityAccess\Application\Port\CredentialDirectory;
@@ -25,6 +26,7 @@ use OdontoApp\IdentityAccess\Application\Port\PasswordHasher;
 use OdontoApp\IdentityAccess\Application\Port\PasswordResetLocator;
 use OdontoApp\IdentityAccess\Application\Port\PasswordResetMailer;
 use OdontoApp\IdentityAccess\Application\Port\PermissionStore;
+use OdontoApp\IdentityAccess\Application\Port\SeatCounter;
 use OdontoApp\IdentityAccess\Application\Port\SessionAuthenticator;
 use OdontoApp\IdentityAccess\Application\Port\TitularChangeMailer;
 use OdontoApp\IdentityAccess\Application\Port\TitularRoster;
@@ -35,12 +37,16 @@ use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionCatalog;
 use OdontoApp\IdentityAccess\Contracts\Authorization\PermissionDefinition;
 use OdontoApp\IdentityAccess\Contracts\Authorization\ResourceRules;
 use OdontoApp\IdentityAccess\Contracts\Members\ClinicProfessionals;
+use OdontoApp\IdentityAccess\Contracts\Members\ClinicSeats;
 use OdontoApp\IdentityAccess\Contracts\Permissions;
+use OdontoApp\IdentityAccess\Contracts\Signup\HumanCheck;
+use OdontoApp\IdentityAccess\Contracts\Signup\LoginEmails;
 use OdontoApp\IdentityAccess\Domain\InvitationRepository;
 use OdontoApp\IdentityAccess\Domain\PasswordResetRepository;
 use OdontoApp\IdentityAccess\Domain\UserRepository;
-use OdontoApp\IdentityAccess\Infrastructure\Account\AlwaysActiveAccountStatus;
+use OdontoApp\IdentityAccess\Infrastructure\Account\SubscriptionAccountStatus;
 use OdontoApp\IdentityAccess\Infrastructure\Accounts\PostgresAccountMembers;
+use OdontoApp\IdentityAccess\Infrastructure\Accounts\RegisteredLoginEmails;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\AuthorizationScope;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\IdentityUserProvider;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelPasswordHasher;
@@ -48,7 +54,7 @@ use OdontoApp\IdentityAccess\Infrastructure\Auth\LaravelSessionAuthenticator;
 use OdontoApp\IdentityAccess\Infrastructure\Auth\SessionCurrentActor;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailInvitationMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Mail\MailPasswordResetMailer;
-use OdontoApp\IdentityAccess\Infrastructure\Mail\MailTitularChangeMailer;
+use OdontoApp\IdentityAccess\Infrastructure\Mail\NoticeTitularChangeMailer;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresClinicProfessionals;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresCredentialDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresInvitationLocator;
@@ -57,6 +63,7 @@ use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresMemberDirectory;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPasswordResetLocator;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPasswordResetRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresPermissionStore;
+use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresSeats;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresTitularRoster;
 use OdontoApp\IdentityAccess\Infrastructure\Persistence\PostgresUserRepository;
 use OdontoApp\IdentityAccess\Infrastructure\Security\CacheLoginThrottle;
@@ -67,6 +74,7 @@ use OdontoApp\Receivables\Contracts\Permissions as ReceivablesPermissions;
 use OdontoApp\Reporting\Contracts\Permissions as ReportingPermissions;
 use OdontoApp\Scheduling\Contracts\Permissions as SchedulingPermissions;
 use OdontoApp\Shared\Domain\Time\Clock;
+use OdontoApp\Shared\Infrastructure\Mail\PlainTextMail;
 use OdontoApp\TreatmentPlans\Contracts\Permissions as TreatmentPlansPermissions;
 
 /**
@@ -83,13 +91,16 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         InvitationLocator::class => PostgresInvitationLocator::class,
         PasswordHasher::class => LaravelPasswordHasher::class,
         LoginThrottle::class => CacheLoginThrottle::class,
-        AccountStatusReader::class => AlwaysActiveAccountStatus::class,
+        AccountStatusReader::class => SubscriptionAccountStatus::class,
         PermissionStore::class => PostgresPermissionStore::class,
         TitularRoster::class => PostgresTitularRoster::class,
         MemberDirectory::class => PostgresMemberDirectory::class,
         PasswordResetRepository::class => PostgresPasswordResetRepository::class,
         PasswordResetLocator::class => PostgresPasswordResetLocator::class,
         ClinicProfessionals::class => PostgresClinicProfessionals::class,
+        ClinicSeats::class => PostgresSeats::class,
+        SeatCounter::class => PostgresSeats::class,
+        LoginEmails::class => RegisteredLoginEmails::class,
     ];
 
     /** @var array<class-string, class-string> */
@@ -99,7 +110,8 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         Authorizer::class => PermissionAuthorizer::class,
         // The use cases behind it take the operator of each request.
         AccountMembers::class => PostgresAccountMembers::class,
-        TitularChangeMailer::class => MailTitularChangeMailer::class,
+        HumanCheck::class => CaptchaGate::class,
+        TitularChangeMailer::class => NoticeTitularChangeMailer::class,
     ];
 
     public function register(): void
@@ -133,12 +145,12 @@ final class IdentityAccessServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(PasswordResetMailer::class, static fn (Application $app): MailPasswordResetMailer => new MailPasswordResetMailer(
-            $app->make('mailer'),
+            $app->make(PlainTextMail::class),
             (string) $app->make('config')->get('app.url'),
         ));
 
         $this->app->bind(InvitationMailer::class, static fn (Application $app): MailInvitationMailer => new MailInvitationMailer(
-            $app->make('mailer'),
+            $app->make(PlainTextMail::class),
             (string) $app->make('config')->get('app.url'),
         ));
     }

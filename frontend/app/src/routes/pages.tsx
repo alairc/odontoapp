@@ -23,10 +23,14 @@ function PublicPage({ title, children }: { title: string; children: ReactNode })
   );
 }
 
+/** The account was suspended by the backoffice (RN-BKO-023); the session is over. */
 export function SuspendedAccountPage() {
   return (
     <PublicPage title="Conta suspensa">
-      <p className="m-0">O acesso da clínica está suspenso por pendência de pagamento.</p>
+      <p className="m-0 mb-4">O acesso da clínica está suspenso e nenhum dado foi apagado. Fale com o suporte do OdontoApp.</p>
+      <Link to="/entrar" className="font-medium text-primary underline">
+        Voltar ao login
+      </Link>
     </PublicPage>
   );
 }

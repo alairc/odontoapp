@@ -6,6 +6,7 @@ export default defineConfig({
     projects: [
       'packages/*',
       'app',
+      'site',
       {
         test: {
           name: 'tooling',

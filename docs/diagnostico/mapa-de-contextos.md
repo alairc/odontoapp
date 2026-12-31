@@ -15,9 +15,10 @@ Proposta de **bounded contexts** para o novo sistema, derivada das tabelas, tela
 | `TreatmentPlans` | `treatment` | Plano de tratamento / orçamento e seus itens | PRD-006 |
 | `Receivables` | `receivables` | Parcelas, pagamentos, inadimplência | PRD-006 |
 | `Reporting` | `reporting` | Painel e relatórios, alimentados por projeções (read models) a partir de eventos | PRD-007 |
-| `Notifications` | `notifications` | E-mails (e futuramente WhatsApp/SMS): reset de senha, link de anamnese, lembretes | Futuro |
+| `Notifications` | `notifications` | Avisos por e-mail da plataforma, com registro e novas tentativas (PRD-010, ADR-0012). E-mail com link secreto sai pelo módulo dono | Fase 9 |
 | `Subscriptions` | `subscriptions` | Planos de assinatura, cadastro pelo site, aprovação no backoffice, assinatura da clínica, limites, suspensão | PRD-009 (**novo**, não existe no legado) |
 | `Backoffice` | `backoffice` | Operadores do backoffice, 2FA, auditoria imutável do backoffice (ADR-0001, ADR-0016) | PRD-008 |
+| `Migration` | `migration` | Importa os dados do legado, uma clínica por vez; temporário, sai depois da última (ADR-0009) | PRD-011 |
 
 > **Por que separar `TreatmentPlans` de `Receivables`?** No legado, plano e parcelas são editados juntos e as parcelas são apagadas e recriadas a cada edição do plano, o que apaga o histórico de pagamentos (ver [problemas conhecidos](problemas-conhecidos.md)). Separar força a regra: o plano define *o que* será feito e *quanto custa*; o financeiro controla *o que foi cobrado e pago*. A ligação é pelo evento `TreatmentPlanApproved` (V1) e por referência de ID.
 

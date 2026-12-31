@@ -17,6 +17,7 @@ use OdontoApp\ClinicalRecords\Application\Anamnesis\Port\AnamnesisLinkMailer;
 use OdontoApp\ClinicalRecords\Application\Documents\Port\DocumentSheets;
 use OdontoApp\ClinicalRecords\Application\Exams\SeedDefaultExamGroups;
 use OdontoApp\ClinicalRecords\Application\Templates\SeedDefaultNoteTemplates;
+use OdontoApp\ClinicalRecords\Contracts\ExamStorage;
 use OdontoApp\ClinicalRecords\Contracts\PatientAlerts;
 use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisLinkRepository;
 use OdontoApp\ClinicalRecords\Domain\Anamnesis\AnamnesisRepository;
@@ -25,12 +26,14 @@ use OdontoApp\ClinicalRecords\Domain\ClinicalNoteRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamFileRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamGroupRepository;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamRequestRepository;
-use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuota;
+use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageQuotas;
 use OdontoApp\ClinicalRecords\Domain\Exams\ExamStorageUsage;
 use OdontoApp\ClinicalRecords\Domain\Prescriptions\PrescriptionRepository;
 use OdontoApp\ClinicalRecords\Domain\Prescriptions\PrescriptionTemplateRepository;
 use OdontoApp\ClinicalRecords\Domain\Templates\NoteTemplateRepository;
 use OdontoApp\ClinicalRecords\Infrastructure\Documents\BladeDocumentSheets;
+use OdontoApp\ClinicalRecords\Infrastructure\Exams\ClinicExamStorage;
+use OdontoApp\ClinicalRecords\Infrastructure\Exams\PlanExamStorageQuotas;
 use OdontoApp\ClinicalRecords\Infrastructure\Mail\MailAnamnesisLinkMailer;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkLocator;
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresAnamnesisLinkRepository;
@@ -46,6 +49,7 @@ use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresPrescriptionRep
 use OdontoApp\ClinicalRecords\Infrastructure\Persistence\PostgresPrescriptionTemplateRepository;
 use OdontoApp\Clinics\Contracts\Events\V1\ClinicRegistered;
 use OdontoApp\Shared\Infrastructure\Messaging\EventSubscriptions;
+use OdontoApp\Subscriptions\Contracts\Limits\ClinicLimits;
 
 /** Wiring of the ClinicalRecords module (ADR-0001 §8). */
 final class ClinicalRecordsServiceProvider extends ServiceProvider
@@ -78,7 +82,9 @@ final class ClinicalRecordsServiceProvider extends ServiceProvider
             (int) $app->make('config')->get('clinical.anamnesis_link_hours'),
             (string) $app->make('config')->get('app.url'),
         ));
-        $this->app->singleton(ExamStorageQuota::class, static fn (Application $app): ExamStorageQuota => new ExamStorageQuota(
+        $this->app->singleton(ExamStorage::class, ClinicExamStorage::class);
+        $this->app->singleton(ExamStorageQuotas::class, static fn (Application $app): PlanExamStorageQuotas => new PlanExamStorageQuotas(
+            $app->make(ClinicLimits::class),
             (int) $app->make('config')->get('clinical.exam_storage_bytes'),
         ));
     }

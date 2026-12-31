@@ -6,11 +6,13 @@ use OdontoApp\Catalog\Infrastructure\CatalogServiceProvider;
 use OdontoApp\ClinicalRecords\Infrastructure\ClinicalRecordsServiceProvider;
 use OdontoApp\Clinics\Infrastructure\ClinicsServiceProvider;
 use OdontoApp\IdentityAccess\Infrastructure\IdentityAccessServiceProvider;
+use OdontoApp\Notifications\Infrastructure\NotificationsServiceProvider;
 use OdontoApp\Patients\Infrastructure\PatientsServiceProvider;
 use OdontoApp\Receivables\Infrastructure\ReceivablesServiceProvider;
 use OdontoApp\Reporting\Infrastructure\ReportingServiceProvider;
 use OdontoApp\Scheduling\Infrastructure\SchedulingServiceProvider;
 use OdontoApp\Shared\Infrastructure\SharedServiceProvider;
+use OdontoApp\Subscriptions\Infrastructure\SubscriptionsServiceProvider;
 use OdontoApp\TreatmentPlans\Infrastructure\TreatmentPlansServiceProvider;
 
 /*
@@ -42,6 +44,8 @@ return [
 
     // Business modules (bounded contexts), in build order.
     'modules' => [
+        // Records and sends the e-mails without secrets of the other modules (ADR-0012).
+        'Notifications' => ['schema' => 'notifications', 'provider' => NotificationsServiceProvider::class],
         'Clinics' => ['schema' => 'clinics', 'provider' => ClinicsServiceProvider::class],
         'IdentityAccess' => ['schema' => 'identity', 'provider' => IdentityAccessServiceProvider::class],
         'Patients' => ['schema' => 'patients', 'provider' => PatientsServiceProvider::class],
@@ -52,6 +56,8 @@ return [
         'Receivables' => ['schema' => 'receivables', 'provider' => ReceivablesServiceProvider::class],
         // Reads the other modules by contract, without projections (ADR-0018).
         'Reporting' => ['schema' => 'reporting', 'provider' => ReportingServiceProvider::class],
+        // Plans of the platform and the subscription of each account (ADR-0013).
+        'Subscriptions' => ['schema' => 'subscriptions', 'provider' => SubscriptionsServiceProvider::class],
         // Operators and audit of the backoffice, on the odonto_backoffice role (ADR-0016).
         'Backoffice' => ['schema' => 'backoffice', 'provider' => BackofficeServiceProvider::class],
     ],

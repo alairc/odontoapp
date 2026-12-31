@@ -43,7 +43,7 @@ Todo erro da API sai em `application/problem+json` ([RFC 9457](https://www.rfc-e
 
 - `title`: nome do status em pt-BR. `detail`: a mensagem para o usuário.
 - `violations` vem sempre, vazio quando o erro não é de campo.
-- `reasons` vem sempre, vazio quando não há motivo a detalhar. Cada motivo tem `code`, `message` e campos próprios do motivo, em `snake_case`. Hoje há um só: `MISSING_PERMISSION`, com `missing_permission` (a chave que falta). O front usa a chave para explicar a recusa (RN-IAM-020).
+- `reasons` vem sempre, vazio quando não há motivo a detalhar. Cada motivo tem `code`, `message` e campos próprios do motivo, em `snake_case`. Exemplos: `MISSING_PERMISSION`, com `missing_permission` (a chave que falta), e `ACCOUNT_STATUS`, com `status` (a situação da conta). O front usa a chave para explicar a recusa (RN-IAM-020).
 
 ```json
 {
@@ -112,7 +112,7 @@ Os campos de endereço vêm aninhados em `violations[].field`: `fiscal_address.c
 |---|---|---|---|
 | `NAME_TOO_SHORT` | `BusinessRule` | O nome precisa ter pelo menos 5 caracteres. | RN-PAC-001 (`PatientName`) |
 | `PATIENT_CPF_DUPLICATED` | `BusinessRule` | Este CPF já é do paciente {nome}. | RN-PAC-003: o CPF já é de outro paciente da clínica; a mensagem diz quem. Vem como violação do campo `cpf` |
-| `MOBILE_INVALID` | `BusinessRule` | Informe um celular com DDD e 9 dígitos. | RN-PAC-004: telefone fixo no campo do celular |
+| `MOBILE_INVALID` | `BusinessRule` | Informe um celular com DDD e 9 dígitos. | RN-PAC-004: telefone fixo no campo do celular. API pública: campo `titular.mobile` do cadastro (RN-ASS-020) |
 | `PRICE_TABLE_INVALID` | `BusinessRule` | Escolha uma tabela de convênio da clínica. | RN-PAC-008: `price_table_id` malformado, inexistente ou de outra clínica |
 | `PRICE_TABLE_INACTIVE` | `BusinessRule` | Esta tabela de preço está inativa. Escolha uma tabela ativa. | RN-PAC-008, RN-CAT-014: tabela inativa que o paciente ainda não tinha, campo `price_table_id` |
 | `BIRTH_DATE_INVALID` | `BusinessRule` | Data de nascimento inválida. | RN-PAC-006: não é uma data `AAAA-MM-DD` (`BirthDate`) |
@@ -242,7 +242,8 @@ Os campos do endereço e do responsável vêm aninhados em `violations[].field`:
 | `EXAM_FILE_TOO_LARGE` | `BusinessRule` | O arquivo pode ter no máximo 50 MB. | RN-PRO-031 (violação em `file`). Acima de 51 MB o PHP recusa antes: `VALIDATION_FAILED` genérico (T-210) |
 | `EXAM_FILE_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie JPEG, PNG, HEIC, PDF ou DICOM. | Conteúdo de outro tipo, qualquer que seja o nome (RN-PRO-031, violação em `file`) |
 | `EXAM_FILE_LINK_INVALID` | `NotAllowed` | O link do arquivo expirou ou não é válido. Abra o arquivo de novo. | Download com assinatura alterada, de outro arquivo ou vencida (RN-PRO-030, CA-PRO-003) |
-| `PLAN_LIMIT_REACHED` | `BusinessRule` | O armazenamento de exames da clínica chegou ao limite de [N] GB. Fale com o titular da conta. | Envio que passaria a cota de exames da clínica (RN-PRO-034, RN-ASS-009, D-082). `reasons[0]` traz `limit = exam_storage` e `limit_bytes` |
+| `PLAN_LIMIT_REACHED` | `BusinessRule` | O armazenamento de exames da clínica chegou ao limite de [N] GB. Para enviar mais arquivos, o titular da conta pode pedir a troca de plano. | Envio que passaria a cota de exames da clínica (RN-PRO-034, RN-ASS-009, D-082). `reasons[0]` traz `limit = exam_storage` e `limit_bytes` |
+| `PLAN_LIMIT_REACHED` | `BusinessRule` | O plano da clínica permite [N] dentistas e [N] usuários, e não há vaga. Para abrir vaga, remova um usuário ou cancele um convite. O titular da conta também pode pedir a troca de plano. | Convidar, reenviar convite vencido, reativar ou mudar para Profissional sem vaga no plano (RN-ASS-007, RN-ASS-008). A mensagem cita só o limite cheio; `reasons[]` traz um item por limite, com `limit` (`professionals` ou `users`), `max` e `used` |
 | `TEMPLATE_PHRASES_LIMIT` | `BusinessRule` | Uma categoria pode ter no máximo 200 frases. | RN-PRO-003, T-196 |
 | `ANAMNESIS_NOT_FOUND` | `NotFound` | Anamnese não encontrada. | Versão que não existe, de outra clínica ou de paciente removido |
 | `ANAMNESIS_QUESTIONNAIRE_NOT_FOUND` | `NotFound` | Questionário de anamnese não encontrado. | Versão do questionário que não existe (RN-PRO-010) |
@@ -473,9 +474,10 @@ PDF do plano e recibo (TP-5, D-088). O PDF do orçamento recebe as condições p
 | `USER_NOT_FOUND` | `NotFound` | Usuário não encontrado. | Usuário inexistente ou de outra conta (RN-IAM-001) |
 | `CLINIC_NOT_FOUND` | `NotFound` | Clínica não encontrada. | O mesmo código de Clinics: convite do titular para clínica inexistente |
 | `INVALID_CREDENTIALS` | `BusinessRule` | E-mail ou senha incorretos. | Login. A mesma resposta para e-mail desconhecido e senha errada (RN-IAM-017) |
-| `CAPTCHA_REQUIRED` | `BusinessRule` | Confirme que você não é um robô para continuar. | Login após 3 falhas em 15 min sem o desafio (D-032). Violação no campo `captcha` |
+| `CAPTCHA_REQUIRED` | `BusinessRule` | Confirme que você não é um robô para continuar. | Login após 3 falhas em 15 min sem o desafio (D-032), ou cadastro pelo site sem ele (RN-ASS-023). Violação no campo `captcha` |
 | `CAPTCHA_INVALID` | `BusinessRule` | O desafio de segurança expirou ou não foi resolvido. Tente de novo. | Desafio adulterado, vencido, não resolvido ou já usado (D-032). Violação no campo `captcha` |
-| `ACCOUNT_NOT_ACTIVE` | `NotAllowed` | Esta conta está {situação}. Fale com o suporte do OdontoApp. | Login com a senha certa em conta pendente, recusada, suspensa ou encerrada (RN-IAM-005, D-033) |
+| `ACCOUNT_NOT_ACTIVE` | `NotAllowed` | Esta conta está {situação}. Fale com o suporte do OdontoApp. | Login com a senha certa em conta pendente, recusada, suspensa ou encerrada, e qualquer requisição de conta suspensa, que encerra a sessão (RN-IAM-005, RN-BKO-023, D-033). `reasons[0]` é `ACCOUNT_STATUS`, com `status` |
+| `ACCOUNT_DELINQUENT` | `PaymentRequired` | O acesso desta conta está bloqueado por pendência financeira. Procure o titular da conta. | Conta inadimplente, em toda rota com login fora da lista aberta (RN-ASS-062, T-375). O front leva à tela de inadimplência |
 | `FORBIDDEN` | `NotAllowed` | Você não tem permissão para esta ação. | Falta a permissão que o caso de uso exige (RN-IAM-020, ADR-0015). `reasons[0]` é `MISSING_PERMISSION` com a chave em `missing_permission` |
 | `PERMISSION_UNKNOWN` | `BusinessRule` | Permissão desconhecida. | Chave fora do catálogo ao alterar permissões (RN-IAM-028). Violação no campo `permissions.N` |
 | `PERMISSION_CHANGE_NOT_ALLOWED` | `NotAllowed` | Ninguém altera as próprias permissões. / As permissões do titular não podem ser alteradas: ele tem todas, sempre. | As próprias permissões ou as do titular (RN-IAM-023, CA-IAM-005) |
@@ -523,6 +525,68 @@ Estes códigos aparecem nas telas do backoffice e nos comandos de operador, não
 Nas telas de contas também aparecem códigos dos módulos: `VALIDATION_FAILED` com as violações de cada campo, `CLINIC_DOCUMENT_IN_USE`, `CLINIC_NOT_FOUND`, `EMAIL_IN_USE`, `TITULAR_ALREADY_EXISTS`, `USER_NOT_FOUND` e `VERSION_CONFLICT`. A troca de contratante e a troca de titular pedem o código do autenticador e respondem `STEP_UP_REQUIRED` sem ele.
 
 Pelo HTTP, o host do backoffice responde **404** a IP fora da lista e a rota que não é do painel (RN-BKO-002). Não há corpo `problem+json`: o host parece não existir.
+
+### Subscriptions (PRD-009, ADR-0013)
+
+Quase todos aparecem só nas telas do backoffice. Os que a API devolve dizem isso na origem.
+
+| `code` | Tipo | Mensagem | Origem |
+|---|---|---|---|
+| `PLAN_PRICE_REQUIRED` | `BusinessRule` | Informe o preço. | Campo `price` do plano em branco (RN-ASS-002) |
+| `PLAN_PRICE_INVALID` | `BusinessRule` | Informe o preço em reais, por exemplo 199,90. | Campo `price`: texto que não é preço, ou valor negativo (RN-ASS-002) |
+| `PLAN_FREE_ON_SITE` | `BusinessRule` | Plano com preço zero não pode aparecer no site. | Campo `price`: preço zero em plano visível no site (RN-ASS-002) |
+| `PLAN_PERIOD_INVALID` | `BusinessRule` | Escolha mensal ou anual. | Campo `billing_period` (RN-ASS-002) |
+| `PLAN_LIMIT_INVALID` | `BusinessRule` | Informe um número inteiro de 1 a 999.999, ou deixe em branco para ilimitado. | Campos `max_professionals`, `max_users` e `max_exam_storage_gb` (RN-ASS-004) |
+| `SUBSCRIPTION_PLAN_NOT_FOUND` | `NotFound` | Plano não encontrado. | Plano inexistente (RN-ASS-001) |
+| `SUBSCRIPTION_PLAN_UNCHANGED` | `Conflict` | Este plano já está ativo. / Este plano já está desativado. | Ativar ou desativar de novo (RN-ASS-006) |
+| `SUBSCRIPTION_PLAN_REQUIRED` | `BusinessRule` | Escolha o plano. | Campo `plan_id`: conta nova ou "Definir plano" sem escolher (RN-ASS-025). API: pedido de troca sem plano (RN-ASS-070) |
+| `SUBSCRIPTION_PLAN_UNAVAILABLE` | `BusinessRule` | Este plano está desativado. Escolha outro. / Este plano não está disponível. Escolha outro. | Plano desativado ou desconhecido (RN-ASS-006, CA-ASS-009). API: pedido de troca para plano fora do site (RN-ASS-070) |
+| `SUBSCRIPTION_ALREADY_EXISTS` | `Conflict` | Esta conta já tem um plano. | "Definir plano" em conta que já tem um (RN-ASS-025) |
+| `SUBSCRIPTION_NOT_FOUND` | `NotFound` | Esta conta ainda não tem plano. | Prorrogar o teste de conta sem plano (RN-ASS-043). API: pedir troca sem ter plano (RN-ASS-070) |
+| `SUBSCRIPTION_TITULAR_ONLY` | `NotAllowed` | Só o titular da conta vê a assinatura. / Só o titular da conta pede a troca de plano. | `GET /subscription`, `/subscription/usage` e `/subscription/plan-changes` por quem não é o titular, com qualquer permissão (RN-ASS-012, RN-ASS-072) |
+| `TRIAL_END_INVALID` | `BusinessRule` | Informe a nova data de fim do teste. | Campo `trial_ends_on` em branco ou com data que não existe (RN-ASS-043) |
+| `TRIAL_END_NOT_LATER` | `BusinessRule` | A nova data precisa ser depois de dd/mm/aaaa. | Campo `trial_ends_on` igual ou anterior ao fim atual (RN-ASS-043) |
+| `TRIAL_ENDED` | `Conflict` | O período de teste desta conta já terminou. | Prorrogar depois do último dia, no fuso da clínica (RN-ASS-043) |
+| `INVOICE_NOT_FOUND` | `NotFound` | Fatura não encontrada. | Fatura inexistente ou de outra conta (RN-BKO-029) |
+| `INVOICE_NOT_OPEN` | `Conflict` | Só uma fatura em aberto recebe pagamento. (ou desconto, ou é cancelada) | Fatura já paga ou cancelada (RN-ASS-053, RN-ASS-054) |
+| `INVOICE_NOT_PAID` | `Conflict` | Esta fatura não tem pagamento para estornar. | Estorno sem pagamento (RN-ASS-054) |
+| `INVOICE_CANCELLED` | `Conflict` | Esta fatura foi cancelada: não recebe nota fiscal. | Nota em fatura cancelada (RN-ASS-057) |
+| `PAYMENT_DATE_INVALID` | `BusinessRule` | Informe a data do pagamento. | Campo `paid_on` (RN-ASS-053) |
+| `PAYMENT_DATE_IN_FUTURE` | `BusinessRule` | A data do pagamento não pode ser futura. | Campo `paid_on`, no fuso da clínica (RN-ASS-053) |
+| `PAYMENT_METHOD_REQUIRED` | `BusinessRule` | Escolha a forma de pagamento. | Campo `method` (RN-ASS-053) |
+| `PAYMENT_AMOUNT_INVALID` | `BusinessRule` | Informe o valor recebido em reais, por exemplo 199,90. | Campo `amount` em branco, zero ou ilegível (RN-ASS-053) |
+| `PAYMENT_AMOUNT_MISMATCH` | `BusinessRule` | O valor recebido precisa ser igual ao da fatura. Se o combinado foi menor, conceda antes o desconto. | Campo `amount` (RN-ASS-053) |
+| `DISCOUNT_INVALID` | `BusinessRule` | Informe o desconto em reais, por exemplo 50,00. | Campo `discount` (RN-ASS-054) |
+| `DISCOUNT_TOO_HIGH` | `BusinessRule` | O desconto precisa ser menor que o preço. Para isentar, cancele a fatura. | Campo `discount` (RN-ASS-054) |
+| `FISCAL_NOTE_DATE_INVALID` | `BusinessRule` | Informe a data da nota. | Campo `issued_on` (RN-ASS-057) |
+| `FISCAL_NOTE_DATE_IN_FUTURE` | `BusinessRule` | A data da nota não pode ser futura. | Campo `issued_on` (RN-ASS-057) |
+| `FISCAL_FILE_TOO_LARGE` | `BusinessRule` | O arquivo pode ter no máximo 5 MB. | Campos `pdf` e `xml` (RN-ASS-057) |
+| `FISCAL_FILE_TYPE_NOT_ALLOWED` | `BusinessRule` | Envie um arquivo PDF. / Envie um arquivo XML. | Campos `pdf` e `xml`, pelo conteúdo (RN-ASS-057) |
+| `FISCAL_NOTE_NOT_FOUND` | `NotFound` | Nota fiscal não encontrada. | API: fatura de outra conta, sem nota ou sem o arquivo pedido (RN-ASS-057) |
+| `FISCAL_NOTE_LINK_INVALID` | `NotAllowed` | O link da nota expirou ou não é válido. Baixe a nota de novo. | API: link de download vencido ou alterado (RN-ASS-057) |
+| `PAYMENT_INSTRUCTIONS_REQUIRED` | `BusinessRule` | Escreva as instruções de pagamento. | Campo `instructions` (RN-ASS-052) |
+| `PAYMENT_INSTRUCTIONS_TOO_LONG` | `BusinessRule` | Use no máximo 2.000 caracteres. | Campo `instructions` (RN-ASS-052) |
+| `SUBSCRIPTION_ALREADY_CURRENT` | `Conflict` | Esta conta já está na versão atual do plano. | Passar de versão de novo (RN-ASS-005) |
+| `ACCOUNTS_REQUIRED` | `BusinessRule` | Escolha ao menos uma conta. | Campo `accounts` em "Passar contas para a versão atual" (RN-ASS-005) |
+| `ACCOUNT_ALREADY_SUSPENDED` | `Conflict` | Esta conta já está suspensa. | Suspender de novo (RN-BKO-023) |
+| `ACCOUNT_NOT_SUSPENDED` | `Conflict` | Esta conta não está suspensa. | Reativar conta que não está suspensa (RN-BKO-023) |
+| `PLAN_CHANGE_SAME_PLAN` | `BusinessRule` | Este já é o plano da conta. Escolha outro. | API: campo `plan_id` do pedido de troca (RN-ASS-070) |
+| `PLAN_CHANGE_NOT_FOUND` | `NotFound` | Pedido de troca de plano não encontrado. | Confirmar ou recusar pedido inexistente ou de outra conta (RN-ASS-070) |
+| `PLAN_CHANGE_NOT_OPEN` | `Conflict` | Este pedido já foi decidido ou trocado por outro. Recarregue a página. | Confirmar ou recusar de novo (RN-ASS-070) |
+| `COMPANY_NAME_REQUIRED` | `BusinessRule` | Informe a razão social. | API pública: campo `legal_name` do cadastro (CA-ASS-011) |
+| `TRADE_NAME_REQUIRED` | `BusinessRule` | Informe o nome fantasia. | API pública: campo `trade_name` (CA-ASS-011) |
+| `MUNICIPAL_REGISTRATION_REQUIRED` | `BusinessRule` | Informe a inscrição municipal. | API pública: campo `municipal_registration`, só pessoa jurídica (CA-ASS-011, CA-ASS-015) |
+| `PHONE_REQUIRED` | `BusinessRule` | Informe o telefone comercial. | API pública: campo `commercial_phone` (CA-ASS-011) |
+| `FISCAL_ADDRESS_REQUIRED` | `BusinessRule` | Informe o endereço fiscal. | API pública: campo `fiscal_address` todo em branco (RN-ASS-026) |
+| `BUSINESS_ADDRESS_REQUIRED` | `BusinessRule` | Informe o endereço comercial. | API pública: campo `commercial_address` todo em branco (CA-ASS-011) |
+| `TERMS_NOT_ACCEPTED` | `BusinessRule` | Aceite os Termos de Uso para continuar. / Aceite a Política de Privacidade para continuar. | API pública: campos `terms_version` e `privacy_version` em branco (RN-ASS-020) |
+| `TERMS_OUTDATED` | `BusinessRule` | Os Termos de Uso mudaram. / A Política de Privacidade mudou. Recarregue a página, leia e aceite de novo. | API pública: versão aceita diferente da que está em vigor (RN-ASS-020) |
+| `SIGNUP_NOT_POSSIBLE` | `Conflict` | Não foi possível concluir o cadastro. Fale com o suporte do OdontoApp. | API pública: CPF, CNPJ ou e-mail já usado, sem dizer qual (RN-ASS-022, CA-ASS-016) |
+| `SIGNUP_LINK_INVALID` | `BusinessRule` | Este link não vale mais: ele já foi usado ou foi trocado por um mais recente. | API pública: link do e-mail errado, usado ou trocado (RN-ASS-021) |
+| `SIGNUP_LINK_EXPIRED` | `BusinessRule` | Este link venceu. Peça outro para confirmar o seu e-mail. | API pública: link com mais de 24 h (RN-ASS-021) |
+| `SIGNUP_NOT_FOUND` | `NotFound` | Cadastro não encontrado. | API pública: reenviar o link de pedido inexistente, já confirmado ou com mais de 7 dias (RN-ASS-021). Backoffice: pedido inexistente ou já decidido (RN-ASS-030) |
+| `SIGNUP_ALREADY_DECIDED` | `Conflict` | Este cadastro já foi decidido. | Decidir de novo o mesmo pedido (RN-ASS-031, RN-ASS-032) |
+| `SIGNUP_EXPIRED` | `Conflict` | Este cadastro expirou: passou de 30 dias sem decisão. A clínica precisa se cadastrar de novo. | Aprovar ou recusar pedido vencido (RN-ASS-033) |
 
 ### Borda HTTP
 

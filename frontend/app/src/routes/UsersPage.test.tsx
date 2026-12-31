@@ -184,6 +184,34 @@ describe('RN-IAM-036: users screen', () => {
     expect(sent(requests, 'DELETE', `/users/invitations/${id}`)).toHaveLength(1);
   });
 
+  it('RN-NOT-006: says when the invitation was made but its e-mail did not go out, on inviting and on resending', async () => {
+    const id = INVITATION.invitation_id;
+    let emailed = false;
+    renderUsers({
+      'POST /users/invitations': () => Response.json({ data: { invitation_id: 'x', emailed: false } }, { status: 201 }),
+      [`POST /users/invitations/${id}/resend`]: () => Response.json({ data: { invitation_id: 'novo', emailed } }, { status: 201 }),
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Convidar usuário' }));
+    const dialog = screen.getByRole('dialog', { name: 'Convidar usuário' });
+    await userEvent.type(within(dialog).getByLabelText('Nome'), 'Ana Vieira');
+    await userEvent.type(within(dialog).getByLabelText('E-mail'), 'ana.vieira@exemplo.com');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar convite' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Convite criado, mas o e-mail para ana.vieira@exemplo.com não saiu. Use "Reenviar convite" na lista.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Convite enviado para/)).not.toBeInTheDocument();
+
+    const resend = screen.getByRole('button', { name: 'Reenviar convite de paulo.santos@exemplo.com' });
+    await userEvent.click(resend);
+    expect(await screen.findByText(/o e-mail para paulo\.santos@exemplo\.com não saiu/)).toBeInTheDocument();
+
+    emailed = true;
+    await userEvent.click(resend);
+    expect(await screen.findByText(/^Convite reenviado para paulo\.santos@exemplo\.com/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('RN-IAM-010: invites a collaborator, then a professional with colour and CRO', async () => {
     const { requests } = renderUsers({ 'POST /users/invitations': () => Response.json({ data: { invitation_id: 'x' } }, { status: 201 }) });
 
@@ -239,6 +267,18 @@ describe('RN-IAM-036: users screen', () => {
     expect(await within(dialog).findByText('Este e-mail já tem acesso ao OdontoApp. Use outro e-mail.')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('E-mail')).toHaveAccessibleDescription('Este e-mail já tem acesso ao OdontoApp. Use outro e-mail.');
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('RN-ASS-008: an invitation above the limit of the plan says so, and the dialog stays open', async () => {
+    const full = 'O plano da clínica permite 5 usuários, e não há vaga. Para abrir vaga, remova um usuário ou cancele um convite. O titular da conta também pode pedir a troca de plano.';
+    renderUsers({ 'POST /users/invitations': () => problem(422, 'PLAN_LIMIT_REACHED', full) });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Convidar usuário' }));
+    const dialog = screen.getByRole('dialog', { name: 'Convidar usuário' });
+    await userEvent.type(within(dialog).getByLabelText('E-mail'), 'rafael.couto@exemplo.com');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar convite' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(full);
   });
 
   it('RN-IAM-036: a refused action shows the reason of the server', async () => {

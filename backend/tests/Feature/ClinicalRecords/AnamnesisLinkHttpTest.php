@@ -25,6 +25,7 @@ use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Email;
 use Tests\Support\IdentityAccess\IdentityInput;
 use Tests\Support\Isolation\CrossTenantProbe;
+use Tests\Support\Mail\BrokenMailServer;
 use Tests\Support\Scheduling\AppointmentInput;
 use Tests\Support\Tenancy\InTenant;
 
@@ -84,6 +85,7 @@ test('RN-PRO-016: anyone with clinical.write issues a link of 72 hours; only the
         'issued_at' => '2026-12-20T09:00:00-03:00',
         'expires_at' => '2026-12-23T09:00:00-03:00',
         'emailed_to' => null,
+        'email_failed' => false,
     ])->and($token)->toMatch('/^[A-Za-z0-9_-]{43}$/');
 
     $row = InTenant::run($this->clinic, static fn () => DB::table('clinical.anamnesis_links')->sole());
@@ -233,6 +235,15 @@ test('RN-PRO-018: the link goes by e-mail to the patient\'s address, with the fi
 
     ($this->issue)(['send_email' => false])->assertCreated()->assertJsonPath('data.emailed_to', null);
     expect(($this->mails)())->toHaveCount(1);
+});
+
+test('RN-NOT-006: when the e-mail of the link does not go out, the link works and the answer says so', function (): void {
+    InTenant::run($this->clinic, fn () => DB::table('patients.patients')->where('patient_id', $this->mariana->value)->update(['email' => 'mariana.lopes@paciente.example']));
+    BrokenMailServer::install();
+
+    ($this->issue)(['send_email' => true])->assertCreated()->assertJsonPath('data.emailed_to', null)->assertJsonPath('data.email_failed', true);
+
+    expect(InTenant::run($this->clinic, static fn () => DB::table('clinical.anamnesis_links')->count()))->toBe(1);
 });
 
 test('RN-PRO-016: the page of the link takes at most 30 requests a minute from one IP', function (): void {

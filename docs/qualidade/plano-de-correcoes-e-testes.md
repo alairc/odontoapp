@@ -44,7 +44,7 @@ As regras de negócio (o grosso das correções) ficam em **Unit**, rápidas e s
 | | | `RN-PRO-016: token de anamnese é aleatório, de uso único e expira em 72 h` | Unit |
 | S-06 exclusão por GET | API REST com `DELETE` | `S-06: nenhuma rota GET altera estado` (varredura das rotas) | Feature |
 | S-07 auto-registro aberto | RN-IAM-010, RN-IAM-005, RN-ASS-024 | `RN-IAM-010: não existe registro público de usuário avulso` · `convite expirado ou usado é recusado` | Feature / Unit |
-| | | `RN-ASS-024: conta criada pelo site não permite login até a aprovação no backoffice` | Feature |
+| | | `RN-ASS-024: cadastro do site não cria usuário até a aprovação no backoffice, e o login responde INVALID_CREDENTIALS` | Feature |
 | | | `RN-ASS-022: cadastro com CPF/CNPJ de conta existente é recusado com mensagem genérica` | Feature |
 
 ### 2.4 Regras novas de assinatura que exigem teste desde a fundação
@@ -59,6 +59,7 @@ Não corrigem falhas do legado, mas bloqueiam o acesso de clientes, então entra
 | RN-ASS-062/063 | `RN-ASS-062: conta inadimplente responde 402 em todo endpoint de negócio` (gerado da lista de rotas) · `RN-ASS-063: só titular e reports.financial veem as faturas` | Feature |
 | RN-ASS-064 | `RN-ASS-064: link de anamnese funciona com a conta inadimplente` | Feature |
 | RN-ASS-065 | `RN-ASS-065: pagamento registrado libera o acesso na requisição seguinte` | Feature |
+| RN-ASS-050/054 (D-094) | `RN-ASS-050: conta bloqueada não gera fatura` · `RN-ASS-050: ciclo do dia 31 volta ao dia 31` · `RN-ASS-054: estorno depois da carência bloqueia a conta` | Unit + Feature |
 | RN-ASS-007/008/009 | `RN-ASS-007..009: limites de dentistas, usuários e armazenamento` (dataset) | Unit |
 | S-08 permissões não aplicadas | RN-IAM-020 a RN-IAM-026 | `RN-IAM-020: <ação> sem <permissão> responde 403` (dataset com todas as permissões do catálogo: o usuário de teste tem tudo menos a permissão da linha) | Feature |
 | | | `RN-IAM-021: usuário novo recebe todas as permissões; permissão nova é concedida a todos` | Unit |
@@ -71,7 +72,7 @@ Não corrigem falhas do legado, mas bloqueiam o acesso de clientes, então entra
 | S-10 dados sensíveis em e-mail de erro | Sentry com remoção de dados sensíveis | `S-10: o contexto enviado ao Sentry não contém campos do prontuário nem do corpo da requisição` | Unit |
 | Backoffice | RN-BKO-001 a 010 | `RN-BKO-002: IP fora da lista responde 404` · `RN-BKO-003: lista vazia bloqueia tudo` · `RN-BKO-004: X-Forwarded-For de proxy não confiável é ignorado` · `RN-BKO-001: sessão da aplicação não vale no backoffice` · `RN-BKO-006: bloqueio após 5 tentativas` · `RN-BKO-008: não existe rota para criar operador nem redefinir 2FA` · `RN-BKO-009: sem código TOTP válido não há acesso` · `RN-BKO-013: código TOTP reutilizado é recusado` · `RN-BKO-012: código de recuperação é de uso único` · `RN-BKO-016: ação sensível pede novo código após 15 min` | Feature |
 | | | `RN-BKO-027: backoffice só usa Contracts de consultas agregadas` · `RN-BKO-028: backoffice não cria sessão de usuário da clínica nem lê dados de pacientes ou do prontuário` | Architecture |
-| | RN-BKO-024, 031 a 035 | `RN-BKO-024: encerrar exige motivo, nome digitado e novo código 2FA` · `RN-BKO-031: encerramento gera exportação completa com os arquivos originais dos exames` · `RN-BKO-032: link de download expira em 90 dias e exige código enviado por e-mail` · `RN-BKO-033: dados de conta encerrada não aparecem em nenhuma rota da aplicação nem do backoffice` · `RN-BKO-034: anonimização roda ao fim do prazo legal e não antes` · `RN-BKO-035: não existe rota para extrair dados de conta encerrada` | Feature |
+| | RN-BKO-024, 031 a 038, RN-ASS-067 | `RN-BKO-024: encerrar exige motivo, nome digitado e novo código 2FA` · `RN-BKO-031: encerramento gera exportação completa com os arquivos originais dos exames` · `RN-BKO-032: link de download expira em 90 dias e exige código enviado por e-mail` · `RN-BKO-033: dados de conta encerrada não aparecem em nenhuma rota da aplicação nem do backoffice` · `RN-BKO-033: arquivo que não confere impede apagar do banco` · `RN-BKO-034: eliminação roda ao fim do prazo de cada paciente e não antes` · `RN-BKO-035: não existe rota para extrair dados de conta encerrada` · `RN-BKO-036: sem pedido do titular, encerra só 30 dias depois do aviso` · `RN-BKO-037: desfaz até o 7º dia` · `RN-BKO-038: documento e e-mails liberados depois dos 7 dias` · `RN-ASS-067: conta encerrada não gera fatura` | Feature |
 
 ### 2.2 Perda ou corrupção de dados
 

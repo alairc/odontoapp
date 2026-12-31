@@ -19,7 +19,7 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 
 | ID | Regra | Status |
 |---|---|---|
-| RN-PRO-001 | Evolução tem data do atendimento (não futura), texto obrigatório e autor (o usuário logado). Só usuário do tipo profissional, com `clinical.write`, registra evolução; o adendo segue a RN-PRO-007. | Mantida + Corrigida (texto obrigatório; data não futura; só profissional, D-073) |
+| RN-PRO-001 | Evolução tem data do atendimento (não futura), texto obrigatório e autor (o usuário logado). Só usuário do tipo profissional, com `clinical.write`, registra evolução; o adendo segue a RN-PRO-007. Exceção: evolução vinda do legado (RN-MIG-050). | Mantida + Corrigida (texto obrigatório; data não futura; só profissional, D-073) |
 | RN-PRO-002 | Texto de até 5.000 caracteres. Vale também para o adendo. | Corrigida (500 era pouco; textos montados com modelos estouravam) (D-045) |
 | RN-PRO-003 | Modelos de evolução (categoria → frases) são da clínica, editáveis por quem tem `catalog.manage`, e podem ser combinados com texto livre. Conta nova já começa com o conjunto padrão de modelos do legado, editável como qualquer outro (D-080). | Mantida + Nova (CRUD; no legado só via banco) |
 | RN-PRO-004 | Evolução pode ser corrigida **só pelo autor** e **só até 24 h** após o registro; cada correção gera nova versão, e as anteriores continuam consultáveis, com data e motivo da correção. A janela de 24 h é contada pelo `Clock` a partir do registro, não da data do atendimento. | Corrigida (D-022) |
@@ -47,10 +47,10 @@ Cobre: evoluções, anamnese (inclusive preenchida pelo paciente), solicitação
 | RN-PRO-012 | Cada preenchimento é uma **nova versão** da anamnese, com data, origem (clínica ou paciente) e quem preencheu; a ficha mostra a mais recente e o histórico. | Corrigida (legado sobrescrevia) |
 | RN-PRO-013 | A anamnese não é criada ao abrir a ficha; o paciente simplesmente aparece como "sem anamnese". | Corrigida |
 | RN-PRO-014 | A anamnese preenchida pelo paciente vale na hora: vira a versão atual e gera os alertas (RN-PRO-011). Ela fica marcada como "não revisada" até um profissional com `clinical.write` confirmar; a revisão registra quem e quando, e não muda as respostas. | Nova (D-045) |
-| RN-PRO-015 | Cada versão da anamnese guarda o **aceite** do paciente (declaração de que as informações são verdadeiras), com data, hora e origem. Pelo link, o próprio paciente marca o aceite, obrigatório para enviar. Na clínica, quem preenche registra que o paciente declarou. Sem assinatura desenhada na v1. | Nova (D-045) |
+| RN-PRO-015 | Cada versão da anamnese guarda o **aceite** do paciente (declaração de que as informações são verdadeiras), com data, hora e origem. Pelo link, o próprio paciente marca o aceite, obrigatório para enviar. Na clínica, quem preenche registra que o paciente declarou. Sem assinatura desenhada na v1. Exceção: anamnese vinda do legado, sem aceite (RN-MIG-052). | Nova (D-045) |
 | RN-PRO-016 | **Link de anamnese online**: token opaco, aleatório, de **uso único**, ligado a paciente e clínica, válido por 72 horas (configuração do sistema, sem tela para a clínica na v1), que pode ser revogado. O link mostra só o primeiro nome do paciente. A página do link é uma rota pública do app, com limite de tentativas. | Corrigida (legado: JWT de 1 h com segredo fixo, reutilizável) (D-077) |
 | RN-PRO-017 | Ao enviar pelo link, a resposta é salva como nova versão (RN-PRO-012) e o link expira. Link expirado ou usado mostra "Este link expirou" sem revelar dados. | Corrigida (legado não salvava) |
-| RN-PRO-018 | O link pode ser enviado por e-mail ou copiado para WhatsApp. | Nova (legado: só abria em nova aba) |
+| RN-PRO-018 | O link pode ser enviado por e-mail ou copiado para WhatsApp. Se o e-mail não sair, o link vale e a tela pede para copiar ou abrir no WhatsApp (RN-NOT-006). | Nova (legado: só abria em nova aba) |
 
 ## 3. Exames
 

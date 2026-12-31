@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OdontoApp\IdentityAccess\Application\Port;
 
 use DateTimeImmutable;
+use OdontoApp\IdentityAccess\Contracts\Accounts\TitularWelcome;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use SensitiveParameter;
 
@@ -19,5 +20,12 @@ final readonly class InvitationLetter
         public bool $titular,
         #[SensitiveParameter] public string $token,
         public DateTimeImmutable $expiresAt,
+        public ?TitularWelcome $welcome = null,
     ) {}
+
+    /** The same link in the welcome of an approved sign-up (RN-ASS-031). */
+    public function asWelcome(TitularWelcome $welcome): self
+    {
+        return new self($this->invitationId, $this->email, $this->name, $this->clinicName, $this->titular, $this->token, $this->expiresAt, $welcome);
+    }
 }

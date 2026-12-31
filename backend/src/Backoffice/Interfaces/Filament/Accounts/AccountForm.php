@@ -118,6 +118,14 @@ final class AccountForm
         return [
             TextInput::make('name')->label('Nome')->markAsRequired(),
             TextInput::make('email')->label('E-mail')->type('email')->markAsRequired(),
+            ...self::titularProfileFields(),
+        ];
+    }
+
+    /** @return list<TextInput|Select> what the site does not ask about the titular */
+    public static function titularProfileFields(): array
+    {
+        return [
             Select::make('kind')->label('Tipo')->options(self::KINDS)->markAsRequired()->live(),
             Select::make('agenda_color')->label('Cor da agenda')->options(self::AGENDA_COLORS)
                 ->visible(static fn (Get $get): bool => $get('kind') === 'professional'),

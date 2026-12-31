@@ -26,9 +26,12 @@ interface AccountMembers
     /**
      * Invites the titular; a pending invitation of the titular stops working.
      *
+     * @param  TitularWelcome|null  $welcome  an approved sign-up: the e-mail is the welcome of RN-ASS-031, with the same link
+     * @return bool false when the e-mail did not go out: the invitation is valid, and inviting again sends another (RN-NOT-006)
+     *
      * @throws DomainException OPERATOR_REQUIRED, VALIDATION_FAILED, CLINIC_NOT_FOUND, TITULAR_ALREADY_EXISTS or EMAIL_IN_USE
      */
-    public function inviteTitular(Uuid $clinicId, TitularData $titular): void;
+    public function inviteTitular(Uuid $clinicId, TitularData $titular, ?TitularWelcome $welcome = null): bool;
 
     /**
      * Makes another user of the account its titular (RN-BKO-025, RN-IAM-014).

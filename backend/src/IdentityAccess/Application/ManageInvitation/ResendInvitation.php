@@ -6,6 +6,8 @@ namespace OdontoApp\IdentityAccess\Application\ManageInvitation;
 
 use OdontoApp\Clinics\Contracts\ClinicDirectory;
 use OdontoApp\IdentityAccess\Application\Invitation\InvitationIssuer;
+use OdontoApp\IdentityAccess\Application\Invitation\SentInvitation;
+use OdontoApp\IdentityAccess\Application\Plan\SeatGuard;
 use OdontoApp\IdentityAccess\Application\Port\InvitationLetter;
 use OdontoApp\IdentityAccess\Application\Port\InvitationMailer;
 use OdontoApp\IdentityAccess\Contracts\Authorization\Actor;
@@ -23,7 +25,8 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
 /**
  * Sends a pending or expired invitation again (RN-IAM-010): the old link stops
  * working and a new one, valid for 72 h, goes to the same person with the same
- * data. Needs users.create, like inviting.
+ * data. Needs users.create, like inviting. A pending invitation keeps its seat
+ * of the plan; an expired one had lost it and needs another (RN-ASS-008).
  */
 #[RequiresPermission(Permissions::USERS_CREATE)]
 final readonly class ResendInvitation
@@ -33,6 +36,7 @@ final readonly class ResendInvitation
         private ClinicDirectory $clinics,
         private InvitationRepository $invitations,
         private InvitationIssuer $issuer,
+        private SeatGuard $seats,
         private InvitationMailer $mailer,
         private TenantContext $tenant,
         private TransactionManager $transactions,
@@ -40,11 +44,9 @@ final readonly class ResendInvitation
     ) {}
 
     /**
-     * @return Uuid the new invitation's ID
-     *
-     * @throws DomainException FORBIDDEN, INVITATION_NOT_FOUND, INVITATION_ALREADY_USED, EMAIL_IN_USE or VERSION_CONFLICT
+     * @throws DomainException FORBIDDEN, INVITATION_NOT_FOUND, INVITATION_ALREADY_USED, PLAN_LIMIT_REACHED, EMAIL_IN_USE or VERSION_CONFLICT
      */
-    public function handle(Actor $actor, Uuid $invitationId): Uuid
+    public function handle(Actor $actor, Uuid $invitationId): SentInvitation
     {
         $this->authorizer->check($actor, Permissions::of(Permissions::USERS_CREATE));
 
@@ -56,12 +58,14 @@ final readonly class ResendInvitation
             $old->revoke($this->clock->now());
             $this->invitations->save($old);
 
+            if ($old->expiresAt() <= $this->clock->now()) {
+                $this->seats->assertRoomForMember($old->profile()->kind);
+            }
+
             return $this->issuer->issue($clinic->clinicId, $clinic->tradeName, $old->email(), $old->profile(), false, $actor->userId);
         });
 
-        $this->mailer->send($letter);
-
-        return $letter->invitationId;
+        return new SentInvitation($letter->invitationId, $this->mailer->send($letter));
     }
 
     /**

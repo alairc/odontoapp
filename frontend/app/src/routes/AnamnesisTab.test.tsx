@@ -236,6 +236,27 @@ describe('RN-PRO-016: the patient link on the tab', () => {
     expect(await bodyOf(requestsTo(fake.requests, 'POST', `/patients/${ID}/anamnesis-links`)[0])).toEqual({ send_email: true });
   });
 
+  it('RN-NOT-006: when the e-mail does not go out, the link stays on the screen to copy or open in WhatsApp', async () => {
+    let issued = false;
+    renderTab({
+      handlers: {
+        [`GET /patients/${ID}/anamnesis`]: () => Response.json({ data: { ...WITH_ANAMNESIS, link: issued ? { id: ISSUED.id, issued_at: ISSUED.issued_at, expires_at: ISSUED.expires_at, expired: false } : null } }),
+        [`POST /patients/${ID}/anamnesis-links`]: () => {
+          issued = true;
+
+          return Response.json({ data: { ...ISSUED, emailed_to: null, email_failed: true } }, { status: 201 });
+        },
+      },
+    });
+    await openTab();
+    await userEvent.click(await screen.findByRole('button', { name: 'Gerar e enviar para mariana.lopes@exemplo.com' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O link foi criado, mas o e-mail não saiu. Copie o link ou abra no WhatsApp.');
+    expect(screen.getByRole('button', { name: 'Copiar link' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir no WhatsApp' })).toBeInTheDocument();
+    expect(screen.queryByText(/Link enviado para/)).not.toBeInTheDocument();
+  });
+
   it('RN-PRO-016: without e-mail on the record there is no e-mail button, and the refusal is shown', async () => {
     renderTab({
       record: { ...MARIANA_RECORD, email: null, mobile: null },

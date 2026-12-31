@@ -3,19 +3,246 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="OdontoApp: agenda, prontuário e financeiro para clínicas odontológicas." />
+    <meta name="description" content="OdontoApp: agenda, prontuário e financeiro para clínicas odontológicas. 60 dias grátis, sem cartão." />
     <title>OdontoApp — sistema para clínicas odontológicas</title>
     <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/homeMain.ts"></script>
   </head>
-  <body>
-    <header class="border-b border-border bg-surface">
-      <div class="mx-auto flex h-14 max-w-5xl items-center px-6">
-        <span class="text-lg font-semibold text-primary">OdontoApp</span>
+  <body class="bg-surface">
+    <!-- Prototype SitePlanos (D-050, D-054). Static; only the plans and the support e-mail come from the API. -->
+    <div class="on-dark relative overflow-hidden bg-gradient-dark text-surface">
+      <svg aria-hidden="true" width="900" height="900" viewBox="0 0 900 900" class="pointer-events-none absolute -right-[260px] -top-[220px] text-accent opacity-[.12]" fill="none" stroke="currentColor" stroke-width="2"><circle cx="450" cy="450" r="440" /><circle cx="450" cy="450" r="330" /><circle cx="450" cy="450" r="220" /></svg>
+      <header class="site-wrap relative flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-6">
+        <a href="/" class="flex items-center gap-2.5 text-[21px] font-bold text-surface no-underline"><span class="flex size-[38px] items-center justify-center rounded-[10px] bg-surface text-primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3c-2.2 0-4 1.8-4 4.4 0 2.4.9 3.6 1.6 5.6.8 2.4.9 8 2.9 8 1.7 0 1.6-4.5 3-6.5.4-.6 1-.6 1.4 0 1.4 2 1.3 6.5 3 6.5 2 0 2.1-5.6 2.9-8 .7-2 1.6-3.2 1.6-5.6C21 4.8 19.2 3 17 3c-2 0-3 1.2-5 1.2S9 3 7 3z" /></svg></span>OdontoApp</a>
+        <nav aria-label="Site" class="flex flex-wrap items-center gap-x-7 gap-y-2">
+            <a href="#recursos" class="hidden text-on-dark no-underline hover:text-surface wide:inline">Recursos</a>
+            <a href="#como" class="hidden text-on-dark no-underline hover:text-surface wide:inline">Como funciona</a>
+            <a href="#planos" class="hidden text-on-dark no-underline hover:text-surface wide:inline">Planos</a>
+            <a href="#duvidas" class="hidden text-on-dark no-underline hover:text-surface wide:inline">Dúvidas</a>
+            <a href="/entrar" class="inline-flex min-h-11 items-center font-semibold text-surface no-underline hover:underline">Entrar</a>
+            <a href="#planos" class="site-button hidden h-[42px] text-[15px] wide:inline-flex bg-surface text-primary-strong hover:bg-primary-soft">Testar 60 dias</a>
+        </nav>
+      </header>
+
+      <div class="site-wrap relative flex flex-col gap-14 pb-20 pt-8 wide:flex-row wide:items-center wide:pb-24 wide:pt-12">
+        <div class="flex min-w-0 flex-col items-start gap-6 wide:flex-1">
+          <span class="inline-flex items-center gap-2 rounded-tag bg-accent/15 py-1.5 pl-2 pr-3.5 text-sm font-medium text-[#BFF0E8]"><span class="flex size-[22px] items-center justify-center rounded-full bg-accent text-deep"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg></span>60 dias grátis, sem cartão</span>
+          <h1 class="m-0 max-w-[620px] text-[40px] font-bold leading-[1.05] tracking-[-0.025em] wide:text-[56px]">A clínica inteira em uma tela só</h1>
+          <p class="m-0 max-w-[540px] text-lg leading-relaxed text-on-dark">Agenda por dentista, ficha do paciente com anamnese online, planos de tratamento e parcelas. Para clínicas e para quem atende sozinho.</p>
+          <div class="flex flex-wrap gap-3">
+            <a href="#planos" class="site-button bg-surface text-primary-strong hover:bg-primary-soft">Escolher um plano <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+            <a href="#como" class="site-button text-surface ring-[1.5px] ring-inset ring-white/45 hover:ring-white">Como funciona</a>
+          </div>
+          <span class="text-sm text-on-dark">Cadastro com CNPJ ou CPF · a primeira fatura só vem depois do teste</span>
+        </div>
+
+        <div class="relative min-w-0 wide:flex-[1.25] wide:py-6 wide:pl-6">
+          <div role="img" aria-label="Tela da agenda semanal do OdontoApp com atendimentos de três dias" class="overflow-hidden rounded-[14px] bg-surface text-text shadow-float">
+            <div class="flex items-center gap-1.5 border-b border-border bg-background px-3.5 py-3">
+              <span class="size-2.5 rounded-full bg-[#E5A3A0]"></span><span class="size-2.5 rounded-full bg-[#E8CF8F]"></span><span class="size-2.5 rounded-full bg-[#9FD3AE]"></span>
+              <span class="ml-3 truncate text-xs text-text-muted">Agenda · Dra. Maria Teles · semana de 07/12</span>
+            </div>
+            <div class="flex">
+              <div class="hidden w-[52px] shrink-0 flex-col items-center gap-[18px] bg-primary py-[18px] wide:flex">
+                <span class="size-[22px] rounded-control-sm bg-white/95"></span><span class="h-1 w-[22px] rounded-sm bg-white/55"></span><span class="h-1 w-[22px] rounded-sm bg-white/35"></span><span class="h-1 w-[22px] rounded-sm bg-white/35"></span><span class="h-1 w-[22px] rounded-sm bg-white/35"></span>
+              </div>
+              <div class="grid min-w-0 flex-1 auto-rows-[40px] grid-cols-[44px_repeat(3,minmax(0,1fr))] gap-1.5 p-3.5">
+                  <span class="col-start-2 self-end text-xs font-semibold text-text-muted">Seg 07</span><span class="col-start-3 self-end text-xs font-semibold text-text-muted">Ter 08</span><span class="col-start-4 self-end text-xs font-bold text-primary-strong">Qua 09 · hoje</span>
+                  <span class="col-start-1 row-start-2 text-[11px] text-text-muted">08:00</span>
+                  <span class="col-start-1 row-start-3 text-[11px] text-text-muted">08:30</span>
+                  <span class="col-start-1 row-start-4 text-[11px] text-text-muted">09:00</span>
+                  <span class="col-start-1 row-start-5 text-[11px] text-text-muted">09:30</span>
+                  <span class="col-start-1 row-start-6 text-[11px] text-text-muted">10:00</span>
+                  <span class="col-start-1 row-start-7 text-[11px] text-text-muted">10:30</span>
+                  <span class="overflow-hidden rounded-control-sm border-l-[3px] px-2 py-1 text-[11px] leading-tight col-start-2 row-start-2 row-span-2 bg-[#E4F4EA] text-[#1D6B3A] border-[#2E9455]"><b class="block truncate text-xs font-semibold">Lia Moraes</b>Atendido</span>
+                  <span class="overflow-hidden rounded-control-sm border-l-[3px] px-2 py-1 text-[11px] leading-tight col-start-2 row-start-5 bg-[#E4F4EA] text-[#1D6B3A] border-[#2E9455]"><b class="block truncate text-xs font-semibold">Hugo Alves</b>Atendido</span>
+                  <span class="overflow-hidden rounded-control-sm border-l-[3px] px-2 py-1 text-[11px] leading-tight col-start-3 row-start-3 bg-[#E3F0FB] text-[#0F4C81] border-[#2F7CC0]"><b class="block truncate text-xs font-semibold">Gabi Nunes</b>Confirmado</span>
+                  <span class="overflow-hidden rounded-control-sm border-l-[3px] px-2 py-1 text-[11px] leading-tight col-start-3 row-start-4 row-span-2 bg-[#F0EEF8] text-[#4A3F7A] border-[#8A7CC8]"><b class="block truncate text-xs font-semibold">Laboratório</b>Compromisso</span>
+                  <span class="overflow-hidden rounded-control-sm border-l-[3px] px-2 py-1 text-[11px] leading-tight col-start-4 row-start-2 bg-[#E3F0FB] text-[#0F4C81] border-[#2F7CC0]"><b class="block truncate text-xs font-semibold">Mariana Lopes</b>Confirmado</span>
+                  <span class="overflow-hidden rounded-control-sm border-l-[3px] px-2 py-1 text-[11px] leading-tight col-start-4 row-start-4 bg-[#EEF2F6] text-[#3B4A5A] border-[#7D8FA0]"><b class="block truncate text-xs font-semibold">João Pedro</b>Agendado</span>
+                  <span class="overflow-hidden rounded-control-sm border-l-[3px] px-2 py-1 text-[11px] leading-tight col-start-4 row-start-6 bg-[#EEF2F6] text-[#3B4A5A] border-[#7D8FA0]"><b class="block truncate text-xs font-semibold">Beatriz F.</b>Agendado</span>
+              </div>
+            </div>
+          </div>
+          <div aria-hidden="true" class="absolute -bottom-1.5 -left-3 hidden w-[270px] animate-bob items-center gap-3 rounded-xl bg-surface px-4 py-3.5 text-text shadow-float wide:flex">
+            <span class="flex size-[38px] shrink-0 items-center justify-center rounded-[10px] bg-success-soft text-success-strong"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l1 2h3v15H5V6h3zM9 13l2 2 4-4" /></svg></span>
+            <span class="flex min-w-0 flex-col gap-0.5"><b class="text-sm">Anamnese recebida</b><span class="text-xs text-text-muted">Mariana Lopes respondeu pelo link</span></span>
+          </div>
+          <div aria-hidden="true" class="absolute -right-2 top-0 hidden w-[230px] animate-bob-back flex-col gap-1.5 rounded-xl bg-surface px-4 py-3.5 text-text shadow-float wide:flex">
+            <span class="text-xs text-text-muted">Parcela 2 de 3</span>
+            <span class="flex items-baseline justify-between"><b class="text-xl">R$ 411,52</b><span class="rounded bg-success-soft px-2 py-0.5 text-xs font-semibold text-success-strong">Paga</span></span>
+            <span class="h-1.5 overflow-hidden rounded-sm bg-primary-soft"><span class="block h-full w-2/3 bg-primary"></span></span>
+          </div>
+          <span class="mt-3 block text-right text-xs text-on-dark wide:absolute wide:-bottom-7 wide:right-0 wide:mt-0">Tela ilustrativa, com dados fictícios</span>
+        </div>
       </div>
-    </header>
-    <main class="mx-auto max-w-5xl px-6 py-12">
-      <h1 class="mb-3 text-[28px] font-bold">Sistema para clínicas odontológicas</h1>
-      <p class="text-text-muted">Planos e cadastro em breve.</p>
+    </div>
+
+    <main>
+      <section id="recursos" class="bg-background py-16 wide:py-24">
+        <div class="site-wrap flex flex-col gap-10 wide:gap-12">
+          <div class="flex flex-col gap-4">
+            <h2 class="site-title max-w-[720px]">Do primeiro contato à última parcela</h2>
+            <p class="m-0 max-w-[640px] text-lg leading-relaxed text-text-muted">Tudo o que a recepção e os dentistas usam no dia a dia, sem planilha paralela. Todos os recursos em todos os planos.</p>
+          </div>
+          <div class="grid grid-cols-1 gap-5 wide:grid-cols-3">
+            <article class="flex flex-col gap-3 rounded-card border border-border bg-surface p-7">
+              <span class="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4zM4 9h16M8 3v4M16 3v4" /></svg></span>
+              <h3 class="m-0 text-xl font-semibold leading-tight">Agenda por dentista</h3>
+              <p class="m-0 leading-relaxed text-text-muted">Semana e dia, cores por status e conflito barrado na hora. Repetição para retornos e lembrete pelo WhatsApp.</p>
+            </article>
+            <article class="flex flex-col gap-3 rounded-card border border-border bg-surface p-7">
+              <span class="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l1 2h3v15H5V6h3zM9 13l2 2 4-4" /></svg></span>
+              <h3 class="m-0 text-xl font-semibold leading-tight">Anamnese online</h3>
+              <p class="m-0 leading-relaxed text-text-muted">O paciente responde pelo celular, num link de uso único. Alergias viram alerta na ficha.</p>
+            </article>
+            <article class="flex flex-col gap-3 rounded-card border border-border bg-surface p-7">
+              <span class="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3" /></svg></span>
+              <h3 class="m-0 text-xl font-semibold leading-tight">Prontuário completo</h3>
+              <p class="m-0 leading-relaxed text-text-muted">Evoluções com autor e data, exames, receitas e atestados prontos para imprimir.</p>
+            </article>
+            <article class="flex flex-col gap-3 rounded-card border border-border bg-surface p-7">
+              <span class="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v12H3zM3 11h18M7 15h4" /></svg></span>
+              <h3 class="m-0 text-xl font-semibold leading-tight">Planos e orçamentos</h3>
+              <p class="m-0 leading-relaxed text-text-muted">Orçamento em PDF para o paciente assinar. Aprovado, vira parcelas sem conta de cabeça.</p>
+            </article>
+            <article class="flex flex-col gap-3 rounded-card border border-border bg-surface p-7">
+              <span class="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H8" /></svg></span>
+              <h3 class="m-0 text-xl font-semibold leading-tight">Contas a receber</h3>
+              <p class="m-0 leading-relaxed text-text-muted">Pagamento parcial, estorno com motivo e lista de quem está em atraso.</p>
+            </article>
+            <article class="flex flex-col gap-3 rounded-card border border-border bg-surface p-7">
+              <span class="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M17 11a3 3 0 1 0 0-6M22 21c0-3-1.8-5.4-4.5-6.4" /></svg></span>
+              <h3 class="m-0 text-xl font-semibold leading-tight">Equipe com permissões</h3>
+              <p class="m-0 leading-relaxed text-text-muted">Cada pessoa com o seu login. O titular decide o que cada um pode fazer.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="como" class="py-16 wide:py-24">
+        <div class="site-wrap flex flex-col gap-10 wide:gap-12">
+          <h2 class="site-title">Comece em três passos</h2>
+          <ol class="m-0 grid list-none grid-cols-1 gap-8 p-0 wide:grid-cols-3 wide:gap-6">
+            <li class="flex flex-col gap-3.5">
+              <span class="flex size-12 items-center justify-center rounded-full bg-primary text-xl font-bold text-surface" aria-hidden="true">1</span>
+              <h3 class="m-0 text-xl font-semibold leading-snug">Escolha o plano</h3>
+              <p class="m-0 text-base leading-relaxed text-text-muted">Cadastre a clínica com CNPJ, ou com CPF se você atende sozinho.</p>
+            </li>
+            <li class="flex flex-col gap-3.5">
+              <span class="flex size-12 items-center justify-center rounded-full bg-primary text-xl font-bold text-surface" aria-hidden="true">2</span>
+              <h3 class="m-0 text-xl font-semibold leading-snug">A gente confere</h3>
+              <p class="m-0 text-base leading-relaxed text-text-muted">Nossa equipe revisa os dados e avisa por e-mail quando a conta for aprovada.</p>
+            </li>
+            <li class="flex flex-col gap-3.5">
+              <span class="flex size-12 items-center justify-center rounded-full bg-primary text-xl font-bold text-surface" aria-hidden="true">3</span>
+              <h3 class="m-0 text-xl font-semibold leading-snug">Use 60 dias grátis</h3>
+              <p class="m-0 text-base leading-relaxed text-text-muted">Convide a equipe e comece a agendar. A primeira fatura só vem depois.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="bg-primary-soft py-16 wide:py-[88px]">
+        <div class="site-wrap flex flex-col gap-8 wide:flex-row wide:items-center wide:gap-12">
+          <div class="flex flex-col gap-4 wide:flex-1">
+            <h2 class="site-title text-primary-strong">Os dados dos seus pacientes ficam com a sua clínica</h2>
+            <p class="m-0 text-lg leading-relaxed text-[#2D4654]">Prontuário é sigiloso. O sistema foi feito para que nada saia da conta da clínica, nem para a nossa equipe.</p>
+          </div>
+          <ul class="m-0 flex list-none flex-col gap-4 rounded-card bg-surface p-7 leading-normal wide:flex-1">
+            <li class="flex items-start gap-2.5"><svg class="mt-0.5 shrink-0 text-primary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>Cada clínica vê só os próprios dados.</li>
+            <li class="flex items-start gap-2.5"><svg class="mt-0.5 shrink-0 text-primary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>Nem a nossa equipe acessa prontuários.</li>
+            <li class="flex items-start gap-2.5"><svg class="mt-0.5 shrink-0 text-primary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>O titular define as permissões de cada pessoa da equipe.</li>
+            <li class="flex items-start gap-2.5"><svg class="mt-0.5 shrink-0 text-primary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>Fatura atrasada bloqueia o acesso, mas nenhum dado é apagado.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="planos" class="py-16 wide:py-24">
+        <div class="site-wrap flex flex-col gap-10 wide:gap-12">
+          <div class="flex flex-col items-center gap-4 text-center">
+            <h2 class="site-title">Um plano para cada tamanho de equipe</h2>
+            <p class="m-0 max-w-[640px] text-lg leading-relaxed text-text-muted">Todos têm todos os recursos. Muda só o número de pessoas e o espaço para exames.</p>
+          </div>
+          <div data-plans class="flex flex-wrap justify-center gap-5 empty:hidden"></div>
+          <p data-plans-status role="status" class="m-0 text-center text-text-muted">Carregando os planos…</p>
+          <noscript><p class="m-0 text-center text-text-muted">Ative o JavaScript do navegador para ver os preços e se cadastrar.</p></noscript>
+          <template id="plan-card">
+            <article class="flex w-full max-w-[400px] flex-col gap-5 rounded-[18px] border border-border bg-surface px-7 py-8 shadow-soft wide:min-w-[300px] wide:flex-1">
+              <div class="flex flex-col gap-1.5">
+                <h3 data-plan-name class="m-0 text-xl font-bold"></h3>
+                <p data-plan-description class="m-0 text-sm leading-normal text-text-muted"></p>
+              </div>
+              <p class="m-0 flex flex-wrap items-baseline gap-x-1.5"><span data-plan-price class="text-[36px] font-bold tracking-[-0.02em]"></span> <span data-plan-period class="text-text-muted"></span></p>
+              <ul data-plan-limits class="m-0 flex list-none flex-col gap-3 border-y border-neutral-soft px-0 py-5">
+                <li data-plan-limit class="flex items-start gap-2.5"><svg class="mt-0.5 shrink-0 text-primary" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg><span data-plan-limit-text></span></li>
+              </ul>
+              <a data-plan-link class="site-button mt-auto bg-primary text-surface hover:bg-primary-strong">Começar o teste grátis</a>
+            </article>
+          </template>
+          <p class="m-0 text-center text-sm text-text-muted">60 dias grátis em qualquer plano, contados da aprovação da conta. Um período de teste por CNPJ ou CPF.</p>
+        </div>
+      </section>
+
+      <section id="duvidas" class="bg-background py-16 wide:py-24">
+        <div class="site-wrap flex flex-col gap-8 wide:flex-row wide:gap-12">
+          <div class="flex flex-col gap-4 wide:flex-1">
+            <h2 class="site-title">Dúvidas frequentes</h2>
+            <p data-support hidden class="m-0 text-base leading-relaxed text-text-muted">Não achou a sua? Escreva para <a data-support-link class="font-medium text-primary underline underline-offset-2"></a>.</p>
+          </div>
+          <div class="border-t border-border wide:flex-[2]">
+            <details name="duvidas" class="group border-b border-border" open>
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                Preciso de cartão para testar?
+                <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xl font-normal text-primary group-open:bg-primary group-open:text-surface"><span class="group-open:hidden">+</span><span class="hidden group-open:inline">−</span></span>
+              </summary>
+              <p class="m-0 pb-5 text-base leading-relaxed text-text-muted wide:pr-12">Não. Durante os 60 dias não há cobrança. Depois, a fatura chega por e-mail com as instruções de pagamento.</p>
+            </details>
+            <details name="duvidas" class="group border-b border-border">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                Sou dentista autônomo. Posso assinar?
+                <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xl font-normal text-primary group-open:bg-primary group-open:text-surface"><span class="group-open:hidden">+</span><span class="hidden group-open:inline">−</span></span>
+              </summary>
+              <p class="m-0 pb-5 text-base leading-relaxed text-text-muted wide:pr-12">Sim. O cadastro aceita pessoa física, com CPF.</p>
+            </details>
+            <details name="duvidas" class="group border-b border-border">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                Os dados dos meus pacientes ficam seguros?
+                <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xl font-normal text-primary group-open:bg-primary group-open:text-surface"><span class="group-open:hidden">+</span><span class="hidden group-open:inline">−</span></span>
+              </summary>
+              <p class="m-0 pb-5 text-base leading-relaxed text-text-muted wide:pr-12">Cada clínica vê só os próprios dados. Nem a nossa equipe acessa prontuários.</p>
+            </details>
+            <details name="duvidas" class="group border-b border-border">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                E se eu atrasar uma fatura?
+                <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xl font-normal text-primary group-open:bg-primary group-open:text-surface"><span class="group-open:hidden">+</span><span class="hidden group-open:inline">−</span></span>
+              </summary>
+              <p class="m-0 pb-5 text-base leading-relaxed text-text-muted wide:pr-12">Você tem 10 dias de carência. Depois disso o acesso é bloqueado até o pagamento, mas nenhum dado é apagado.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-surface py-16 wide:py-24">
+        <div class="site-wrap">
+          <div class="on-dark flex flex-col items-start gap-8 rounded-3xl bg-gradient-dark-alt px-6 py-12 text-surface wide:flex-row wide:items-center wide:justify-between wide:px-16 wide:py-16">
+            <div class="flex flex-col gap-3">
+              <h2 class="site-title">Use 60 dias. Pague só depois.</h2>
+              <p class="m-0 text-lg leading-relaxed text-on-dark">Escolha o plano, mande os dados da clínica e comece assim que a conta for aprovada.</p>
+            </div>
+            <a href="#planos" class="site-button h-14 shrink-0 px-7 text-[17px] bg-surface text-primary-strong hover:bg-primary-soft">Escolher um plano</a>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <footer class="border-t border-border bg-surface">
+      <div class="site-wrap flex flex-wrap items-center gap-x-6 gap-y-3 py-7 text-sm text-text-muted">
+        <b class="text-base text-primary">OdontoApp</b>
+        <a href="/termos" class="underline-offset-2 hover:underline">Termos de Uso</a>
+        <a href="/privacidade" class="underline-offset-2 hover:underline">Política de Privacidade</a>
+        <span data-support hidden class="wide:ml-auto"><a data-support-link class="underline-offset-2 hover:underline"></a></span>
+      </div>
+    </footer>
   </body>
 </html>

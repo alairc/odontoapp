@@ -11,6 +11,10 @@ use OdontoApp\IdentityAccess\Contracts\Accounts\AccountTitular;
 use OdontoApp\Shared\Application\Authorization\OperatorGate;
 use OdontoApp\Shared\Application\Authorization\RequiresOperator;
 use OdontoApp\Shared\Domain\Error\DomainException;
+use OdontoApp\Shared\Domain\ValueObject\Uuid;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountSituations;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountSubscriptions;
+use OdontoApp\Subscriptions\Contracts\Accounts\AccountUsage;
 
 /**
  * Lists and searches the accounts (RN-BKO-021, Q8), 25 a page, by trade name:
@@ -19,6 +23,9 @@ use OdontoApp\Shared\Domain\Error\DomainException;
  *   invitation of the titular (T-103);
  * - any other term looks in the trade name and the legal name (any part, case
  *   ignored) and in the document (the digits typed, from the start).
+ *
+ * A situation narrows the search. It comes from the dates, so it is decided for
+ * the accounts first (ADR-0013 §3).
  */
 #[RequiresOperator]
 final readonly class ListAccounts
@@ -28,33 +35,61 @@ final readonly class ListAccounts
     public function __construct(
         private ClinicAccounts $accounts,
         private AccountMembers $members,
+        private AccountSubscriptions $subscriptions,
+        private AccountSituations $situations,
+        private AccountUsage $usage,
         private OperatorGate $operators,
     ) {}
 
     /**
+     * @param  string|null  $situation  a constant of AccountSituationRecord; null for every one
+     *
      * @throws DomainException OPERATOR_REQUIRED
      */
-    public function handle(string $term, int $page): AccountList
+    public function handle(string $term, int $page, ?string $situation = null): AccountList
     {
         $this->operators->operatorId();
 
         $term = trim($term);
         $page = max(1, $page);
 
-        $found = str_contains($term, '@')
-            ? $this->accounts->search('', $this->members->clinicsByTitularEmail($term), $page, self::PER_PAGE)
-            : $this->accounts->search($term, null, $page, self::PER_PAGE);
+        $byEmail = str_contains($term, '@');
+        $only = $byEmail ? $this->members->clinicsByTitularEmail($term) : null;
 
-        $titulars = $this->members->titulars(array_map(static fn (AccountRecord $account) => $account->clinicId, $found->accounts));
+        if ($situation !== null) {
+            $only = $this->inSituation($only ?? $this->accounts->ids(), $situation);
+        }
+
+        $found = $this->accounts->search($byEmail ? '' : $term, $only, $page, self::PER_PAGE);
+
+        $clinicIds = array_map(static fn (AccountRecord $account) => $account->clinicId, $found->accounts);
+        $titulars = $this->members->titulars($clinicIds);
+        $subscriptions = $this->subscriptions->of($clinicIds);
+        $situations = $this->situations->of($clinicIds);
+        $usage = $this->usage->of($clinicIds);
 
         $items = array_map(
             static fn (AccountRecord $account): AccountListItem => AccountListItem::of(
                 $account,
                 $titulars[$account->clinicId->value] ?? new AccountTitular($account->clinicId, 0, AccountTitular::NONE),
+                $subscriptions[$account->clinicId->value] ?? null,
+                $situations[$account->clinicId->value],
+                $usage[$account->clinicId->value] ?? null,
             ),
             $found->accounts,
         );
 
         return new AccountList($items, $found->total, $page, self::PER_PAGE);
+    }
+
+    /**
+     * @param  list<Uuid>  $clinicIds
+     * @return list<Uuid>
+     */
+    private function inSituation(array $clinicIds, string $situation): array
+    {
+        $situations = $this->situations->of($clinicIds);
+
+        return array_values(array_filter($clinicIds, static fn (Uuid $id): bool => $situations[$id->value]->state === $situation));
     }
 }

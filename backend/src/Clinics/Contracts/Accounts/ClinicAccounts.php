@@ -41,4 +41,7 @@ interface ClinicAccounts
     public function search(string $term, ?array $onlyClinics, int $page, int $perPage): AccountPage;
 
     public function find(Uuid $clinicId): ?AccountRecord;
+
+    /** @return list<Uuid> every account, the oldest first */
+    public function ids(): array;
 }

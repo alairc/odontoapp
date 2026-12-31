@@ -47,8 +47,9 @@ RN-BKO-015 segredo TOTP criptografado com chave fora do banco
 RN-BKO-016 ação sensível pede novo código após 15 min
 # Fase 2, entrega 5 (contas no backoffice).
 RN-BKO-020 criar conta: contratante, perfil e convite do titular
-RN-BKO-021 lista e busca de contas; reenvio do convite do titular
+RN-BKO-021 lista, busca e filtro de contas, com o uso; reenvio do convite do titular
 RN-BKO-022 edição do perfil e troca do contratante (com motivo e 2FA)
+RN-BKO-023 suspender e reativar conta, com motivo; suspender encerra as sessões
 RN-BKO-025 troca de titular entre usuários da conta, com motivo e 2FA
 CA-BKO-008 o backoffice só usa os Contracts\Accounts de Clinics e IdentityAccess
 T-099 casos de uso do operador (#[RequiresOperator]) no papel odonto_backoffice
@@ -237,3 +238,67 @@ RN-REL-023 pacientes atendidos por profissional, com os itens realizados
 RN-REL-010 PDF em A4 até 1.000 linhas e CSV até 10.000, com cabeçalho e filtros
 RN-REL-012 CSV com ";", BOM, data e vírgula do Brasil, sem fórmula
 RN-REL-026 filtros salvos por usuário e os 10 relatórios recentes de 30 dias
+
+# Fase 9, N-1 (avisos por e-mail).
+RN-NOT-001 aviso sem segredo gravado com a ação que o causou e enviado logo depois
+RN-NOT-003 até 5 tentativas em 6 horas
+RN-NOT-004 chave única por conta
+RN-NOT-005 texto só enquanto espera; registro por 180 dias
+RN-NOT-006 e-mail com segredo que não sai: a ação vale e a tela avisa
+
+# Fase 9, S-1 (Subscriptions, planos e teste).
+RN-ASS-001 planos só no backoffice, com novo código do autenticador
+RN-ASS-002 campos do plano; preço zero só fora do site
+RN-ASS-003 o site só lê planos ativos e visíveis, do mais barato ao mais caro
+RN-ASS-004 limites de 1 a 999.999; vazio é ilimitado
+RN-ASS-005 mudar preço, periodicidade ou limite cria versão; a conta fica na contratada
+RN-ASS-006 plano nunca é excluído, só desativado
+RN-ASS-007 limite de dentistas no convite, na mudança de tipo e na reativação
+RN-ASS-008 limite de usuários; convite pendente conta, vencido ou cancelado não
+RN-ASS-009 cota de exames do plano, com os arquivos removidos
+RN-ASS-010 atingir o limite só impede o acréscimo
+RN-ASS-011 acima do limite, nada entra até o uso baixar
+RN-ASS-012 o titular vê o uso de cada limite, com aviso acima de 80%
+RN-ASS-025 conta criada no backoffice exige plano; a antiga aparece sem plano
+RN-ASS-040 60 dias de teste contados da aprovação, no fuso da clínica
+RN-ASS-042 dias de teste para o titular e avisos 10 e 3 dias antes do fim
+RN-ASS-043 prorrogar o teste, com motivo
+RN-ASS-050 fatura automática por ciclo, no fuso da clínica; conta bloqueada não gera
+RN-ASS-051 a fatura copia plano, preço e dados fiscais do dia da emissão
+RN-ASS-052 e-mail da fatura ao titular, com as instruções de pagamento
+RN-ASS-053 pagamento do valor inteiro da fatura
+RN-ASS-054 desconto, cancelamento e estorno, com motivo; nada é apagado
+RN-ASS-056 uma fatura por ciclo, mesmo rodando a rotina de novo
+RN-ASS-057 nota fiscal com PDF e XML até 5 MB, baixada pelo titular
+RN-ASS-060 carência de 10 dias, com aviso ao titular e a quem tem reports.financial
+RN-ASS-061 inadimplente no 11º dia, pelas datas, com evento e e-mail
+RN-ASS-062 conta inadimplente responde 402 fora da lista aberta
+RN-ASS-063 faturas e instruções só para o titular e reports.financial
+RN-ASS-064 link de anamnese vale na inadimplência e para na suspensão
+RN-ASS-065 pagar tudo libera o acesso na requisição seguinte
+RN-ASS-066 dias de inadimplência no backoffice, sem encerramento automático
+
+# Fase 9, S-10 (troca de plano).
+RN-ASS-070 o titular pede, o backoffice decide; um pedido em aberto por conta
+RN-ASS-071 limites na hora, preço na próxima fatura; no anual, na renovação
+
+# Fase 9, S-6 (telas da aplicação).
+RN-ASS-072 o titular vê plano, limites, uso, situação, faturas e pedidos de troca
+
+# Fase 9, S-5 (cadastro pelo site).
+RN-ASS-020 o cadastro é um pedido, com os textos legais aceitos e sem senha
+RN-ASS-021 link de 24 h, de uso único e com reenvio; sem confirmação, apagado em 7 dias
+RN-ASS-022 documento ou e-mail já usado recusa com mensagem genérica
+RN-ASS-023 captcha e limite por IP
+RN-ASS-024 "em análise" por e-mail; antes da aprovação, a entrada responde como senha errada
+RN-ASS-026 dados obrigatórios, todas as violações de uma vez
+RN-ASS-027 inscrição municipal como texto
+RN-ASS-029 dois endereços independentes; o comercial dá o fuso da clínica
+RN-ASS-030 pedidos em análise, do mais antigo ao mais novo, com alertas
+RN-ASS-031 aprovar escolhe o plano final, cria a conta e manda as boas-vindas
+RN-ASS-032 recusar exige motivo interno; dados apagados em 90 dias
+RN-ASS-033 expira em 30 dias; destaque depois de 20
+RN-ASS-034 aprovação e recusa na auditoria do backoffice
+RN-ASS-041 um só período de teste por CPF ou CNPJ
+RN-BKO-027 o backoffice só lê totais, nunca dados de pacientes
+RN-BKO-030 painel do backoffice: pedidos, testes, carência, inadimplentes e receita prevista

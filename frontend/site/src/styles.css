@@ -1,3 +1,41 @@
 @import '@odontoapp/ui/styles.css';
 
-@source '../index.html';
+@source '../*.html';
+@source '../cadastro';
+@source './';
+
+/* The two small cards of the home float; styles.css of ui stops it for who asks for less motion. */
+@theme {
+  --animate-bob: bob 6s ease-in-out infinite;
+  --animate-bob-back: bob 7s ease-in-out infinite reverse;
+
+  @keyframes bob {
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@utility site-wrap {
+  @apply mx-auto w-full max-w-[1240px] px-5 wide:px-10;
+}
+
+@utility site-button {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-control px-[22px] text-base font-semibold no-underline;
+}
+
+@utility site-title {
+  @apply m-0 text-[30px] font-bold leading-[1.1] tracking-[-0.02em] wide:text-[40px];
+}

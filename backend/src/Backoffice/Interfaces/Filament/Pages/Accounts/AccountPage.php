@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace OdontoApp\Backoffice\Interfaces\Filament\Pages\Accounts;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
@@ -15,21 +17,29 @@ use Filament\Support\Enums\Width;
 use OdontoApp\Backoffice\Application\Accounts\AccountDetails;
 use OdontoApp\Backoffice\Application\Accounts\ChangeAccountContractor;
 use OdontoApp\Backoffice\Application\Accounts\ChangeAccountTitular;
+use OdontoApp\Backoffice\Application\Accounts\DefineAccountPlan;
+use OdontoApp\Backoffice\Application\Accounts\ExtendAccountTrial;
 use OdontoApp\Backoffice\Application\Accounts\GetAccount;
+use OdontoApp\Backoffice\Application\Accounts\ReactivateAccount;
 use OdontoApp\Backoffice\Application\Accounts\ResendTitularInvitation;
+use OdontoApp\Backoffice\Application\Accounts\SuspendAccount;
 use OdontoApp\Backoffice\Application\Accounts\UpdateAccountProfile;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountForm;
 use OdontoApp\Backoffice\Interfaces\Filament\Accounts\AccountView;
 use OdontoApp\Backoffice\Interfaces\Filament\Concerns\ConfirmsStepUp;
+use OdontoApp\Backoffice\Interfaces\Filament\Pages\Invoices\InvoicesPage;
+use OdontoApp\Backoffice\Interfaces\Filament\Plans\PlanSelect;
+use OdontoApp\Backoffice\Interfaces\Filament\Plans\PlanView;
 use OdontoApp\IdentityAccess\Contracts\Accounts\AccountMember;
+use OdontoApp\Shared\Application\Audit\AuditReason;
 use OdontoApp\Shared\Domain\Error\DomainException;
 use OdontoApp\Shared\Domain\Error\ErrorKind;
 use OdontoApp\Shared\Domain\ValueObject\Uuid;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * One account (RN-BKO-021, RN-BKO-022, RN-BKO-025): registration data, titular
- * and users, and the actions on it. The document and the titular change with a
+ * One account (RN-BKO-021, RN-BKO-022, RN-BKO-025): registration data, titular,
+ * users, plan (RN-ASS-025) and situation (RN-BKO-023), and the actions on it. The document and the titular change with a
  * reason and a new code of the authenticator (RN-BKO-016).
  */
 final class AccountPage extends Page
@@ -70,6 +80,11 @@ final class AccountPage extends Page
             $this->changeContractorAction(),
             $this->resendInvitationAction(),
             $this->changeTitularAction(),
+            $this->definePlanAction(),
+            $this->extendTrialAction(),
+            $this->suspendAction(),
+            $this->reactivateAction(),
+            Action::make('invoices')->label('Ver faturas')->color('gray')->url(fn (): string => InvoicesPage::getUrl(['conta' => $this->clinicId])),
         ];
     }
 
@@ -92,9 +107,12 @@ final class AccountPage extends Page
                 Text::make('E-mail para nota fiscal: '.$profile->invoiceEmail),
                 Text::make('Fuso horário: '.(AccountForm::TIME_ZONES[$profile->timeZone ?? ''] ?? (string) $profile->timeZone)),
                 Text::make('Cadastro: '.AccountView::dateTime($account->registeredAt)),
-                Text::make('Endereço fiscal: '.self::address($profile->fiscalAddress))->columnSpanFull(),
-                Text::make('Endereço comercial: '.self::address($profile->commercialAddress))->columnSpanFull(),
+                Text::make('Endereço fiscal: '.AccountView::address($profile->fiscalAddress))->columnSpanFull(),
+                Text::make('Endereço comercial: '.AccountView::address($profile->commercialAddress))->columnSpanFull(),
             ]),
+            Section::make('Situação')->columns(2)->schema($this->situationTexts()),
+            Section::make('Assinatura')->columns(2)->schema($this->subscriptionTexts()),
+            Section::make('Uso')->columns(2)->schema($this->usageTexts()),
             Section::make('Titular')->columns(2)->schema([
                 Text::make('Situação: '.AccountView::titularState($titular->state))->badge()->color(AccountView::titularColor($titular->state)),
                 Text::make(($titular->name ?? '—').($titular->email === null ? '' : " · {$titular->email}")),
@@ -110,6 +128,23 @@ final class AccountPage extends Page
                     ), $details->members),
             ),
         ]);
+    }
+
+    /** @return list<Text> */
+    private function usageTexts(): array
+    {
+        $usage = $this->details()->usage;
+
+        if ($usage === null) {
+            return [Text::make('Ainda não contado. A contagem roda uma vez por dia, de madrugada.')];
+        }
+
+        return [
+            Text::make('Pacientes: '.AccountView::count($usage->patients)),
+            Text::make('Agendamentos no mês: '.AccountView::count($usage->appointmentsInMonth)),
+            Text::make('Armazenamento de exames: '.AccountView::storage($usage->examStorageBytes)),
+            Text::make('Contado em '.AccountView::dateTime($usage->countedAt)),
+        ];
     }
 
     private function editProfileAction(): Action
@@ -173,13 +208,14 @@ final class AccountPage extends Page
             ->schema(AccountForm::titularFields())
             ->modalSubmitActionLabel('Enviar convite')
             ->action(function (array $data, Action $action, ResendTitularInvitation $resend): void {
-                $done = $this->runUseCase(function () use ($resend, $data): bool {
-                    $resend->handle($this->uuid(), AccountForm::titular($data), (string) request()->ip());
+                $emailed = false;
+                $done = $this->runUseCase(function () use ($resend, $data, &$emailed): bool {
+                    $emailed = $resend->handle($this->uuid(), AccountForm::titular($data), (string) request()->ip());
 
                     return true;
                 }, AccountForm::errorFields(self::MODAL, titularPath: ''));
 
-                $this->finish($action, $done, 'Convite enviado.');
+                $this->finish($action, $done, $emailed ? 'Convite enviado.' : 'Convite criado, mas o e-mail não saiu. Use "Reenviar convite".', $emailed);
             });
     }
 
@@ -218,6 +254,141 @@ final class AccountPage extends Page
             });
     }
 
+    private function definePlanAction(): Action
+    {
+        return Action::make('definePlan')
+            ->label('Definir plano')
+            ->visible(fn (): bool => $this->details()->subscription === null)
+            ->modalHeading('Definir plano da conta')
+            ->modalDescription('Os 60 dias de teste contam do cadastro da conta. Se já passaram, a primeira fatura é de hoje.')
+            ->schema([PlanSelect::make('plan_id')])
+            ->modalSubmitActionLabel('Definir plano')
+            ->action(function (array $data, Action $action, DefineAccountPlan $define): void {
+                $done = $this->runUseCase(function () use ($define, $data): bool {
+                    $define->handle($this->uuid(), is_string($data['plan_id'] ?? null) ? $data['plan_id'] : '', (string) request()->ip());
+
+                    return true;
+                }, ['plan_id' => self::MODAL.'.plan_id'], self::MODAL.'.plan_id');
+
+                $this->finish($action, $done, 'Plano definido.');
+            });
+    }
+
+    private function extendTrialAction(): Action
+    {
+        return Action::make('extendTrial')
+            ->label('Prorrogar teste')
+            ->visible(fn (): bool => $this->details()->inTrial)
+            ->modalHeading('Prorrogar o período de teste')
+            ->modalDescription('A primeira fatura sai no dia seguinte ao fim do teste.')
+            ->schema([
+                DatePicker::make('trial_ends_on')->label('Novo fim do teste')->markAsRequired(),
+                self::reasonField(),
+            ])
+            ->modalSubmitActionLabel('Prorrogar')
+            ->action(function (array $data, Action $action, ExtendAccountTrial $extend): void {
+                $done = $this->runUseCase(function () use ($extend, $data): bool {
+                    $extend->handle($this->uuid(), substr((string) ($data['trial_ends_on'] ?? ''), 0, 10), (string) ($data['reason'] ?? ''), (string) request()->ip());
+
+                    return true;
+                }, ['trial_ends_on' => self::MODAL.'.trial_ends_on', 'reason' => self::MODAL.'.reason'], self::MODAL.'.trial_ends_on');
+
+                $this->finish($action, $done, 'Teste prorrogado.');
+            });
+    }
+
+    private function suspendAction(): Action
+    {
+        return Action::make('suspend')
+            ->label('Suspender conta')
+            ->color('danger')
+            ->visible(fn (): bool => ! $this->details()->isSuspended())
+            ->modalHeading('Suspender conta')
+            ->modalDescription('Todos os usuários saem do sistema e ninguém entra até a conta ser reativada. Os links de anamnese param de funcionar. Nenhum dado é apagado.')
+            ->schema([self::reasonField()])
+            ->modalSubmitActionLabel('Suspender')
+            ->action(function (array $data, Action $action, SuspendAccount $suspend): void {
+                $done = $this->runUseCase(function () use ($suspend, $data): bool {
+                    $suspend->handle($this->uuid(), (string) ($data['reason'] ?? ''), (string) request()->ip());
+
+                    return true;
+                }, ['reason' => self::MODAL.'.reason'], self::MODAL.'.reason');
+
+                $this->finish($action, $done, 'Conta suspensa.');
+            });
+    }
+
+    private function reactivateAction(): Action
+    {
+        return Action::make('reactivate')
+            ->label('Reativar conta')
+            ->visible(fn (): bool => $this->details()->isSuspended())
+            ->modalHeading('Reativar conta')
+            ->modalDescription(fn (): string => $this->details()->situation->delinquentSince === null
+                ? 'Os usuários voltam a entrar. O período de teste não é esticado pelos dias da suspensão.'
+                : 'A conta tem fatura em atraso: volta como inadimplente, com acesso só à tela de pagamento, até o pagamento ser registrado.')
+            ->schema([self::reasonField()])
+            ->modalSubmitActionLabel('Reativar')
+            ->action(function (array $data, Action $action, ReactivateAccount $reactivate): void {
+                $done = $this->runUseCase(function () use ($reactivate, $data): bool {
+                    $reactivate->handle($this->uuid(), (string) ($data['reason'] ?? ''), (string) request()->ip());
+
+                    return true;
+                }, ['reason' => self::MODAL.'.reason'], self::MODAL.'.reason');
+
+                $this->finish($action, $done, 'Conta reativada.');
+            });
+    }
+
+    private static function reasonField(): Textarea
+    {
+        return Textarea::make('reason')->label('Motivo')->markAsRequired()->rows(2)
+            ->helperText('Fica na auditoria. Até '.AuditReason::MAX_LENGTH.' caracteres.');
+    }
+
+    /** @return list<Text> the situation, since when and why (RN-BKO-023, RN-ASS-066) */
+    private function situationTexts(): array
+    {
+        $situation = $this->details()->situation;
+        $overdue = AccountView::overdue($situation);
+
+        return [
+            Text::make(AccountView::situation($situation))->badge()->color(AccountView::situationColor($situation)),
+            ...($overdue === null ? [] : [Text::make($overdue)]),
+            ...($situation->suspendedAt === null ? [] : [
+                Text::make('Suspensa em '.AccountView::dateTime($situation->suspendedAt)),
+                Text::make('Motivo: '.$situation->suspensionReason)->columnSpanFull(),
+            ]),
+        ];
+    }
+
+    /** @return list<Text> the plan hired and the trial (RN-ASS-025, RN-ASS-040) */
+    private function subscriptionTexts(): array
+    {
+        $subscription = $this->details()->subscription;
+
+        if ($subscription === null) {
+            return [
+                Text::make('Sem plano')->badge()->color('warning'),
+                Text::make('Conta anterior aos planos: 5 GB para exames e usuários sem limite, até alguém definir o plano.'),
+            ];
+        }
+
+        $newer = $subscription->currentVersion > $subscription->planVersion ? " (o plano já está na versão {$subscription->currentVersion})" : '';
+
+        return [
+            Text::make("Plano: {$subscription->planName}, versão {$subscription->planVersion}{$newer}"),
+            Text::make('Preço: '.PlanView::price($subscription->priceCents, $subscription->billingPeriod)),
+            Text::make(PlanView::limits($subscription->maxProfessionals, $subscription->maxUsers, $subscription->maxExamStorageGb))->columnSpanFull(),
+            Text::make(($this->details()->inTrial ? 'Em teste até ' : 'Teste encerrado em ').$subscription->trialEndsOn->format('d/m/Y')),
+            Text::make('Primeiro ciclo a partir de '.$subscription->firstCycleOn->format('d/m/Y')),
+            Text::make('Próxima fatura em '.$subscription->nextCycleOn->format('d/m/Y')),
+            ...($subscription->newPriceFrom === null ? [] : [
+                Text::make('Até '.$subscription->newPriceFrom->modify('-1 day')->format('d/m/Y').', as faturas saem com o preço anterior: '.PlanView::price($subscription->billedPriceCents, $subscription->billedPeriod)),
+            ]),
+        ];
+    }
+
     /** @return array<string, string> the users who may become titular */
     private function candidates(): array
     {
@@ -232,13 +403,14 @@ final class AccountPage extends Page
         return $candidates;
     }
 
-    private function finish(Action $action, ?bool $done, string $message): void
+    private function finish(Action $action, ?bool $done, string $message, bool $success = true): void
     {
         if ($done !== true) {
             $action->halt();
         }
 
-        Notification::make()->title($message)->success()->send();
+        $notification = Notification::make()->title($message);
+        ($success ? $notification->success() : $notification->warning()->persistent())->send();
         // The data changed: read the account again and draw the page anew.
         $this->details = null;
         unset($this->cachedSchemas['content']);
@@ -269,15 +441,5 @@ final class AccountPage extends Page
             // A typed URL with a broken id: as an account that does not exist.
             throw new NotFoundHttpException;
         }
-    }
-
-    /**
-     * @param  array{cep: string, street: string, number: string, complement: ?string, district: string, city: string, state: string}  $address
-     */
-    private static function address(array $address): string
-    {
-        $complement = $address['complement'] === null || $address['complement'] === '' ? '' : ", {$address['complement']}";
-
-        return "{$address['street']}, {$address['number']}{$complement} · {$address['district']} · {$address['city']}/{$address['state']} · CEP {$address['cep']}";
     }
 }

@@ -1,10 +1,9 @@
-import { isApiError, type LoginRequest } from '@odontoapp/api-client';
+import { isApiError, type LoginRequest, solveProofOfWork } from '@odontoapp/api-client';
 import { Button, ErrorBox, Field, Notice } from '@odontoapp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useRef, useState, type FormEvent } from 'react';
 import { useApi } from '../api';
-import { solveProofOfWork } from '../captcha';
 import { fieldErrors, NETWORK_ERROR, waitText } from '../forms';
 import { LOGIN_PATH } from '../session';
 import { Brand } from './brand';
@@ -68,6 +67,7 @@ export function LoginPage() {
   };
 
   const login = useMutation({
+    meta: { login: true },
     mutationFn: async (credentials: Credentials) => {
       await api.prepareSession();
       const send = (captcha?: LoginRequest['captcha']) => api.POST('/auth/login', { body: captcha ? { ...credentials, captcha } : credentials });

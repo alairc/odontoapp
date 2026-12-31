@@ -1,13 +1,14 @@
 import { MutationObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from './queryClient';
-import { LOGIN_PATH, SUSPENDED_PATH, redirectFor, shouldRetry } from './session';
+import { DELINQUENT_PATH, LOGIN_PATH, SUSPENDED_PATH, redirectFor, shouldRetry } from './session';
 import { apiError } from './testing';
 
 describe('ADR-0006: API failures move the screen', () => {
   it.each([
     [401, 'UNAUTHENTICATED', LOGIN_PATH],
-    [402, 'PAYMENT_REQUIRED', SUSPENDED_PATH],
+    [402, 'ACCOUNT_DELINQUENT', DELINQUENT_PATH],
+    [403, 'ACCOUNT_NOT_ACTIVE', SUSPENDED_PATH],
     [403, 'NOT_ALLOWED', null],
     [404, 'NOT_FOUND', null],
     [422, 'VALIDATION_FAILED', null],
@@ -30,13 +31,25 @@ describe('ADR-0006: API failures move the screen', () => {
     expect(navigate).toHaveBeenCalledExactlyOnceWith(LOGIN_PATH);
   });
 
-  it('RN-ASS-062: a mutation that gets 402 takes the user to the suspended account screen', async () => {
+  it('RN-ASS-062: a mutation that gets 402 takes the user to the delinquent account screen', async () => {
     const navigate = vi.fn();
     const client = createQueryClient(navigate);
-    const mutation = new MutationObserver(client, { mutationFn: () => Promise.reject(apiError(402, 'PAYMENT_REQUIRED')) });
+    const mutation = new MutationObserver(client, { mutationFn: () => Promise.reject(apiError(402, 'ACCOUNT_DELINQUENT')) });
 
     await mutation.mutate().catch(() => null);
 
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(DELINQUENT_PATH);
+  });
+
+  it('RN-IAM-005: the login shows the refusal of a suspended account itself', async () => {
+    const navigate = vi.fn();
+    const client = createQueryClient(navigate);
+    const refuse = () => Promise.reject(apiError(403, 'ACCOUNT_NOT_ACTIVE'));
+
+    await new MutationObserver(client, { meta: { login: true }, mutationFn: refuse }).mutate().catch(() => null);
+    expect(navigate).not.toHaveBeenCalled();
+
+    await new MutationObserver(client, { mutationFn: refuse }).mutate().catch(() => null);
     expect(navigate).toHaveBeenCalledExactlyOnceWith(SUSPENDED_PATH);
   });
 

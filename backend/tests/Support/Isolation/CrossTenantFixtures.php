@@ -43,6 +43,8 @@ use Tests\Support\Isolation\Fixtures\ExamFileFixture;
 use Tests\Support\Isolation\Fixtures\ExamGroupFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestFixture;
 use Tests\Support\Isolation\Fixtures\ExamRequestsFixture;
+use Tests\Support\Isolation\Fixtures\FiscalNoteContentFixture;
+use Tests\Support\Isolation\Fixtures\FiscalNoteFixture;
 use Tests\Support\Isolation\Fixtures\InvoiceFixture;
 use Tests\Support\Isolation\Fixtures\IssueAnamnesisLinkFixture;
 use Tests\Support\Isolation\Fixtures\IssueCertificateFixture;
@@ -203,6 +205,8 @@ final class CrossTenantFixtures
             'POST api/v1/treatment-plans/{plan}/installments/{installment}/payments' => PaymentFixture::class,
             'POST api/v1/treatment-plans/{plan}/payments/{payment}/reversal' => ReversalFixture::class,
             'GET api/v1/patients/{patient}/receivables' => PatientReceivablesFixture::class,
+            'GET api/v1/subscription/invoices/{invoice}/fiscal-note/{kind}/link' => FiscalNoteFixture::class,
+            'GET api/v1/subscription/invoices/{invoice}/fiscal-note/{kind}/content' => FiscalNoteContentFixture::class,
             'GET api/v1/exam-files/{file}/link' => ExamFileFixture::class,
             'GET api/v1/exam-files/{file}/content' => ExamFileContentFixture::class,
             'GET api/v1/clinic/logo/{logo}/content' => ClinicLogoContentFixture::class,

@@ -30,7 +30,8 @@ use OdontoApp\Shared\Domain\ValueObject\Uuid;
  *
  * The old titular stays a user, same kind, holding every key of the catalog
  * as explicit grants, so nothing changes for them that day (T-102); from now
- * on the new titular may restrict them. Both get an e-mail after the commit.
+ * on the new titular may restrict them. Both get an e-mail, recorded in
+ * the same transaction (RN-NOT-001).
  */
 #[RequiresOperator(stepUp: true)]
 final readonly class ChangeTitular
@@ -60,9 +61,9 @@ final readonly class ChangeTitular
         $clinic = $this->clinics->find($clinicId)
             ?? throw DomainException::notFound('CLINIC_NOT_FOUND', 'Clínica não encontrada.');
 
-        $notice = $this->tenant->run(
+        $this->tenant->run(
             new Tenant($clinic->clinicId, $clinic->timeZone),
-            fn (): TitularChangeNotice => $this->transactions->transactional(function () use ($clinic, $newTitular, $reason, $operator): TitularChangeNotice {
+            fn () => $this->transactions->transactional(function () use ($clinic, $newTitular, $reason, $operator): void {
                 $members = $this->roster->members();
                 $previous = self::find($members, static fn (AccountMember $member): bool => $member->isTitular);
                 $next = self::find($members, static fn (AccountMember $member): bool => $member->userId->equals($newTitular));
@@ -84,11 +85,9 @@ final readonly class ChangeTitular
                     'reason' => $reason,
                 ]));
 
-                return new TitularChangeNotice($clinic->tradeName, $previous, $next);
+                $this->mailer->send(new TitularChangeNotice(Uuid::generate($this->clock), $clinic->tradeName, $previous, $next));
             }),
         );
-
-        $this->mailer->send($notice);
     }
 
     /**

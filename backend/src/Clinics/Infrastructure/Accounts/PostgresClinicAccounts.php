@@ -102,6 +102,14 @@ final readonly class PostgresClinicAccounts implements ClinicAccounts
         return $row === null ? null : self::record($row);
     }
 
+    public function ids(): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->view()->orderBy('registered_at')->orderBy('clinic_id')->pluck('clinic_id')->all();
+
+        return array_map(static fn (string $id): Uuid => new Uuid($id), $ids);
+    }
+
     private function view(): Builder
     {
         return $this->db->connection()->table(self::VIEW);

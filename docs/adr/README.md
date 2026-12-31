@@ -6,7 +6,7 @@ Nome do arquivo: `NNNN-titulo-em-kebab-case.md`. Modelo em [`0000-modelo.md`](00
 
 ## ADRs
 
-As decisões abaixo seguem a referência de stack e arquitetura (`referencia-refatoracao.md`). As que já têm arquivo próprio estão **aceitas**, menos a 0011, que espera o dono do produto; as demais ficam **propostas** até o módulo que depende delas.
+As decisões abaixo seguem a referência de stack e arquitetura (`referencia-refatoracao.md`). As que já têm arquivo próprio estão **aceitas**; as demais ficam **propostas** até o módulo que depende delas.
 
 | Nº | Título | Decisão proposta | Status |
 |---|---|---|---|
@@ -20,7 +20,7 @@ As decisões abaixo seguem a referência de stack e arquitetura (`referencia-ref
 | [0008](0008-geracao-de-documentos-pdf.md) | Geração de documentos PDF por porta, com Gotenberg | Porta `DocumentRenderer` no Shared; HTML de template Blade convertido pelo Gotenberg (Chromium em container), A5 ou A4; PDF gerado na hora, sem guardar (D-071) | Aceito |
 | 0009 | Migração de dados do legado | ETL MySQL → PostgreSQL por módulo, com mapa `legacy_id`, conversão de `float` para centavos, normalização do horário final (id ≤ 702), cópia dos arquivos de `public/` para o storage privado e relatório de conferência por clínica | Proposto |
 | [0010](0010-prontuario-imutavel-com-versoes-e-auditoria.md) | Prontuário imutável com versões e auditoria | Nada clínico é apagado nem sobrescrito (sem `GRANT DELETE`); correção vira versão; anular com motivo; auditoria de leitura e escrita sem conteúdo clínico | Aceito |
-| [0011](0011-dados-pessoais-por-modulo-exportacao-guarda-e-eliminacao.md) | Dados pessoais por módulo: exportação, guarda e eliminação | `PersonalDataContributor` por módulo; um formato só para o paciente, o pacote da conta e a guarda; conta encerrada sai do banco para arquivos criptografados, um por paciente, apagados no fim do prazo | Proposto |
+| [0011](0011-dados-pessoais-por-modulo-exportacao-guarda-e-eliminacao.md) | Dados pessoais por módulo: exportação, guarda e eliminação | `PersonalDataContributor` por módulo; um formato só para o paciente, o pacote da conta e a guarda; conta encerrada sai do banco para arquivos criptografados, um por paciente, apagados no fim do prazo (D-096). Substitui o ADR-0007 só no prazo do item 7 | Aceito |
 | [0012](0012-notificacoes-por-email.md) | Notificações por e-mail com registro de envio | Módulo `Notifications`: aviso gravado na transação de quem avisa, chave única por conta, até 5 tentativas, texto apagado no fim; e-mail com link secreto continua saindo na hora, sem gravar (D-093) | Aceito |
 | [0013](0013-assinaturas-situacao-pelas-datas-e-cobranca-por-porta.md) | Assinaturas: situação pelas datas, leitura por contrato e cobrança por porta | Módulo `Subscriptions`; o cadastro do site é um pedido, e a conta nasce na aprovação; a situação sai das datas, lida por contrato a cada requisição; 402 na borda; `BillingGateway` com adaptador manual na v1 (D-094). Substitui o ADR-0002 só na projeção da situação | Aceito |
 | 0014 | Deploy, observabilidade e infraestrutura como código | VPS + Caddy, GHCR, staging → produção, Sentry, Terraform (como na referência) | Proposto |

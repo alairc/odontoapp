@@ -1,9 +1,9 @@
 # ADR-0011 — Dados pessoais por módulo: exportação, guarda e eliminação
 
-- **Status:** Proposto
+- **Status:** Aceito
 - **Data:** 2026-12-31
-- **Substitui, quando aceito:** só o prazo do item 7 do ADR-0007. Em conta encerrada, o objeto original sai do bucket depois de copiado e conferido na guarda, e não no fim do prazo.
-- **RNs relacionadas:** RN-PAC-032 a RN-PAC-034, RN-BKO-024, RN-BKO-031 a RN-BKO-035, RN-GER-009
+- **Substitui:** só o prazo do item 7 do ADR-0007. Em conta encerrada, o objeto original sai do bucket depois de copiado e conferido na guarda, e não no fim do prazo.
+- **RNs relacionadas:** RN-PAC-032 a RN-PAC-034, RN-BKO-024, RN-BKO-031 a RN-BKO-038, RN-GER-009
 
 ## Contexto
 

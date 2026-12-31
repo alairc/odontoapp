@@ -1,8 +1,8 @@
 # ADR-0009 — Migração de dados do legado
 
-- **Status:** Proposto
+- **Status:** Aceito (D-097)
 - **Data:** 2026-12-31
-- **RNs relacionadas:** RN-AGE-004, RN-AGE-037, RN-CAT-008, RN-CAT-012, RN-GER-004, RN-GER-009
+- **RNs relacionadas:** RN-MIG-001 a RN-MIG-056, RN-AGE-004, RN-AGE-037, RN-CAT-008, RN-CAT-012, RN-GER-004, RN-GER-009
 
 ## Contexto
 

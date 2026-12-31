@@ -100,7 +100,7 @@ Rascunho (orçamento) ──aprovar──▶ Aprovado ──(todos itens realiza
 | RN-FIN-002 | Vencimentos: a primeira no dia informado (padrão: hoje); as seguintes, mensalmente no mesmo dia (último dia do mês quando o dia não existir). | Corrigida (legado: todas vencendo hoje, salvo cartão de crédito) |
 | RN-FIN-003 | Antes de confirmar, o usuário pode editar valor e vencimento de cada parcela; ao mudar o valor de uma, a diferença se redistribui entre as seguintes não pagas; a soma final precisa bater com o valor do plano, senão a aprovação é recusada com `INSTALLMENTS_TOTAL_MISMATCH`. | Mantida (redistribuição) + Corrigida (sem parcela extra automática) |
 | RN-FIN-004 | Pode haver uma **entrada** paga no ato (parcela 1 paga na aprovação). | Mantida (parcelas podiam ser marcadas pagas na criação) |
-| RN-FIN-005 | Cada parcela tem forma de pagamento prevista (Dinheiro, Cartão de crédito, Cartão de débito, PIX, Transferência, Boleto, Cheque), que pode ser diferente da do plano. | Mantida + Nova (PIX, Boleto) |
+| RN-FIN-005 | Cada parcela tem forma de pagamento prevista (Dinheiro, Cartão de crédito, Cartão de débito, PIX, Transferência, Boleto, Cheque), que pode ser diferente da do plano. Parcela vinda do legado pode ter a forma "Não informada" (RN-MIG-045). | Mantida + Nova (PIX, Boleto) |
 | RN-FIN-006 | O plano é aprovado com **1 a 24 parcelas**. | Corrigida (legado: até 12, pelo `<select>`) (D-087) |
 | RN-FIN-007 | Depois da aprovação, o vencimento e a forma prevista de uma parcela não paga podem mudar, com `payments.manage` e auditoria; o valor da parcela só muda por aditivo (RN-PLA-033). | Nova (D-087) |
 
@@ -109,7 +109,7 @@ Rascunho (orçamento) ──aprovar──▶ Aprovado ──(todos itens realiza
 | ID | Regra | Status |
 |---|---|---|
 | RN-FIN-009 | Registrar, alterar ou estornar pagamento exige `payments.manage`. | Corrigida (`update_payments_plan` não era verificado) |
-| RN-FIN-010 | Registrar pagamento de uma parcela informa: data do pagamento (padrão hoje, não futura e não anterior à aprovação do plano), forma de pagamento e valor recebido. Pagar antes do vencimento é permitido. | Mantida + Corrigida (D-087) |
+| RN-FIN-010 | Registrar pagamento de uma parcela informa: data do pagamento (padrão hoje, não futura e não anterior à aprovação do plano), forma de pagamento e valor recebido. Pagar antes do vencimento é permitido. Exceção: pagamento vindo do legado mantém a data que tem (RN-MIG-044). | Mantida + Corrigida (D-087) |
 | RN-FIN-011 | No **cartão de crédito**, a data de pagamento sugerida é a data de vencimento da parcela. | Mantida |
 | RN-FIN-012 | Cada parcela tem a marca **nota fiscal emitida** (sim/não), alterável a qualquer momento por quem tem `payments.manage`. | Mantida (corrige o bug B-05) (D-087) |
 | RN-FIN-013 | Pagamento parcial: se o valor recebido for menor que o saldo da parcela, ela fica "parcialmente paga" e o saldo continua em aberto na mesma parcela, com o mesmo vencimento (segue em atraso se vencida). Uma parcela pode ter vários pagamentos; valor maior que o saldo é recusado com `PAYMENT_EXCEEDS_BALANCE`. | Nova (D-049) |

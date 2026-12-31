@@ -71,7 +71,7 @@ Módulo: `Migration`, temporário. Sigla: `RN-MIG`. Técnica no [ADR-0009](../ad
 ## 7. Critérios de aceite
 
 - CA-MIG-001: importar a mesma clínica duas vezes não duplica nada, e importar a clínica A não grava nada na B.
-- CA-MIG-002: um agendamento de id 702 das 09:00 às 09:30 entra das 09:00 às 10:00; o de id 703 entra igual.
+- CA-MIG-002: um agendamento de id 702 das 09:00 às 09:30 entra das 09:00 às 10:00; um de id 703, com os mesmos horários, continua das 09:00 às 09:30.
 - CA-MIG-003: um plano de R$ 1.000,00 com parcelas que somam R$ 999,99 entra ajustado; com R$ 900,00, aparece no relatório e impede a troca.
 - CA-MIG-004: uma anamnese só com "diabetes" marcado mostra esse alerta e nenhuma outra resposta.
 - CA-MIG-005: o relatório de uma clínica com dados inválidos não contém nome, CPF nem texto clínico.
